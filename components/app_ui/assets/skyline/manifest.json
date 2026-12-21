@@ -1,0 +1,206 @@
+{
+  "version": 1,
+  "frame_size": [
+    480,
+    480
+  ],
+  "sheet_layout": {
+    "columns": 4,
+    "rows": 2,
+    "frame_size": [
+      480,
+      480
+    ],
+    "order": "row-major: frame i at (i % cols, i // cols)"
+  },
+  "frames_per_state": 8,
+  "states": {
+    "clear": {
+      "frame_count": 8,
+      "description": "Clear sky",
+      "wmo_codes": [
+        0
+      ],
+      "sheet_day": "sheets/clear_day.png",
+      "sheet_night": "sheets/clear_night.png"
+    },
+    "mainly_clear": {
+      "frame_count": 8,
+      "description": "Mainly clear",
+      "wmo_codes": [
+        1
+      ],
+      "sheet_day": "sheets/mainly_clear_day.png",
+      "sheet_night": "sheets/mainly_clear_night.png"
+    },
+    "partly_cloudy": {
+      "frame_count": 8,
+      "description": "Partly cloudy",
+      "wmo_codes": [
+        2
+      ],
+      "sheet_day": "sheets/partly_cloudy_day.png",
+      "sheet_night": "sheets/partly_cloudy_night.png"
+    },
+    "overcast": {
+      "frame_count": 8,
+      "description": "Overcast",
+      "wmo_codes": [
+        3
+      ],
+      "sheet_day": "sheets/overcast_day.png",
+      "sheet_night": "sheets/overcast_night.png"
+    },
+    "fog": {
+      "frame_count": 8,
+      "description": "Fog",
+      "wmo_codes": [
+        45,
+        48
+      ],
+      "sheet_day": "sheets/fog_day.png",
+      "sheet_night": "sheets/fog_night.png"
+    },
+    "haze": {
+      "frame_count": 8,
+      "description": "Haze (mapped from low visibility)",
+      "wmo_codes": [],
+      "sheet_day": "sheets/haze_day.png",
+      "sheet_night": "sheets/haze_night.png"
+    },
+    "drizzle": {
+      "frame_count": 8,
+      "description": "Drizzle",
+      "wmo_codes": [
+        51,
+        53,
+        55
+      ],
+      "sheet_day": "sheets/drizzle_day.png",
+      "sheet_night": "sheets/drizzle_night.png"
+    },
+    "freezing_drizzle": {
+      "frame_count": 8,
+      "description": "Freezing drizzle",
+      "wmo_codes": [
+        56,
+        57
+      ],
+      "sheet_day": "sheets/freezing_drizzle_day.png",
+      "sheet_night": "sheets/freezing_drizzle_night.png"
+    },
+    "light_rain": {
+      "frame_count": 8,
+      "description": "Light rain",
+      "wmo_codes": [
+        61
+      ],
+      "sheet_day": "sheets/light_rain_day.png",
+      "sheet_night": "sheets/light_rain_night.png"
+    },
+    "rain": {
+      "frame_count": 8,
+      "description": "Rain",
+      "wmo_codes": [
+        63
+      ],
+      "sheet_day": "sheets/rain_day.png",
+      "sheet_night": "sheets/rain_night.png"
+    },
+    "heavy_rain": {
+      "frame_count": 8,
+      "description": "Heavy rain",
+      "wmo_codes": [
+        65
+      ],
+      "sheet_day": "sheets/heavy_rain_day.png",
+      "sheet_night": "sheets/heavy_rain_night.png"
+    },
+    "freezing_rain": {
+      "frame_count": 8,
+      "description": "Freezing rain",
+      "wmo_codes": [
+        66,
+        67
+      ],
+      "sheet_day": "sheets/freezing_rain_day.png",
+      "sheet_night": "sheets/freezing_rain_night.png"
+    },
+    "light_snow": {
+      "frame_count": 8,
+      "description": "Light snow / snow grains",
+      "wmo_codes": [
+        71,
+        77
+      ],
+      "sheet_day": "sheets/light_snow_day.png",
+      "sheet_night": "sheets/light_snow_night.png"
+    },
+    "snow": {
+      "frame_count": 8,
+      "description": "Snow",
+      "wmo_codes": [
+        73
+      ],
+      "sheet_day": "sheets/snow_day.png",
+      "sheet_night": "sheets/snow_night.png"
+    },
+    "heavy_snow": {
+      "frame_count": 8,
+      "description": "Heavy snow",
+      "wmo_codes": [
+        75
+      ],
+      "sheet_day": "sheets/heavy_snow_day.png",
+      "sheet_night": "sheets/heavy_snow_night.png"
+    },
+    "snow_showers": {
+      "frame_count": 8,
+      "description": "Snow showers",
+      "wmo_codes": [
+        85,
+        86
+      ],
+      "sheet_day": "sheets/snow_showers_day.png",
+      "sheet_night": "sheets/snow_showers_night.png"
+    },
+    "showers": {
+      "frame_count": 8,
+      "description": "Rain showers",
+      "wmo_codes": [
+        80,
+        81
+      ],
+      "sheet_day": "sheets/showers_day.png",
+      "sheet_night": "sheets/showers_night.png"
+    },
+    "heavy_showers": {
+      "frame_count": 8,
+      "description": "Heavy rain showers",
+      "wmo_codes": [
+        82
+      ],
+      "sheet_day": "sheets/heavy_showers_day.png",
+      "sheet_night": "sheets/heavy_showers_night.png"
+    },
+    "thunderstorm": {
+      "frame_count": 8,
+      "description": "Thunderstorm",
+      "wmo_codes": [
+        95
+      ],
+      "sheet_day": "sheets/thunderstorm_day.png",
+      "sheet_night": "sheets/thunderstorm_night.png"
+    },
+    "thunderstorm_hail": {
+      "frame_count": 8,
+      "description": "Thunderstorm with hail",
+      "wmo_codes": [
+        96,
+        99
+      ],
+      "sheet_day": "sheets/thunderstorm_hail_day.png",
+      "sheet_night": "sheets/thunderstorm_hail_night.png"
+    }
+  }
+}
