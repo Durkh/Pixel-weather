@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
+#include <time.h>
+
 #include "app_config.h"
 #include "app_display.h"
 #include "app_hello.h"
+#include "app_network.h"
+#include "app_scheduler.h"
+#include "app_settings.h"
+#include "app_weather.h"
 #include "esp_iris.h"
 #include "esp_log.h"
 #include "iris_ota_support.h"
@@ -18,6 +24,35 @@ static struct {
     esp_gsp_handle_t ui;
     app_hello_handle_t controller;
 } application;
+
+/* Scheduler ops: the composition root is the only place that knows every
+ * dependency; the scheduler core itself stays component-agnostic (and
+ * host-testable). No credentials pass through here. */
+static int64_t scheduler_clock_now(void)
+{
+    return (int64_t)time(NULL);
+}
+
+static void scheduler_notify(pw_sched_state_t state, bool has_error, int64_t retry_delay_ms,
+                             void *ctx)
+{
+    (void)ctx;
+    ESP_LOGI(TAG, "scheduler: %s%s (next attempt in %lld ms)",
+             pw_sched_state_name(state), has_error ? " [error]" : "",
+             (long long)retry_delay_ms);
+}
+
+static const pw_scheduler_ops_t scheduler_ops = {
+    .city_code_get = pw_city_code_get,
+    .wifi_prefs_get = pw_wifi_prefs_get,
+    .wifi_is_connected = pw_net_is_connected,
+    .wifi_connect = pw_net_connect_blocking,
+    .geo_resolve = pw_geo_resolve,
+    .forecast_fetch = pw_forecast_fetch,
+    .cache_store = pw_cache_store,
+    .cache_load = pw_cache_load,
+    .now_unix = scheduler_clock_now,
+};
 
 void app_main(void)
 {
@@ -59,5 +94,22 @@ void app_main(void)
     ESP_ERROR_CHECK(app_hello_create(application.ui, &application.controller));
     /* GSP retains the callback context. Device UI/controller live until reboot;
      * teardown requires quiescing GSP before app_hello_destroy(), then closing UI. */
+
+    /* Task 6: boot the poll scheduler. Failures degrade to the scheduler's
+     * own states (NEEDS_WIFI/NEEDS_CITY) and never block the UI or Recovery. */
+    const esp_err_t settings_err = pw_settings_init();
+    if (settings_err != ESP_OK) {
+        ESP_LOGE(TAG, "Settings unavailable (0x%x); scheduler will report unconfigured",
+                 settings_err);
+    }
+    const esp_err_t net_err = pw_net_init();
+    if (net_err != ESP_OK) {
+        ESP_LOGE(TAG, "Wi-Fi init failed (0x%x); scheduler will retry", net_err);
+    }
+    const esp_err_t sched_err =
+        pw_scheduler_task_start(&scheduler_ops, scheduler_notify, NULL);
+    if (sched_err != ESP_OK) {
+        ESP_LOGE(TAG, "Scheduler start failed (0x%x)", sched_err);
+    }
     ESP_LOGI(TAG, "GSP Hello World ready");
 }
