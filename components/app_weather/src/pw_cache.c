@@ -81,7 +81,11 @@ esp_err_t pw_cache_load(pw_weather_snapshot_t *out)
     }
     if (err == ESP_OK) {
         *out = blob->snapshot;
-    } else if (err == ESP_ERR_NVS_NOT_FOUND) {
+    } else if (err == ESP_ERR_NVS_INVALID_LENGTH || err == ESP_ERR_NVS_NOT_FOUND) {
+        /* A stored blob larger than the current struct (the firmware-
+         * downgrade case the struct_size guard exists for) reads as absent,
+         * matching pw_geo_cached_location_get and app_weather.h's
+         * "corrupt entry is treated as absent" contract. */
         err = ESP_ERR_NOT_FOUND;
     }
     free(blob);

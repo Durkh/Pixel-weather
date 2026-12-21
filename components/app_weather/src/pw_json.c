@@ -10,14 +10,18 @@ typedef struct {
     const char *cursor;
     const char *end;
     bool failed;
+    bool oom; /* An allocation failed; report ESP_ERR_NO_MEM, not a bad
+               * response. Only ever set where malloc/calloc/realloc failed. */
 } json_parser_t;
 
 static pw_json_value_t *json_parse_value(json_parser_t *parser, int depth);
 
-static pw_json_value_t *json_new(pw_json_type_t type)
+static pw_json_value_t *json_new(json_parser_t *parser, pw_json_type_t type)
 {
     pw_json_value_t *value = calloc(1, sizeof(*value));
-    if (value != NULL) {
+    if (value == NULL) {
+        parser->oom = true;
+    } else {
         value->type = type;
     }
     return value;
@@ -152,14 +156,46 @@ static size_t json_encode_utf8(uint32_t code_point, char *out)
     return 0;
 }
 
+/* Upper bound (including the NUL) for the decoded length of the string that
+ * starts at the parser's cursor (just past the opening quote). Escapes never
+ * expand: a plain escape consumes 2 input bytes for 1 output byte, \uXXXX
+ * consumes 6 for at most 4, and a surrogate pair consumes 12 for 4, while
+ * plain bytes are 1-for-1 — so the decoded output is never longer than the
+ * string's input extent. An unterminated string bounds to the remaining
+ * bytes + 1 (the parse loop then fails it). */
+static size_t json_string_capacity(const json_parser_t *parser)
+{
+    const char *start = parser->cursor;
+    const char *p = start;
+    while (p < parser->end) {
+        if (*p == '"') {
+            return (size_t)(p - start) + 1;
+        }
+        if (*p == '\\') {
+            ++p;
+            if (p >= parser->end) {
+                break;
+            }
+            p += (*p == 'u') ? 4 : 1; /* Skip the escape payload. */
+            continue;
+        }
+        ++p;
+    }
+    return (size_t)(parser->end - start) + 1;
+}
+
 static pw_json_value_t *json_parse_string(json_parser_t *parser)
 {
     if (!json_expect(parser, '"')) {
         return NULL;
     }
-    /* Worst case: every remaining byte is one output byte. */
-    char *out = malloc((size_t)(parser->end - parser->cursor) + 1);
+    /* Bound the allocation by this string's actual extent: allocating the
+     * whole remaining document per string made the DOM cost
+     * O(document x string-count) (~1.4 MiB for the 8 KiB forecast fixture). */
+    const size_t capacity = json_string_capacity(parser);
+    char *out = malloc(capacity);
     if (out == NULL) {
+        parser->oom = true;
         parser->failed = true;
         return NULL;
     }
@@ -224,7 +260,7 @@ static pw_json_value_t *json_parse_string(json_parser_t *parser)
         goto fail;
     }
     out[length] = '\0';
-    pw_json_value_t *value = json_new(PW_JSON_STRING);
+    pw_json_value_t *value = json_new(parser, PW_JSON_STRING);
     if (value == NULL) {
         free(out);
         parser->failed = true;
@@ -247,7 +283,7 @@ static pw_json_value_t *json_parse_number(json_parser_t *parser)
         return NULL;
     }
     parser->cursor = next;
-    pw_json_value_t *value = json_new(PW_JSON_NUMBER);
+    pw_json_value_t *value = json_new(parser, PW_JSON_NUMBER);
     if (value == NULL) {
         parser->failed = true;
         return NULL;
@@ -262,7 +298,7 @@ static pw_json_value_t *json_parse_array(json_parser_t *parser, int depth)
         parser->failed = true;
         return NULL;
     }
-    pw_json_value_t *array = json_new(PW_JSON_ARRAY);
+    pw_json_value_t *array = json_new(parser, PW_JSON_ARRAY);
     if (array == NULL) {
         parser->failed = true;
         return NULL;
@@ -284,6 +320,7 @@ static pw_json_value_t *json_parse_array(json_parser_t *parser, int depth)
                 realloc(array->items, next_capacity * sizeof(*grown));
             if (grown == NULL) {
                 json_free_value(item);
+                parser->oom = true;
                 parser->failed = true;
                 goto fail;
             }
@@ -312,7 +349,7 @@ static pw_json_value_t *json_parse_object(json_parser_t *parser, int depth)
         parser->failed = true;
         return NULL;
     }
-    pw_json_value_t *object = json_new(PW_JSON_OBJECT);
+    pw_json_value_t *object = json_new(parser, PW_JSON_OBJECT);
     if (object == NULL) {
         parser->failed = true;
         return NULL;
@@ -349,6 +386,7 @@ static pw_json_value_t *json_parse_object(json_parser_t *parser, int depth)
             if (grown == NULL) {
                 json_free_value(key_value);
                 json_free_value(value);
+                parser->oom = true;
                 parser->failed = true;
                 goto fail;
             }
@@ -394,12 +432,12 @@ static pw_json_value_t *json_parse_value(json_parser_t *parser, int depth)
         return json_parse_string(parser);
     case 'n':
         if (json_literal(parser, "null")) {
-            return json_new(PW_JSON_NULL);
+            return json_new(parser, PW_JSON_NULL);
         }
         return NULL;
     case 't':
         if (json_literal(parser, "true")) {
-            pw_json_value_t *value = json_new(PW_JSON_BOOL);
+            pw_json_value_t *value = json_new(parser, PW_JSON_BOOL);
             if (value != NULL) {
                 value->boolean = true;
             }
@@ -408,7 +446,7 @@ static pw_json_value_t *json_parse_value(json_parser_t *parser, int depth)
         return NULL;
     case 'f':
         if (json_literal(parser, "false")) {
-            return json_new(PW_JSON_BOOL);
+            return json_new(parser, PW_JSON_BOOL);
         }
         return NULL;
     default:
@@ -426,11 +464,14 @@ esp_err_t pw_json_parse(const char *text, pw_json_value_t **out)
         return ESP_ERR_INVALID_ARG;
     }
     *out = NULL;
-    json_parser_t parser = {.cursor = text, .end = text + strlen(text), .failed = false};
+    json_parser_t parser = {
+        .cursor = text, .end = text + strlen(text), .failed = false, .oom = false};
     pw_json_value_t *value = json_parse_value(&parser, 0);
     if (value == NULL || parser.failed) {
         json_free_value(value);
-        return ESP_ERR_INVALID_RESPONSE;
+        /* An allocation failure is out-of-memory, not a bad server response
+         * (pw_json.h contract: ESP_ERR_NO_MEM on allocation failure). */
+        return parser.oom ? ESP_ERR_NO_MEM : ESP_ERR_INVALID_RESPONSE;
     }
     json_skip_ws(&parser);
     if (parser.cursor != parser.end) { /* Trailing content after the value. */

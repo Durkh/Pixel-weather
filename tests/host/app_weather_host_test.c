@@ -14,7 +14,10 @@
  * geocode "lat,lng" -> direct parse with no HTTP; invalid geocoding id ->
  * ESP_ERR_NOT_FOUND. Plus the controller ruling's state-selector rules
  * (manifest-derived mapping, haze, fog, unknown-code fallback) and the
- * NVS cache contracts.
+ * NVS cache contracts. The counting allocator interposer below additionally
+ * guards the review fixes: JSON DOM peak allocation is O(document) (C1),
+ * allocation failures report ESP_ERR_NO_MEM (M1), and an oversized cached
+ * blob (NVS INVALID_LENGTH) reads as absent (M2).
  *
  * The fake NVS enforces the storage contract: app_weather may only open the
  * app-private `pixel_weather` namespace (any other namespace trips an
@@ -29,10 +32,94 @@
 #include "sdk.h"
 #include "app_weather.h"
 #include "pw_http.h"
+#include "pw_json.h"
 #include "pw_parse.h"
 
 /* UTF-8 "São Paulo" as the APIs return/store it. */
 #define NAME_SAO_PAULO "S\xc3\xa3o Paulo"
+
+/* ---- Counting allocator interposer ----------------------------------------
+ * This binary defines malloc/calloc/realloc/free, so every heap allocation
+ * from the test fixture AND the component sources flows through here (the
+ * executable's definitions win over libc's for static objects; libc-internal
+ * allocations such as stdio buffers use glibc's own and are unaffected).
+ * Blocks are carved from a static pool with a size header immediately before
+ * each payload; free() retires a block without reusing it — the pool is
+ * sized far above the whole run's footprint — which still tracks exact
+ * live/peak bytes. That gives the C1 regression guard a real peak-heap
+ * measurement of the JSON DOM, plus failure injection for the OOM contract
+ * (M1). */
+#define TEST_POOL_SIZE (16u * 1024u * 1024u)
+
+typedef struct {
+    size_t size; /* Requested payload bytes; header sits before the payload. */
+} alloc_header_t;
+
+static uint8_t g_test_pool[TEST_POOL_SIZE];
+static size_t g_pool_used;
+static size_t g_alloc_live; /* Bytes currently held (fixtures + live DOMs). */
+static size_t g_alloc_peak; /* Peak of g_alloc_live since the last baseline. */
+static bool g_alloc_fail;   /* Failure injection for the OOM contract test. */
+
+void *malloc(size_t size)
+{
+    if (g_alloc_fail) {
+        return NULL;
+    }
+    const size_t payload = (size != 0) ? size : 1;
+    const size_t offset = (g_pool_used + sizeof(alloc_header_t) + 15u) & ~(size_t)15u;
+    if (offset + sizeof(alloc_header_t) + payload > TEST_POOL_SIZE) {
+        fprintf(stderr, "test allocator: pool exhausted\n");
+        abort();
+    }
+    alloc_header_t *header = (alloc_header_t *)(g_test_pool + offset);
+    header->size = size;
+    g_pool_used = offset + sizeof(alloc_header_t) + payload;
+    g_alloc_live += size;
+    if (g_alloc_live > g_alloc_peak) {
+        g_alloc_peak = g_alloc_live;
+    }
+    return g_test_pool + offset + sizeof(alloc_header_t);
+}
+
+void *calloc(size_t count, size_t size)
+{
+    if (size != 0 && count > SIZE_MAX / size) {
+        return NULL;
+    }
+    void *ptr = malloc(count * size);
+    if (ptr != NULL) {
+        memset(ptr, 0, count * size);
+    }
+    return ptr;
+}
+
+void *realloc(void *ptr, size_t size)
+{
+    if (ptr == NULL) {
+        return malloc(size);
+    }
+    const alloc_header_t *old_header =
+        (const alloc_header_t *)((uint8_t *)ptr - sizeof(alloc_header_t));
+    void *grown = malloc(size);
+    if (grown == NULL) {
+        return NULL; /* The caller's block stays valid. */
+    }
+    memcpy(grown, ptr, old_header->size < size ? old_header->size : size);
+    g_alloc_live -= old_header->size; /* The old block retires; the pool
+                                       * never reclaims (bump allocator). */
+    return grown;
+}
+
+void free(void *ptr)
+{
+    if (ptr == NULL) {
+        return;
+    }
+    const alloc_header_t *header =
+        (const alloc_header_t *)((uint8_t *)ptr - sizeof(alloc_header_t));
+    g_alloc_live -= header->size;
+}
 
 /* ---- Fake NVS store (blob-capable; app-private namespace only) ----------- */
 
@@ -723,6 +810,23 @@ static void test_cache_corrupt_is_not_found(void)
     memset(&snap, 0xCD, sizeof(snap));
     assert(pw_cache_load(&snap) == ESP_ERR_NOT_FOUND);
     snapshot_zeroed(&snap);
+
+    /* M2: a stored blob LARGER than the current struct — the firmware-
+     * downgrade case the struct_size guard exists for — makes NVS report
+     * ESP_ERR_NVS_INVALID_LENGTH, which must read as absent instead of
+     * leaking raw 0x110C (matching pw_geo_cached_location_get and the
+     * app_weather.h "corrupt entry is treated as absent" contract). */
+    uint8_t oversized[FAKE_BLOB_MAX];
+    memset(oversized, 0xEF, sizeof(oversized));
+    /* The oversized blob must exceed the component's read buffer (versioned
+     * envelope = snapshot + 8-byte header) to trip the INVALID_LENGTH path. */
+    assert(sizeof(oversized) > sizeof(pw_weather_snapshot_t) + 8);
+    assert(nvs_open("pixel_weather", NVS_READWRITE, &handle) == ESP_OK);
+    assert(nvs_set_blob(handle, "weather_cache", oversized, sizeof(oversized)) == ESP_OK);
+    nvs_close(handle);
+    memset(&snap, 0xCD, sizeof(snap));
+    assert(pw_cache_load(&snap) == ESP_ERR_NOT_FOUND);
+    snapshot_zeroed(&snap);
 }
 
 /* The geo location cache: corruption and storage faults read as NOT_FOUND /
@@ -759,6 +863,54 @@ static void test_geo_cache_contract(void)
     g_open_error = ESP_OK;
 }
 
+/* C1 regression guard: the JSON DOM's peak allocation for the committed
+ * forecast fixture must be O(document size), never O(document x
+ * string-count). Measured 2026-12-21 after the extent-bounded fix with a
+ * counting-malloc harness: parsing the 8,159-byte fixture holds 75,580 B
+ * simultaneously (9.26x the document — DOM value nodes, decoded strings and
+ * key/member arrays; the pre-fix parser held ~1,409 KiB, ~177x the
+ * document, because every string allocated all bytes remaining in the
+ * document). The bound below is 16x the document size: it fails the pre-fix
+ * behavior decisively while leaving ~1.7x headroom over the measured peak
+ * for legitimate DOM overhead. If the fixture or the parser changes
+ * materially, re-measure and update BOTH the bound and this comment; do not
+ * relax the bound without a new measurement. */
+#define PW_JSON_FIXTURE_PEAK_FACTOR 16
+
+static void test_json_dom_peak_allocation(void)
+{
+    const size_t doc_size = strlen(fx_forecast);
+    const size_t live_before = g_alloc_live;
+    g_alloc_peak = g_alloc_live; /* Baseline: peak across the window only. */
+
+    pw_json_value_t *dom = NULL;
+    assert(pw_json_parse(fx_forecast, &dom) == ESP_OK);
+    const size_t peak_during = g_alloc_peak;
+    pw_json_free(dom);
+
+    assert(peak_during - live_before <= PW_JSON_FIXTURE_PEAK_FACTOR * doc_size);
+    /* The whole DOM retires: live bytes return exactly to the baseline. */
+    assert(g_alloc_live == live_before);
+}
+
+/* M1 contract (pw_json.h): an allocation failure is reported as
+ * ESP_ERR_NO_MEM, never misdiagnosed as a malformed server response. */
+static void test_json_allocation_failure_is_no_mem(void)
+{
+    g_alloc_fail = true;
+    pw_json_value_t *dom = (pw_json_value_t *)0x1;
+    assert(pw_json_parse(fx_forecast, &dom) == ESP_ERR_NO_MEM);
+    assert(dom == NULL);
+    /* The parse layers propagate it verbatim (not INVALID_RESPONSE). */
+    pw_weather_snapshot_t snap;
+    memset(&snap, 0xCD, sizeof(snap));
+    assert(pw_parse_forecast(fx_forecast, &snap) == ESP_ERR_NO_MEM);
+    g_alloc_fail = false;
+    /* Sanity: parsing works again once the fault is lifted. */
+    assert(pw_json_parse(fx_forecast, &dom) == ESP_OK);
+    pw_json_free(dom);
+}
+
 int main(int argc, char **argv)
 {
     if (argc < 2) {
@@ -784,6 +936,8 @@ int main(int argc, char **argv)
         {"cache_roundtrip_and_absent", test_cache_roundtrip_and_absent},
         {"cache_corrupt_is_not_found", test_cache_corrupt_is_not_found},
         {"geo_cache_contract", test_geo_cache_contract},
+        {"json_dom_peak_allocation", test_json_dom_peak_allocation},
+        {"json_allocation_failure_is_no_mem", test_json_allocation_failure_is_no_mem},
     };
     for (size_t i = 0; i < sizeof(tests) / sizeof(tests[0]); ++i) {
         fake_reset();
