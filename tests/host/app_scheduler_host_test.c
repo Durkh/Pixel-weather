@@ -16,6 +16,13 @@
  * over a present city code; is_day follows the resolved location's UTC
  * offset (local midnight rollover), not the device UTC.
  *
+ * Review-fix cases (I1/I3): a queued retry event (the glue's EVENT_RETRY
+ * dispatches pw_scheduler_on_timer on the worker) resumes NEEDS_WIFI after
+ * the Wi-Fi prefs change without destroying the in-memory last-good
+ * snapshot; the cycle's large buffers are instance-owned scratch (see the
+ * _Static_asserts above — the driver additionally checks that pw_scheduler.c
+ * declares no snapshot/location stack locals).
+ *
  * The fake NVS-free design keeps the scheduler's own contract in focus: the
  * core decides states, error flags, retry delays and snapshot stamping; the
  * ops table decides what the world looks like. */
@@ -227,6 +234,16 @@ static const pw_scheduler_ops_t FAKE_OPS = {
 };
 
 /* ---- Scheduler instance + notify/fake-timer harness ----------------------- */
+
+/* I3 (stack budget): the ~470 B snapshot and ~120 B location are
+ * instance-owned scratch inside pw_scheduler_t, never cycle stack locals —
+ * projects/AGENTS.md caps task-stack aggregates at 128 B and the 8 KB worker
+ * also runs the HTTP/TLS/JSON/NVS chain. The core stays allocation-free. */
+_Static_assert(sizeof(((pw_scheduler_t *)NULL)->scratch_snap) >=
+                   sizeof(pw_weather_snapshot_t),
+               "scratch snapshot must hold a full snapshot");
+_Static_assert(sizeof(((pw_scheduler_t *)NULL)->scratch_loc) >= sizeof(pw_location_t),
+               "scratch location must hold a full location");
 
 static pw_scheduler_t g_sched;
 
@@ -656,6 +673,51 @@ static void test_wifi_routing(void)
     assert(f.wifi_connect_calls == 0);
 }
 
+/* I1 fix (resume path): the glue's queued EVENT_RETRY dispatches exactly
+ * pw_scheduler_on_timer() on the worker task; this pins the core side — after
+ * the Wi-Fi settings change the machine leaves NEEDS_WIFI with no stop/start,
+ * and the in-memory last-good snapshot survives untouched. */
+static void test_retry_resumes_from_needs_wifi(void)
+{
+    /* Boot without credentials: NEEDS_WIFI, no timer (user action required). */
+    harness_reset();
+    f.wifi_prefs_ok = false;
+    start_scheduler();
+    assert(pw_scheduler_get_state(&g_sched) == PW_SCHED_NEEDS_WIFI);
+    assert(!g_timer_armed);
+
+    /* The Wi-Fi page saves credentials; the glue queues a retry event. */
+    f.wifi_prefs_ok = true;
+    assert(pw_scheduler_on_timer(&g_sched) == ESP_OK); /* EVENT_RETRY dispatch. */
+    assert(pw_scheduler_get_state(&g_sched) == PW_SCHED_POLLING);
+    assert(f.resolve_calls == 1 && f.fetch_calls == 1);
+    assert(pw_scheduler_retry_delay_ms(&g_sched) == PW_SCHED_POLL_INTERVAL_MS);
+    assert(g_timer_armed);
+
+    /* Mid-session credential loss: NEEDS_WIFI keeps the in-memory snapshot —
+     * no discard, no cache round-trip (the state was not destroyed). */
+    harness_reset();
+    start_scheduler(); /* POLLING with a fresh snapshot. */
+    assert(pw_scheduler_get_snapshot(&g_sched) != NULL);
+    f.wifi_connected = false;
+    f.wifi_prefs_ok = false;
+    const unsigned loads_before = f.load_calls;
+    assert(pw_scheduler_on_timer(&g_sched) == ESP_OK);
+    assert(pw_scheduler_get_state(&g_sched) == PW_SCHED_NEEDS_WIFI);
+    assert(!pw_scheduler_has_error(&g_sched));
+    const pw_weather_snapshot_t *kept = pw_scheduler_get_snapshot(&g_sched);
+    assert(kept != NULL && kept->temperature_c == 30.3f);
+    assert(f.load_calls == loads_before);
+
+    /* Resume after re-saving: the retained snapshot is still on screen and
+     * the fresh fetch replaces it — nothing was lost between the two. */
+    f.wifi_prefs_ok = true;
+    assert(pw_scheduler_on_timer(&g_sched) == ESP_OK);
+    assert(pw_scheduler_get_state(&g_sched) == PW_SCHED_POLLING);
+    assert(f.wifi_connect_calls == 1); /* Reconnected from the saved prefs. */
+    assert(pw_scheduler_get_snapshot(&g_sched)->temperature_c == 30.3f);
+}
+
 /* Lifecycle: stop returns to IDLE and disarms; on_timer/set_city refuse to
  * run on an unstarted scheduler; init rejects incomplete ops tables. */
 static void test_lifecycle_and_validation(void)
@@ -704,6 +766,7 @@ int main(void)
         {"happy_path_polling", test_happy_path_polling},
         {"set_city_code_kicks_resolve", test_set_city_code_kicks_resolve},
         {"wifi_routing", test_wifi_routing},
+        {"retry_resumes_from_needs_wifi", test_retry_resumes_from_needs_wifi},
         {"lifecycle_and_validation", test_lifecycle_and_validation},
     };
     for (size_t i = 0; i < sizeof(tests) / sizeof(tests[0]); ++i) {

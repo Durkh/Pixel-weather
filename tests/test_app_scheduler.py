@@ -90,12 +90,64 @@ def test_scheduler_public_interface():
         "pw_scheduler_city_name_get",
         "pw_scheduler_set_city_code",
         "pw_scheduler_retry_delay_ms",
+        # Review-fix surface (I1/I2): the queued, thread-safe glue entry
+        # points Task 7 compiles against.
+        "pw_scheduler_task_retry",
+        "pw_scheduler_task_set_city_code",
     ):
         assert symbol in header, symbol
+    # I3: the instance owns the cycle scratch buffers.
+    assert "scratch_snap" in header and "scratch_loc" in header
+    # I2: the accessor threading contract is documented in the header.
+    assert "notify-callback context" in header
     # Timing contract constants.
     assert "PW_SCHED_POLL_INTERVAL_MS" in header
     assert "PW_SCHED_BACKOFF_START_MS" in header
     assert "PW_SCHED_BACKOFF_MAX_MS" in header
+
+
+def test_glue_routes_external_actions_through_queue():
+    """I1/I2 (glue seam, source-pinned): the device glue carries external
+    actions as queued events executed by the worker task — EVENT_RETRY
+    resumes the machine after a settings change (dispatching the same
+    pw_scheduler_on_timer the timer fires) and EVENT_SET_CITY carries the
+    city code from any caller task to the single owner. The glue is
+    FreeRTOS-only code (not host-compilable), so its wiring is pinned here."""
+    source = (COMPONENT / "src" / "pw_scheduler_task.c").read_text(encoding="utf-8")
+    # The event payload carries the city code for the queued set-city path.
+    assert "code[PW_SCHED_CITY_CODE_MAX]" in source
+    assert "EVENT_RETRY" in source and "EVENT_SET_CITY" in source
+    # The queued entry points post through the queue (bounded wait), never
+    # touch the core directly.
+    for fn in ("pw_scheduler_task_retry", "pw_scheduler_task_set_city_code"):
+        assert f"esp_err_t {fn}(" in source, fn
+    assert source.count("post_event(") >= 4  # stop + retry + set_city + helper
+    # The worker dispatches RETRY through the cycle evaluation and applies
+    # the queued city code via the core's single-owner function.
+    retry_handler = source.split("case EVENT_RETRY:", 1)
+    assert len(retry_handler) == 2 and "pw_scheduler_on_timer(&s_scheduler)" in retry_handler[1]
+    set_city_handler = source.split("case EVENT_SET_CITY:", 1)
+    assert len(set_city_handler) == 2
+    assert "pw_scheduler_set_city_code(&s_scheduler, event.code)" in set_city_handler[1]
+    # The enqueue-time cheap validation rejects NULL/empty/oversized codes.
+    assert "strlen(code)" in source and "length >= PW_SCHED_CITY_CODE_MAX" in source
+
+
+def test_cycle_buffers_are_instance_owned():
+    """I3 (stack budget): the scheduler core declares no pw_location_t /
+    pw_weather_snapshot_t stack locals — the ~120 B location and ~470 B
+    snapshot ride the instance-owned scratch buffers instead (the fixture's
+    _Static_asserts pin the fields; projects/AGENTS.md caps task-stack
+    aggregates at 128 B)."""
+    source = (COMPONENT / "src" / "pw_scheduler.c").read_text(encoding="utf-8")
+    offenders = re.findall(
+        r"(?m)^\s+pw_(?:location_t|weather_snapshot_t)\s+\w+\s*;", source
+    )
+    assert offenders == [], f"large stack locals in pw_scheduler.c: {offenders}"
+    # The cycle actually uses the instance scratch buffers.
+    assert "sch->scratch_loc" in source and "sch->scratch_snap" in source
+    # init zeroes them so nothing reads uninitialized bytes.
+    assert "memset(&sch->scratch_snap" in source
 
 
 def test_scheduler_sources_have_no_logging():
@@ -111,5 +163,7 @@ def test_scheduler_sources_have_no_logging():
 if __name__ == "__main__":
     test_app_scheduler_host_fixture()
     test_scheduler_public_interface()
+    test_glue_routes_external_actions_through_queue()
+    test_cycle_buffers_are_instance_owned()
     test_scheduler_sources_have_no_logging()
     print("driver OK")

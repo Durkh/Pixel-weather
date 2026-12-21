@@ -9,7 +9,11 @@
  *  - a one-shot esp_timer is armed from the published retry delay and posts
  *    TICK events; esp_timer is monotonic, so the 20-minute cadence is stable
  *    across NTP clock jumps,
- *  - all core calls are serialized through the worker task (single owner).
+ *  - all core calls are serialized through the worker task (single owner):
+ *    external actions arrive as queued events — RETRY resumes the machine
+ *    after settings change (e.g. the Wi-Fi page saved credentials) without
+ *    destroying the task or the in-memory last-good snapshot, and SET_CITY
+ *    carries the code from any caller task to the worker.
  *
  * The instance is static glue state — the scheduler core itself keeps no
  * globals. No logging here: the app_weather component convention (and the
@@ -27,11 +31,24 @@
 #define PW_SCHED_TASK_STACK 8192 /* HTTP/TLS cycles run here; heap-heavy. */
 #define PW_SCHED_TASK_PRIO 4     /* Below GSP/display tasks; network waits. */
 #define PW_SCHED_QUEUE_DEPTH 2
+#define PW_SCHED_QUEUE_WAIT_MS 1000 /* Bounded send wait (stop/retry/set_city). */
 
 typedef enum {
     EVENT_START = 0,
     EVENT_TICK,
+    EVENT_RETRY, /* Settings changed / "retry now": re-run a cycle. */
+    EVENT_SET_CITY, /* A caller task asks the worker to store a city code. */
     EVENT_STOP,
+} sched_event_type_t;
+
+/* Queue item: the event plus the city-code payload for EVENT_SET_CITY. The
+ * ~260 B struct is copied by value through the queue; the worker task keeps
+ * one as its loop local (justified against the 8192 B task stack budget —
+ * a single local, and the cycle it dispatches now uses instance-owned
+ * scratch buffers instead of stack aggregates). */
+typedef struct {
+    sched_event_type_t type;
+    char code[PW_SCHED_CITY_CODE_MAX];
 } sched_event_t;
 
 static pw_scheduler_t s_scheduler;
@@ -59,11 +76,24 @@ static void glue_notify(pw_sched_state_t state, bool has_error, int64_t retry_de
     }
 }
 
+/* Post an event with a bounded wait. Returns ESP_OK, ESP_ERR_TIMEOUT (queue
+ * full for the whole wait) or ESP_ERR_INVALID_STATE (not running). */
+static esp_err_t post_event(const sched_event_t *event, TickType_t wait)
+{
+    if (!s_running || s_queue == NULL) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    if (xQueueSend(s_queue, event, wait) != pdTRUE) {
+        return ESP_ERR_TIMEOUT;
+    }
+    return ESP_OK;
+}
+
 /* esp_timer dispatch-task context: post a TICK (never runs the cycle). */
 static void timer_cb(void *arg)
 {
     (void)arg;
-    const sched_event_t event = EVENT_TICK;
+    const sched_event_t event = {.type = EVENT_TICK};
     (void)xQueueSend(s_queue, &event, 0); /* Full queue = a cycle is running;
                                            * dropping the tick is safe: the
                                            * running cycle re-arms the timer. */
@@ -77,12 +107,23 @@ static void scheduler_task(void *arg)
         if (xQueueReceive(s_queue, &event, portMAX_DELAY) != pdTRUE) {
             continue;
         }
-        switch (event) {
+        switch (event.type) {
         case EVENT_START:
             (void)pw_scheduler_start(&s_scheduler);
             break;
         case EVENT_TICK:
+        case EVENT_RETRY:
+            /* TICK = the armed timer expired; RETRY = a caller changed
+             * settings (e.g. saved Wi-Fi credentials) and needs an immediate
+             * non-destructive re-evaluation. Both re-read prefs/code inside
+             * the cycle, so a successful RETRY resumes NEEDS_WIFI/NEEDS_CITY
+             * without stop/start. IDLE simply reports invalid state. */
             (void)pw_scheduler_on_timer(&s_scheduler);
+            break;
+        case EVENT_SET_CITY:
+            /* Single-owner path for set_city: the code arrived queued from
+             * another task; the core re-validates it here. */
+            (void)pw_scheduler_set_city_code(&s_scheduler, event.code);
             break;
         case EVENT_STOP:
             (void)pw_scheduler_stop(&s_scheduler); /* Publishes delay 0 -> timer off. */
@@ -142,19 +183,35 @@ esp_err_t pw_scheduler_task_start(const pw_scheduler_ops_t *ops,
         return ESP_ERR_NO_MEM;
     }
     s_running = true;
-    const sched_event_t start = EVENT_START;
-    (void)xQueueSend(s_queue, &start, 0);
+    const sched_event_t start = {.type = EVENT_START};
+    (void)xQueueSend(s_queue, &start, 0); /* Fresh queue: cannot be full. */
     return ESP_OK;
 }
 
 esp_err_t pw_scheduler_task_stop(void)
 {
-    if (!s_running || s_queue == NULL) {
-        return ESP_ERR_INVALID_STATE;
+    const sched_event_t stop = {.type = EVENT_STOP};
+    return post_event(&stop, pdMS_TO_TICKS(PW_SCHED_QUEUE_WAIT_MS));
+}
+
+esp_err_t pw_scheduler_task_retry(void)
+{
+    const sched_event_t retry = {.type = EVENT_RETRY};
+    return post_event(&retry, pdMS_TO_TICKS(PW_SCHED_QUEUE_WAIT_MS));
+}
+
+esp_err_t pw_scheduler_task_set_city_code(const char *code)
+{
+    if (code == NULL) {
+        return ESP_ERR_INVALID_ARG;
     }
-    const sched_event_t stop = EVENT_STOP;
-    if (xQueueSend(s_queue, &stop, pdMS_TO_TICKS(1000)) != pdTRUE) {
-        return ESP_ERR_TIMEOUT; /* A long cycle is still running; retry later. */
+    /* Cheap enqueue-time rejection for fast caller feedback (the worker's
+     * core call re-validates, including whitespace-only codes). */
+    const size_t length = strlen(code);
+    if (length == 0 || length >= PW_SCHED_CITY_CODE_MAX) {
+        return ESP_ERR_INVALID_ARG;
     }
-    return ESP_OK;
+    sched_event_t event = {.type = EVENT_SET_CITY};
+    memcpy(event.code, code, length + 1);
+    return post_event(&event, pdMS_TO_TICKS(PW_SCHED_QUEUE_WAIT_MS));
 }

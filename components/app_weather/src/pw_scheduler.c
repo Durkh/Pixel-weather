@@ -102,13 +102,15 @@ static void stamp_is_day(pw_scheduler_t *sch)
 /* Failure routing shared by every non-code failure (Wi-Fi connect, resolve
  * transport, fetch): show the last-good snapshot in STALE when any exists
  * (in-memory first, then the cache), otherwise keep retrying from
- * RESOLVING. Both arms back off; neither tight-loops. */
+ * RESOLVING. Both arms back off; neither tight-loops. The cache lands in the
+ * instance-owned scratch snapshot — the ~470 B struct must never live on the
+ * task stack (projects/AGENTS.md 128 B rule; the 8 KB worker also runs the
+ * HTTP/TLS/JSON/NVS chain deeper in). */
 static esp_err_t route_failure(pw_scheduler_t *sch)
 {
     if (!sch->have_snapshot) {
-        pw_weather_snapshot_t cached;
-        if (sch->ops->cache_load(&cached) == ESP_OK) {
-            sch->snapshot = cached;
+        if (sch->ops->cache_load(&sch->scratch_snap) == ESP_OK) {
+            sch->snapshot = sch->scratch_snap;
             sch->have_snapshot = true;
         }
     }
@@ -123,7 +125,12 @@ static esp_err_t route_failure(pw_scheduler_t *sch)
 
 /* One full cycle: (re)connect when needed, resolve the city code, fetch the
  * snapshot, persist it as last-good, and publish the outcome. Always
- * returns ESP_OK when a cycle ran — the outcome lives in the state. */
+ * returns ESP_OK when a cycle ran — the outcome lives in the state.
+ *
+ * Stack budget: the resolve/fetch landing zones are the instance-owned
+ * scratch buffers, so the only aggregate local left here is the ~98 B Wi-Fi
+ * prefs snapshot (under the 128 B rule) plus scalars/pointers — the ~120 B
+ * location and ~470 B snapshot no longer ride the 8 KB worker stack. */
 static esp_err_t run_cycle(pw_scheduler_t *sch)
 {
     /* Reconnect when the station dropped. Credentials are re-read because
@@ -146,8 +153,8 @@ static esp_err_t run_cycle(pw_scheduler_t *sch)
 
     publish(sch, PW_SCHED_RESOLVING, sch->has_error, 0);
 
-    pw_location_t loc;
-    const esp_err_t geo_err = sch->ops->geo_resolve(sch->city_code, &loc);
+    const esp_err_t geo_err =
+        sch->ops->geo_resolve(sch->city_code, &sch->scratch_loc);
     if (geo_err == ESP_ERR_NOT_FOUND || geo_err == ESP_ERR_INVALID_ARG) {
         /* The code itself is unusable: no retry timer helps — the user must
          * enter a new one (set_city_code / the System page). */
@@ -158,16 +165,16 @@ static esp_err_t run_cycle(pw_scheduler_t *sch)
     if (geo_err != ESP_OK) {
         return route_failure(sch);
     }
-    sch->location = loc;
+    sch->location = sch->scratch_loc;
     sch->have_location = true;
 
-    pw_weather_snapshot_t snap;
-    const esp_err_t fetch_err = sch->ops->forecast_fetch(&sch->location, &snap);
+    const esp_err_t fetch_err =
+        sch->ops->forecast_fetch(&sch->location, &sch->scratch_snap);
     if (fetch_err != ESP_OK) {
         return route_failure(sch);
     }
 
-    sch->snapshot = snap;
+    sch->snapshot = sch->scratch_snap;
     sch->have_snapshot = true;
     stamp_is_day(sch);
     /* Last-good persistence is best effort: a store failure must not tear
@@ -203,6 +210,10 @@ esp_err_t pw_scheduler_init(pw_scheduler_t *sch, const pw_scheduler_ops_t *ops,
     sch->have_location = false;
     sch->have_snapshot = false;
     sch->is_day = false;
+    /* Cycle scratch is instance working memory; start it zeroed so nothing
+     * reads uninitialized bytes before the first cycle writes them. */
+    memset(&sch->scratch_loc, 0, sizeof(sch->scratch_loc));
+    memset(&sch->scratch_snap, 0, sizeof(sch->scratch_snap));
     return ESP_OK;
 }
 

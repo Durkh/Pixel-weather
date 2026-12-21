@@ -90,7 +90,10 @@ typedef void (*pw_scheduler_notify_fn)(pw_sched_state_t state, bool has_error,
 /* Scheduler instance. Allocate/own it yourself (static, heap, or embedded);
  * the module never allocates and keeps no globals. All fields except the ops
  * table and notification context are private to the scheduler — read them
- * through the accessors and never modify them. */
+ * through the accessors and never modify them. The scratch buffers are
+ * instance-owned cycle working memory (projects/AGENTS.md: prefer
+ * instance-owned buffers; a poll cycle must not put the ~120 B location or
+ * the ~470 B snapshot on the task stack). */
 typedef struct {
     const pw_scheduler_ops_t *ops;
     pw_scheduler_notify_fn notify;
@@ -107,11 +110,24 @@ typedef struct {
     bool have_snapshot;
     pw_weather_snapshot_t snapshot;
     bool is_day;
+
+    /* Cycle scratch (private): geo/fetch results and cache-load landing
+     * zones. Zeroed by pw_scheduler_init(); never read before written by a
+     * cycle. */
+    pw_location_t scratch_loc;
+    pw_weather_snapshot_t scratch_snap;
 } pw_scheduler_t;
 
 /* ---------------------------------------------------------------------------
- * Core API (threading: one caller task at a time; the device glue serializes
- * all calls through its worker task)
+ * Core API
+ *
+ * Threading contract: the core has no internal locks — exactly one task may
+ * call these functions at a time. On the device the glue makes its worker
+ * task the single owner: START/TICK/RETRY/SET_CITY/STOP all travel through
+ * its event queue and execute there, one at a time. Never call a core
+ * function from a second task (e.g. an RPC handler); use the queued glue
+ * entry points pw_scheduler_task_retry()/pw_scheduler_task_set_city_code()
+ * below instead.
  * ------------------------------------------------------------------------ */
 
 /* Bind the instance to its ops table. Every ops field and `sch` must be
@@ -127,17 +143,28 @@ esp_err_t pw_scheduler_init(pw_scheduler_t *sch, const pw_scheduler_ops_t *ops,
  * state is published through `notify`. */
 esp_err_t pw_scheduler_start(pw_scheduler_t *sch);
 
-/* Run one poll cycle now (the armed retry/poll timer expired). ESP_OK when a
- * cycle ran — the outcome lives in the state, not the return code;
- * ESP_ERR_INVALID_STATE when not started. Blocking: call from task context. */
+/* Run one poll cycle now (the armed retry/poll timer expired, or a queued
+ * "retry now" event arrived after settings changed). This is also the
+ * non-destructive resume path out of NEEDS_WIFI/NEEDS_CITY: the cycle
+ * re-reads the Wi-Fi prefs and city code, so saving credentials and posting
+ * a retry event resumes the machine without stop/start (which would destroy
+ * the task and the in-memory last-good snapshot). ESP_OK when a cycle ran —
+ * the outcome lives in the state, not the return code; ESP_ERR_INVALID_STATE
+ * when not started. Blocking: call from the owning (worker) task only. */
 esp_err_t pw_scheduler_on_timer(pw_scheduler_t *sch);
 
-/* Store a new city code (Task 7's set_city RPC / keyboard entry) and run a
- * full resolve+poll cycle synchronously. Rejects NULL, empty, whitespace-only
- * and >= PW_SCHED_CITY_CODE_MAX-byte codes with ESP_ERR_INVALID_ARG before
- * touching storage or the network; ESP_ERR_INVALID_STATE when not started.
- * The code is kept in the instance only — persist it with the settings
- * module's pw_city_code_set() before or after calling. */
+/* Store a new city code and run a full resolve+poll cycle synchronously.
+ * Rejects NULL, empty, whitespace-only and >= PW_SCHED_CITY_CODE_MAX-byte
+ * codes with ESP_ERR_INVALID_ARG before touching storage or the network;
+ * ESP_ERR_INVALID_STATE when not started. The code is kept in the instance
+ * only — persist it with the settings module's pw_city_code_set() before or
+ * after calling.
+ *
+ * Device callers (Task 7's set_city RPC / keyboard entry) must NOT call this
+ * directly from their own task — it would mutate the instance concurrently
+ * with the worker. Route it through pw_scheduler_task_set_city_code(),
+ * which queues the code for the worker to apply here. This function remains
+ * the single-owner entry point for host tests and embedders. */
 esp_err_t pw_scheduler_set_city_code(pw_scheduler_t *sch, const char *code);
 
 /* Return to IDLE and disarm the retry timer (notify publishes delay 0).
@@ -145,7 +172,25 @@ esp_err_t pw_scheduler_set_city_code(pw_scheduler_t *sch, const char *code);
 esp_err_t pw_scheduler_stop(pw_scheduler_t *sch);
 
 /* ---------------------------------------------------------------------------
- * Read-only accessors for UI bindings (Task 7)
+ * Read-only accessors — Task 7 UI bindings; READ THE THREADING RULE
+ *
+ * The core has no locks and the instance is mutated word-by-word inside a
+ * cycle (the snapshot struct is ~470 B — a multi-word copy with no
+ * atomics). The single-owner design therefore applies to reads as well:
+ *
+ *   - These accessors are safe ONLY from the notify-callback context, i.e.
+ *     synchronously inside pw_scheduler_notify_fn (which the device glue
+ *     runs on its worker task, between cycles' mutations), or from code that
+ *     runs on that same worker task.
+ *   - A UI/render task or RPC handler must NOT call them directly: it can
+ *     observe a torn snapshot/state while the worker assigns it mid-cycle.
+ *     Task 7 pattern: do every rendering read inside the notify callback —
+ *     copy the fields you need into a UI-owned buffer there, and let the
+ *     render task consume only that copy.
+ *   - The pointers returned by pw_scheduler_get_snapshot()/
+ *     pw_scheduler_get_location() are owned by the instance and valid ONLY
+ *     within the current notify-callback invocation; the next cycle may
+ *     overwrite (or NULL) the data behind them. Never retain them.
  * ------------------------------------------------------------------------ */
 
 pw_sched_state_t pw_scheduler_get_state(const pw_scheduler_t *sch);
@@ -162,7 +207,9 @@ bool pw_scheduler_get_is_day(const pw_scheduler_t *sch);
 /* Interval the glue should arm its one-shot timer with; 0 = no timer. */
 int64_t pw_scheduler_retry_delay_ms(const pw_scheduler_t *sch);
 /* Current snapshot (fresh or last-good), or NULL when nothing is available
- * yet. The pointer is owned by the scheduler and valid until the next cycle. */
+ * yet. Notify-callback context only; the pointer is owned by the scheduler
+ * and valid only within the current callback (see the accessor contract
+ * above). */
 const pw_weather_snapshot_t *pw_scheduler_get_snapshot(const pw_scheduler_t *sch);
 /* Resolved location, or NULL until the first successful resolve. */
 const pw_location_t *pw_scheduler_get_location(const pw_scheduler_t *sch);
@@ -188,7 +235,11 @@ bool pw_sched_is_day(int64_t now_utc, int32_t utc_offset_seconds);
  * Owns a static scheduler instance, a worker task (blocking network cycles
  * never run in timer/ISR context) and a one-shot esp_timer armed from the
  * notify delay. esp_timer is monotonic, so the 20-minute cadence is stable
- * across NTP clock jumps.
+ * across NTP clock jumps. Every entry point below is thread-safe: it only
+ * posts to the worker's event queue, so any task may call it. The queue is
+ * shallow (depth 2); a send that cannot fit within 1 s returns
+ * ESP_ERR_TIMEOUT (a long cycle is still running) and the caller may retry
+ * later — events are never silently lost on the success path.
  * ------------------------------------------------------------------------ */
 
 /* Create the worker task and arm the first cycle. `user_notify` (may be NULL)
@@ -199,6 +250,28 @@ esp_err_t pw_scheduler_task_start(const pw_scheduler_ops_t *ops,
 /* Queue a stop and delete the worker task (best effort; ESP_ERR_INVALID_STATE
  * when not started). */
 esp_err_t pw_scheduler_task_stop(void);
+
+/* Queue a "settings changed / retry now" evaluation (EVENT_RETRY): the worker
+ * runs one cycle immediately, re-reading the Wi-Fi prefs and city code. This
+ * is the non-destructive resume path for Task 7's Wi-Fi page — after saving
+ * credentials (pw_wifi_prefs_set), call this so the machine leaves
+ * NEEDS_WIFI without stop/start, which would destroy the task and the
+ * in-memory last-good snapshot. ESP_ERR_INVALID_STATE when the glue is not
+ * running; ESP_ERR_TIMEOUT when the queue stays full for 1 s (retry later —
+ * the running cycle re-publishes its outcome either way). */
+esp_err_t pw_scheduler_task_retry(void);
+
+/* Queue a city-code change (EVENT_SET_CITY) for the worker to apply via
+ * pw_scheduler_set_city_code(): the supported path for Task 7's set_city RPC
+ * / keyboard entry. Calling the core function directly from another task
+ * would violate the single-owner contract (see the core API note). NULL,
+ * empty and >= PW_SCHED_CITY_CODE_MAX-byte codes are rejected at enqueue
+ * (ESP_ERR_INVALID_ARG); whitespace-only codes pass the cheap enqueue check
+ * and are rejected by the core in the worker (the state simply stays
+ * unchanged). The code is NOT persisted here — Task 7 still calls
+ * pw_city_code_set() itself. ESP_ERR_INVALID_STATE when the glue is not
+ * running; ESP_ERR_TIMEOUT when the queue stays full for 1 s. */
+esp_err_t pw_scheduler_task_set_city_code(const char *code);
 
 #ifdef __cplusplus
 }
