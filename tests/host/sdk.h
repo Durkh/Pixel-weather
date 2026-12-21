@@ -30,6 +30,8 @@ typedef int esp_err_t;
 #define ESP_ERR_INVALID_SIZE 0x104
 #define ESP_ERR_NOT_FOUND 0x105
 #define ESP_ERR_NOT_SUPPORTED 0x106
+#define ESP_ERR_TIMEOUT 0x107
+#define ESP_ERR_INVALID_RESPONSE 0x108
 
 #define ESP_ERR_NVS_BASE 0x1100
 #define ESP_ERR_NVS_NOT_INITIALIZED (ESP_ERR_NVS_BASE + 0x01)
@@ -56,7 +58,11 @@ typedef enum {
 /* Vibe shared values are at most 256 bytes + NUL; slack for app keys. */
 #define FAKE_STR_MAX 288
 
-typedef enum { FAKE_TYPE_STR, FAKE_TYPE_U32 } fake_type_t;
+/* Largest blob the fake store accepts; the app_weather snapshot cache blob
+ * is ~0.5 KiB (pw_cache_blob_t). */
+#define FAKE_BLOB_MAX 640
+
+typedef enum { FAKE_TYPE_STR, FAKE_TYPE_U32, FAKE_TYPE_BLOB } fake_type_t;
 
 typedef struct {
     char ns[16];
@@ -64,6 +70,8 @@ typedef struct {
     fake_type_t type;
     char str[FAKE_STR_MAX];
     uint32_t u32;
+    uint8_t blob[FAKE_BLOB_MAX];
+    size_t blob_len;
 } fake_entry_t;
 
 typedef struct {
@@ -96,6 +104,8 @@ esp_err_t nvs_open_from_partition(const char *partition, const char *ns, nvs_ope
                                   nvs_handle_t *out);
 esp_err_t nvs_get_str(nvs_handle_t handle, const char *key, char *out, size_t *length);
 esp_err_t nvs_set_str(nvs_handle_t handle, const char *key, const char *value);
+esp_err_t nvs_set_blob(nvs_handle_t handle, const char *key, const void *data, size_t length);
+esp_err_t nvs_get_blob(nvs_handle_t handle, const char *key, void *out, size_t *length);
 esp_err_t nvs_get_u32(nvs_handle_t handle, const char *key, uint32_t *out);
 esp_err_t nvs_set_u32(nvs_handle_t handle, const char *key, uint32_t value);
 esp_err_t nvs_commit(nvs_handle_t handle);
