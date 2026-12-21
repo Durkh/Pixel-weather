@@ -74,6 +74,34 @@ SEED = 20261221         # fixed seed: identical skyline in every frame/state
 BLACK = (0, 0, 0)
 
 # --------------------------------------------------------------------------
+# Cloud drift — exact, pop-free 8-frame loop
+#
+# Closure: every cloud must be back at its start position after FRAMES
+# frames, i.e. FRAMES * CLOUD_STEP must be a whole number of wrap spans.
+# With CLOUD_SPAN = 208 the step must be a multiple of
+# CLOUD_SPAN / gcd(FRAMES, CLOUD_SPAN) = 26; 26 is the smallest such step.
+#
+# Pop-free wrap: the widest cloud in CLOUD_SPECS is 36 virtual px, so
+#   CLOUD_MARGIN >= CLOUD_STEP + 36 - 1
+# keeps every post-wrap position (x in [-CLOUD_MARGIN, CLOUD_STEP -
+# CLOUD_MARGIN)) fully offscreen left, and
+#   CLOUD_SPAN - CLOUD_STEP - CLOUD_MARGIN >= VIRT
+# keeps every pre-wrap position fully offscreen right. check() asserts
+# both inequalities plus the closure modulo, and compares a clouds-only
+# render of frame FRAMES against frame 0 pixel-for-pixel.
+#
+# The step is uniform on purpose: a faster dark-cloud step (the previous
+# 2:1 split) is incompatible with a pop-free 8-frame loop — the dark step
+# would need CLOUD_SPAN >= 120 + 2*step + CLOUD_MARGIN while still
+# dividing 8*step, which has no solution below ~39 px/frame light /
+# ~78 px/frame dark. Uniform 26 px/frame is the slowest clean option.
+# --------------------------------------------------------------------------
+
+CLOUD_SPAN = 208        # wrap-space width in virtual px: (x0 + drift) % CLOUD_SPAN
+CLOUD_MARGIN = 61       # clouds wrap this many virtual px offscreen on both sides
+CLOUD_STEP = 26         # virtual px per frame; 8 x 26 == 1 x CLOUD_SPAN -> exact closure
+
+# --------------------------------------------------------------------------
 # Weather states — stable public contract (manifest keys)
 #
 # ``wmo`` lists the Open-Meteo WMO interpretation codes that map to the
@@ -395,9 +423,8 @@ def draw_cloud(img: ImageDraw.ImageDraw, x: int, y: int, w: int, pal: dict,
 
 def draw_clouds(img: ImageDraw.ImageDraw, frame: int, pal: dict,
                 clouds: list[tuple[int, int, int, bool]], speed: int = 1) -> None:
-    span = VIRT + 30
     for (x0, y, w, dark) in clouds:
-        x = int((x0 + frame * speed * (2 if dark else 3)) % span) - 15
+        x = int((x0 + frame * speed * CLOUD_STEP) % CLOUD_SPAN) - CLOUD_MARGIN
         draw_cloud(img, x, y, w, pal, dark)
 
 
@@ -637,6 +664,41 @@ PRECIP: dict[str, dict] = {
 
 SUN_STATES = {"clear", "mainly_clear", "partly_cloudy", "haze"}
 
+# States whose cloud deck is always storm-dark regardless of palette.
+STORM_STATES = {"heavy_rain", "heavy_showers", "thunderstorm",
+                "thunderstorm_hail", "freezing_rain"}
+
+
+def clouds_for(state_id: str, night: bool) -> list[tuple[int, int, int, bool]]:
+    """Cloud specs for a state/palette; storm states force every cloud dark.
+
+    Single source of truth for both ``render_frame`` and the loop-closure
+    check, so the two can never drift apart.
+    """
+    spec = CLOUD_SPECS.get(state_id)
+    if not spec:
+        return []
+    clouds = spec["night" if night else "day"]
+    if state_id in STORM_STATES:
+        clouds = [(x, y, w, True) for (x, y, w, _d) in clouds]
+    return clouds
+
+
+def render_clouds_only(state_id: str, frame: int, night: bool) -> Image.Image:
+    """Virtual canvas with just sky + drifting clouds.
+
+    Used by :func:`check` to prove the cloud wrap closes exactly over the
+    frame cycle without other animated elements interfering.
+    """
+    pal = PAL["night" if night else "day"]
+    virt = Image.new("RGB", (VIRT, VIRT), BLACK)
+    d = ImageDraw.Draw(virt)
+    draw_sky(d, state_id, night)
+    clouds = clouds_for(state_id, night)
+    if clouds:
+        draw_clouds(d, frame, pal, clouds)
+    return virt
+
 
 def render_frame(state_id: str, frame: int, night: bool) -> Image.Image:
     """Render one 480x480 frame as an RGB image."""
@@ -659,13 +721,8 @@ def render_frame(state_id: str, frame: int, night: bool) -> Image.Image:
             draw_sun(d, 88 if not dim else 84, 44 if not dim else 48, 8, pal, dim=dim)
 
     # clouds
-    spec = CLOUD_SPECS.get(state_id)
-    if spec:
-        clouds = spec["night" if night else "day"]
-        dark_all = state_id in ("heavy_rain", "heavy_showers", "thunderstorm",
-                                "thunderstorm_hail", "freezing_rain")
-        if dark_all:
-            clouds = [(x, y, w, True) for (x, y, w, _d) in clouds]
+    clouds = clouds_for(state_id, night)
+    if clouds:
         draw_clouds(d, frame, pal, clouds)
 
     # haze bands sit in the sky, behind precipitation and the skyline
@@ -832,6 +889,42 @@ def check() -> int:
                     else:
                         continue
                     break
+
+    # Cloud-loop closure. Three layers of proof:
+    # 1. Analytic closure: FRAMES * CLOUD_STEP must be a whole number of
+    #    wrap spans (otherwise the wrap teleports at frame 7 -> 0).
+    # 2. Analytic pop-free wrap: the margin must cover the widest cloud and
+    #    the span must leave a fully-offscreen right edge, so clouds only
+    #    ever cross the wrap boundary while invisible.
+    # 3. Empirical: for every cloud-bearing state x palette, a clouds-only
+    #    render of frame FRAMES (the next cycle's frame 0) must be
+    #    pixel-identical to frame 0 through the real drawing code path.
+    if (FRAMES * CLOUD_STEP) % CLOUD_SPAN != 0:
+        errors.append(f"cloud drift does not close: {FRAMES} x {CLOUD_STEP} "
+                      f"is not a whole number of spans ({CLOUD_SPAN})")
+    max_cloud_w = max((w for spec in CLOUD_SPECS.values()
+                       for lst in spec.values() for (_x, _y, w, _d) in lst),
+                      default=0)
+    if CLOUD_MARGIN < CLOUD_STEP + max_cloud_w - 1:
+        errors.append(f"cloud margin {CLOUD_MARGIN} < step + widest cloud - 1 "
+                      f"({CLOUD_STEP} + {max_cloud_w} - 1): clouds would pop "
+                      f"in at the left wrap boundary")
+    if CLOUD_SPAN - CLOUD_STEP - CLOUD_MARGIN < VIRT:
+        errors.append(f"cloud span {CLOUD_SPAN} - step {CLOUD_STEP} - margin "
+                      f"{CLOUD_MARGIN} < {VIRT}: clouds would pop out at the "
+                      f"right wrap boundary")
+    cloud_states = 0
+    for sid in STATE_IDS:
+        if sid not in CLOUD_SPECS:
+            continue
+        cloud_states += 1
+        for night in (False, True):
+            tag = "night" if night else "day"
+            first = render_clouds_only(sid, 0, night)
+            wrapped = render_clouds_only(sid, FRAMES, night)
+            if first.tobytes() != wrapped.tobytes():
+                errors.append(f"{sid}/{tag}: cloud loop does not close "
+                              f"(clouds-only frame {FRAMES} != frame 0)")
     if errors:
         print("FAIL:")
         for e in errors:
@@ -840,7 +933,8 @@ def check() -> int:
     total = sum(1 for _ in SHEETS_DIR.glob("*.png"))
     print(f"OK: {len(STATE_IDS)} states x 2 palettes = {total} sheets, "
           f"{FRAMES} frames each, {SIZE}x{SIZE} frames, black corners/margins, "
-          f"manifest parses")
+          f"cloud loops close exactly ({cloud_states} cloud-bearing states x 2 "
+          f"palettes), manifest parses")
     return 0
 
 
