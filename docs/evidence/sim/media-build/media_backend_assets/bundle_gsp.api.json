@@ -1,0 +1,483 @@
+{
+  "artifact": {
+    "bytes": 76944,
+    "crc32": "0x207c158d",
+    "kind": "bundle"
+  },
+  "gspc_version": "0.13.0",
+  "resource_costs": {
+    "encoding_uses": [
+      {
+        "codec": "qoi",
+        "scenes": [
+          0
+        ]
+      },
+      {
+        "codec": "store",
+        "scenes": [
+          0
+        ]
+      }
+    ],
+    "linked_decoder_bytes": null,
+    "notes": [
+      "Storage is read from the final bundle layout and counts shared members once.",
+      "Encoding uses are grouped across scenes; runtime-link reports identify optional providers. Linked code costs require the target linker map, including runtime-created resources.",
+      "Scene decode estimates and individual allocation peaks are not an application RAM peak."
+    ],
+    "runtime_peak_bytes": null,
+    "storage": {
+      "bundle_bytes": 76944,
+      "headers_and_alignment_bytes": 240,
+      "member_payload_bytes": 76704,
+      "members": [
+        {
+          "bytes": 1020,
+          "id": 0,
+          "kind": 1
+        },
+        {
+          "bytes": 468,
+          "id": 0,
+          "kind": 4
+        },
+        {
+          "bytes": 10496,
+          "id": 0,
+          "kind": 3
+        },
+        {
+          "bytes": 8640,
+          "id": 1,
+          "kind": 3
+        },
+        {
+          "bytes": 56000,
+          "id": 0,
+          "kind": 2
+        },
+        {
+          "bytes": 80,
+          "id": 0,
+          "kind": 5
+        }
+      ]
+    }
+  },
+  "scenes": [
+    {
+      "binds": [
+        {
+          "bind_id": 1,
+          "name": "encoded"
+        },
+        {
+          "bind_id": 2,
+          "name": "surface"
+        }
+      ],
+      "callbacks": [],
+      "content_id": "0x27e58c98",
+      "objects": [
+        {
+          "bounds": {
+            "x1": 438,
+            "x2": 618,
+            "y1": 210,
+            "y2": 330
+          },
+          "bounds_source": "compiled",
+          "canvas": {
+            "admission": "runtime",
+            "async_success": "queue_admission_only",
+            "callback_context": {
+              "esp_idf": "render_task",
+              "native_sim_bridge": "poll_caller",
+              "portable_core": "caller"
+            },
+            "direct_draw_requires": "native_opaque_unscaled_target",
+            "native_formats": [
+              "rgb565",
+              "rgb888"
+            ],
+            "producer_requires": "single_owner_per_bind",
+            "resource_view_requires": "exclusive",
+            "state_updates_during_draw": false,
+            "wrappers_do_not_imply_admission": true
+          },
+          "component_key": 513402841,
+          "helpers": [
+            "gsp_media_encoded_get_info",
+            "gsp_media_encoded_set_image",
+            "gsp_media_encoded_canvas_set_draw_cb",
+            "gsp_media_encoded_canvas_set_draw_cb_ex",
+            "gsp_media_encoded_canvas_check",
+            "gsp_media_encoded_canvas_submit_frame",
+            "gsp_media_encoded_canvas_try_submit_frame",
+            "gsp_media_encoded_canvas_invalidate",
+            "gsp_media_encoded_canvas_invalidate_dirty",
+            "gsp_media_encoded_canvas_push",
+            "gsp_media_encoded_canvas_try_push",
+            "gsp_media_encoded_canvas_push_dirty",
+            "gsp_media_encoded_canvas_try_push_dirty",
+            "gsp_media_encoded_canvas_stop"
+          ],
+          "interaction": {
+            "hit_indices": [],
+            "instance_required": false,
+            "scene_content_id": 669355160
+          },
+          "name": "encoded",
+          "operations": [
+            {
+              "method": "inspect_object"
+            },
+            {
+              "capability": "runtime_input_query_version",
+              "method": "query_geometry",
+              "min_version": 1
+            },
+            {
+              "bounds_source": "compiled",
+              "method": "tap_object",
+              "runtime_coordinates_capability": "runtime_input_query_version"
+            },
+            {
+              "codec": "direct",
+              "max": 4294967295,
+              "method": "set_property",
+              "min": 0,
+              "property": "resource",
+              "value_kind": "resource"
+            }
+          ],
+          "properties": [
+            {
+              "bind_id": 1,
+              "codec": "direct",
+              "getter": null,
+              "key": "resource",
+              "max": 4294967295,
+              "min": 0,
+              "property_key": 702513141,
+              "setter": "gsp_media_encoded_set_image",
+              "timeline_writable": false,
+              "value_kind": "resource"
+            }
+          ],
+          "type": "image",
+          "visibility": {
+            "group_ref": 0,
+            "height_max": 0,
+            "height_min": 0,
+            "height_slot_ref": 0,
+            "scene_content_id": 669355160,
+            "visible_slots": [
+              3
+            ],
+            "width_max": 0,
+            "width_min": 0,
+            "width_slot_ref": 0,
+            "x1": 438,
+            "x2": 618,
+            "y1": 210,
+            "y2": 330
+          }
+        },
+        {
+          "bounds": {
+            "x1": 12,
+            "x2": 192,
+            "y1": 20,
+            "y2": 340
+          },
+          "bounds_source": "compiled",
+          "component_key": 2872403493,
+          "helpers": [
+            "gsp_media_feed_get_info",
+            "gsp_media_feed_get_value",
+            "gsp_media_feed_set_value",
+            "gsp_media_feed_get_selected",
+            "gsp_media_feed_set_selected"
+          ],
+          "interaction": {
+            "hit_indices": [],
+            "instance_required": true,
+            "scene_content_id": 669355160
+          },
+          "name": "feed",
+          "operations": [
+            {
+              "method": "inspect_object"
+            },
+            {
+              "capability": "runtime_input_query_version",
+              "method": "query_geometry",
+              "min_version": 1
+            },
+            {
+              "bounds_source": "compiled",
+              "method": "tap_object",
+              "runtime_coordinates_capability": "runtime_input_query_version"
+            },
+            {
+              "codec": "direct",
+              "max": 2147483647,
+              "method": "set_property",
+              "min": -2147483648,
+              "property": "value",
+              "value_kind": "i32"
+            },
+            {
+              "codec": "direct",
+              "max": 4294967295,
+              "method": "set_property",
+              "min": 0,
+              "property": "selected",
+              "value_kind": "u32"
+            },
+            {
+              "capability": "named_property_read_version",
+              "method": "get_property",
+              "min_version": 1,
+              "property": "value"
+            },
+            {
+              "capability": "wait_property_version",
+              "method": "wait_property",
+              "min_version": 1,
+              "property": "value"
+            },
+            {
+              "capability": "named_property_read_version",
+              "method": "get_property",
+              "min_version": 1,
+              "property": "selected"
+            },
+            {
+              "capability": "wait_property_version",
+              "method": "wait_property",
+              "min_version": 1,
+              "property": "selected"
+            },
+            {
+              "method": "list_bind_component"
+            }
+          ],
+          "properties": [
+            {
+              "bind_id": 0,
+              "codec": "direct",
+              "getter": "gsp_media_feed_get_value",
+              "key": "value",
+              "max": 2147483647,
+              "min": -2147483648,
+              "property_key": 1113510858,
+              "setter": "gsp_media_feed_set_value",
+              "timeline_writable": true,
+              "value_kind": "i32"
+            },
+            {
+              "bind_id": 0,
+              "codec": "direct",
+              "getter": "gsp_media_feed_get_selected",
+              "key": "selected",
+              "max": 4294967295,
+              "min": 0,
+              "property_key": 1309284212,
+              "setter": "gsp_media_feed_set_selected",
+              "timeline_writable": false,
+              "value_kind": "u32"
+            }
+          ],
+          "type": "list",
+          "visibility": {
+            "group_ref": 0,
+            "height_max": 0,
+            "height_min": 0,
+            "height_slot_ref": 0,
+            "scene_content_id": 669355160,
+            "visible_slots": [
+              3
+            ],
+            "width_max": 0,
+            "width_min": 0,
+            "width_slot_ref": 0,
+            "x1": 12,
+            "x2": 192,
+            "y1": 20,
+            "y2": 340
+          }
+        },
+        {
+          "bounds": {
+            "x1": 210,
+            "x2": 412,
+            "y1": 20,
+            "y2": 340
+          },
+          "bounds_source": "compiled",
+          "component_key": 2060279869,
+          "helpers": [
+            "gsp_media_gallery_get_info"
+          ],
+          "interaction": {
+            "hit_indices": [],
+            "instance_required": true,
+            "scene_content_id": 669355160
+          },
+          "name": "gallery",
+          "operations": [
+            {
+              "method": "inspect_object"
+            },
+            {
+              "capability": "runtime_input_query_version",
+              "method": "query_geometry",
+              "min_version": 1
+            },
+            {
+              "bounds_source": "compiled",
+              "method": "tap_object",
+              "runtime_coordinates_capability": "runtime_input_query_version"
+            },
+            {
+              "method": "grid_bind_remote"
+            }
+          ],
+          "properties": [],
+          "type": "grid",
+          "visibility": {
+            "group_ref": 0,
+            "height_max": 0,
+            "height_min": 0,
+            "height_slot_ref": 0,
+            "scene_content_id": 669355160,
+            "visible_slots": [
+              3
+            ],
+            "width_max": 0,
+            "width_min": 0,
+            "width_slot_ref": 0,
+            "x1": 210,
+            "x2": 412,
+            "y1": 20,
+            "y2": 340
+          }
+        },
+        {
+          "bounds": {
+            "x1": 438,
+            "x2": 618,
+            "y1": 20,
+            "y2": 180
+          },
+          "bounds_source": "compiled",
+          "canvas": {
+            "admission": "runtime",
+            "async_success": "queue_admission_only",
+            "callback_context": {
+              "esp_idf": "render_task",
+              "native_sim_bridge": "poll_caller",
+              "portable_core": "caller"
+            },
+            "direct_draw_requires": "native_opaque_unscaled_target",
+            "native_formats": [
+              "rgb565",
+              "rgb888"
+            ],
+            "producer_requires": "single_owner_per_bind",
+            "resource_view_requires": "exclusive",
+            "state_updates_during_draw": false,
+            "wrappers_do_not_imply_admission": true
+          },
+          "component_key": 425316092,
+          "helpers": [
+            "gsp_media_surface_get_info",
+            "gsp_media_surface_set_image",
+            "gsp_media_surface_canvas_set_draw_cb",
+            "gsp_media_surface_canvas_set_draw_cb_ex",
+            "gsp_media_surface_canvas_check",
+            "gsp_media_surface_canvas_submit_frame",
+            "gsp_media_surface_canvas_try_submit_frame",
+            "gsp_media_surface_canvas_invalidate",
+            "gsp_media_surface_canvas_invalidate_dirty",
+            "gsp_media_surface_canvas_push",
+            "gsp_media_surface_canvas_try_push",
+            "gsp_media_surface_canvas_push_dirty",
+            "gsp_media_surface_canvas_try_push_dirty",
+            "gsp_media_surface_canvas_stop"
+          ],
+          "interaction": {
+            "hit_indices": [],
+            "instance_required": false,
+            "scene_content_id": 669355160
+          },
+          "name": "surface",
+          "operations": [
+            {
+              "method": "inspect_object"
+            },
+            {
+              "capability": "runtime_input_query_version",
+              "method": "query_geometry",
+              "min_version": 1
+            },
+            {
+              "bounds_source": "compiled",
+              "method": "tap_object",
+              "runtime_coordinates_capability": "runtime_input_query_version"
+            },
+            {
+              "codec": "direct",
+              "max": 4294967295,
+              "method": "set_property",
+              "min": 0,
+              "property": "resource",
+              "value_kind": "resource"
+            }
+          ],
+          "properties": [
+            {
+              "bind_id": 2,
+              "codec": "direct",
+              "getter": null,
+              "key": "resource",
+              "max": 4294967295,
+              "min": 0,
+              "property_key": 702513141,
+              "setter": "gsp_media_surface_set_image",
+              "timeline_writable": false,
+              "value_kind": "resource"
+            }
+          ],
+          "type": "image",
+          "visibility": {
+            "group_ref": 0,
+            "height_max": 0,
+            "height_min": 0,
+            "height_slot_ref": 0,
+            "scene_content_id": 669355160,
+            "visible_slots": [
+              3
+            ],
+            "width_max": 0,
+            "width_min": 0,
+            "width_slot_ref": 0,
+            "x1": 438,
+            "x2": 618,
+            "y1": 20,
+            "y2": 180
+          }
+        }
+      ],
+      "rigs": [],
+      "scene_id": 0,
+      "screen": "media",
+      "stem": "media",
+      "timelines": []
+    }
+  ],
+  "schema_version": 2
+}

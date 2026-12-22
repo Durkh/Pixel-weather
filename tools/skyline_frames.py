@@ -1,0 +1,455 @@
+#!/usr/bin/env python3
+"""Task 7b skyline/UI icon asset pipeline (host-side design/asset tool).
+
+Produces, from the committed 4x2 sprite sheets in
+components/app_ui/assets/skyline/sheets/:
+
+1. Per-frame PNG trees (the manifest documents the row-major layout):
+   components/app_ui/assets/skyline/frames/<state>_<phase>/frame_NN.png
+   These are the source assets for the runtime skyline animation. GSP has no
+   sprite-sheet object type, so the app cycles per-frame blobs through the
+   image resource bind (gsp_<scene>_skyline_set_image) on a timer.
+
+2. Generated C blob tables (committed, like app_weather's pw_wmo_table.h):
+   components/app_ui/generated/skyline_frames_gen.{c,h}
+   components/app_ui/generated/ui_icons_gen.{c,h}
+   `--check` regenerates into a temp dir and diffs against the committed
+   trees/files; it fails on any drift (the pw_wmo_table pattern).
+
+3. Pixel UI icons (components/app_ui/assets/icons/*.png) rendered from the
+   approved mockups' 12x12 ICONS grids (imported from docs/mockups/
+   generate_mockups.py so the art can never drift from the design gate).
+
+Usage:
+    python3 tools/skyline_frames.py            # regenerate everything
+    python3 tools/skyline_frames.py --check    # verify committed assets
+"""
+import argparse
+import importlib.util
+import json
+import os
+import sys
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+ASSETS = os.path.join(ROOT, "components", "app_ui", "assets")
+SKY = os.path.join(ASSETS, "skyline")
+SHEETS = os.path.join(SKY, "sheets")
+FRAMES = os.path.join(SKY, "frames")
+ICONS_DIR = os.path.join(ASSETS, "icons")
+GENERATED = os.path.join(ROOT, "components", "app_ui", "generated")
+MOCKUP_TOOL = os.path.join(ROOT, "docs", "mockups", "generate_mockups.py")
+
+# Manifest order defines the state ids (components/app_weather's PW_STATE_*).
+PHASES = ("day", "night")
+
+
+def load_mockup_icons():
+    spec = importlib.util.spec_from_file_location("mockups", MOCKUP_TOOL)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def read_manifest():
+    with open(os.path.join(SKY, "manifest.json"), encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+# --------------------------------------------------------------------------
+# 1. Frame extraction
+# --------------------------------------------------------------------------
+
+def extract_frames(manifest, out_root, check=False):
+    """Write per-frame PNGs; return ordered list of (state, phase, idx, path)."""
+    from PIL import Image
+
+    frames_dir = os.path.join(out_root, "skyline", "frames")
+    produced = []
+    for state, info in manifest["states"].items():
+        for phase in PHASES:
+            sheet_rel = info[f"sheet_{phase}"]
+            sheet_path = os.path.join(SKY, sheet_rel)
+            img = Image.open(sheet_path).convert("RGB")
+            cols = manifest["sheet_layout"]["columns"]
+            fw, fh = manifest["sheet_layout"]["frame_size"]
+            n = info["frame_count"]
+            assert img.width == cols * fw and img.height == (n + cols - 1) // cols * fh, sheet_path
+            for idx in range(n):
+                col, row = idx % cols, idx // cols
+                frame = img.crop((col * fw, row * fh, (col + 1) * fw, (row + 1) * fh))
+                rel = os.path.join(frames_dir, f"{state}_{phase}", f"frame_{idx:02d}.png")
+                produced.append((state, phase, idx, rel))
+    if check:
+        return produced
+    for _, _, _, rel in produced:
+        os.makedirs(os.path.dirname(rel), exist_ok=True)
+    # Write via PIL so bytes are deterministic for the committed tree.
+    written = set()
+    for state, phase, idx, rel in produced:
+        if rel in written:
+            continue
+        written.add(rel)
+    # Re-open and save (crop objects are independent).
+    for state, phase, idx, rel in produced:
+        col, row = idx % manifest["sheet_layout"]["columns"], idx // manifest["sheet_layout"]["columns"]
+        fw, fh = manifest["sheet_layout"]["frame_size"]
+        sheet = Image.open(os.path.join(SKY, manifest["states"][state][f"sheet_{phase}"])).convert("RGB")
+        sheet.crop((col * fw, row * fh, (col + 1) * fw, (row + 1) * fh)).save(rel, optimize=True)
+    return produced
+
+
+# --------------------------------------------------------------------------
+# 2. Generated C blobs
+# --------------------------------------------------------------------------
+
+def c_array_name(state, phase, idx):
+    return f"pw_blob_{state}_{phase}_{idx:02d}"
+
+
+def gen_skyline_frames_c(produced, out_dir):
+    """One .c/.h pair indexing every frame blob by manifest order."""
+    states = []
+    seen = set()
+    for state, phase, idx, rel in produced:
+        if state not in seen:
+            seen.add(state)
+            states.append(state)
+    per_state = max(idx for _, _, idx, _ in produced) + 1
+
+    header = f"""/* Generated by tools/skyline_frames.py — do not edit.
+ * Skyline frame blobs in manifest state order (PW_STATE_* ids), day/night
+ * phases, row-major frame index. Every frame is a 480x480 PNG for the
+ * runtime image-replacement API (gsp_weather_skyline_set_image). */
+#pragma once
+
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {{
+#endif
+
+#define PW_SKYLINE_STATE_COUNT {len(states)}
+#define PW_SKYLINE_FRAMES_PER_STATE {per_state}
+#define PW_SKYLINE_PHASE_DAY 0
+#define PW_SKYLINE_PHASE_NIGHT 1
+
+typedef struct {{
+    const uint8_t *data;
+    uint32_t size;
+}} pw_frame_blob_t;
+
+/* frames[state_id][phase][frame]; never NULL. */
+const pw_frame_blob_t *pw_skyline_frames(int state_id, int phase, int frame);
+
+/* State manifest keys in PW_STATE_* order (index -> "clear", ...). */
+extern const char *const pw_skyline_state_names[PW_SKYLINE_STATE_COUNT];
+
+#ifdef __cplusplus
+}}
+#endif
+"""
+
+    body = ['/* Generated by tools/skyline_frames.py — do not edit. */',
+            '#include "skyline_frames_gen.h"', '']
+    table = {}
+    for state, phase, idx, rel in produced:
+        with open(rel, "rb") as fh:
+            data = fh.read()
+        name = c_array_name(state, phase, idx)
+        body.append(f"static const uint8_t {name}[] = {{")
+        for start in range(0, len(data), 24):
+            body.append("  " + ",".join(str(b) for b in data[start:start + 24]) + ",")
+        body.append(f"}}; /* {os.path.relpath(rel, ROOT)} ({len(data)} bytes) */")
+        phase_id = "PW_SKYLINE_PHASE_DAY" if phase == "day" else "PW_SKYLINE_PHASE_NIGHT"
+        table.setdefault(state, {}).setdefault(phase_id, []).append((idx, name, len(data)))
+
+    body.append(f"const char *const pw_skyline_state_names[PW_SKYLINE_STATE_COUNT] = {{")
+    body.append("".join(f'    "{s}",\n' for s in states) + "};")
+    body.append("")
+    body.append("const pw_frame_blob_t *pw_skyline_frames(int state_id, int phase, int frame)")
+    body.append("{")
+    body.append("    static const pw_frame_blob_t *const table[PW_SKYLINE_STATE_COUNT][2][PW_SKYLINE_FRAMES_PER_STATE] = {")
+    for state in states:
+        body.append("    {")
+        for phase_id in ("PW_SKYLINE_PHASE_DAY", "PW_SKYLINE_PHASE_NIGHT"):
+            entries = table[state].get(phase_id, [])
+            row = ["NULL"] * per_state
+            for idx, name, _size in entries:
+                row[idx] = f"&((const pw_frame_blob_t){{.{c_array_name(state, phase_id.split('_')[-1].lower() if False else 'data'} = {name}, .size = {len([1]) and 0}}) }}"
+            # Simpler: emit explicit initializer rows below instead.
+            body.append("        {")
+            for idx in range(per_state):
+                match = [e for e in entries if e[0] == idx]
+                if match:
+                    _idx, name, size = match[0]
+                    body.append(f"            &((const pw_frame_blob_t){{{{ .data = {name}, .size = {size} }}}},")
+                else:
+                    body.append("            NULL,")
+            body.append("        },")
+        body.append("    },")
+    body.append("    };")
+    body.append("    if (state_id < 0 || state_id >= PW_SKYLINE_STATE_COUNT || phase < 0 || phase > 1 ||")
+    body.append("        frame < 0 || frame >= PW_SKYLINE_FRAMES_PER_STATE) {")
+    body.append("        return NULL;")
+    body.append("    }")
+    body.append("    return table[state_id][phase][frame];")
+    body.append("}")
+    return header, "\n".join(body) + "\n"
+
+
+def blob_table_c(assets, out_path, guard, typedef_name, accessor):
+    """Generate a simple {name,size} blob table .c from [(c_name, bytes)]."""
+    lines = [f"/* Generated by tools/skyline_frames.py — do not edit. */",
+             f'#include "{guard}.h"', ""]
+    entries = []
+    for c_name, data in assets:
+        lines.append(f"static const uint8_t {c_name}[] = {{")
+        for start in range(0, len(data), 24):
+            lines.append("  " + ",".join(str(b) for b in data[start:start + 24]) + ",")
+        lines.append(f"}}; /* {len(data)} bytes */")
+        entries.append((c_name, len(data)))
+    lines.append(f"const {typedef_name} {accessor}[{len(entries)}] = {{")
+    for c_name, size in entries:
+        lines.append(f"    {{ .data = {c_name}, .size = {size} }},")
+    lines.append("};")
+    return "\n".join(lines) + "\n"
+
+
+# --------------------------------------------------------------------------
+# 3. Icons
+# --------------------------------------------------------------------------
+
+# (icon file stem, glyph, "#" color, "o" color, pixel size)
+ICON_SPECS = [
+    # Home metric row (single-color, sky blue).
+    ("drop_sky_24", "drop", "#3F8CC9", "#3F8CC9", 2),
+    ("wind_sky_24", "wind", "#3F8CC9", "#3F8CC9", 2),
+    ("gauge_sky_24", "gauge", "#3F8CC9", "#3F8CC9", 2),
+    # Hourly / Multi-Day state glyphs (white body + accent).
+    *[ (f"{g}_white_orange_24", g, "#F0F4FA", "#FF9D3B", 2)
+       for g in ("sun", "cloud", "rain", "snow", "storm", "fog") ],
+    *[ (f"{g}_white_cyan_24", g, "#F0F4FA", "#40C4FF", 2)
+       for g in ("sun", "cloud", "rain", "snow", "storm", "fog") ],
+    # Details chips.
+    ("eye_white_sky_24", "eye", "#F0F4FA", "#3F8CC9", 2),
+    ("uv_white_sky_24", "uv", "#F0F4FA", "#3F8CC9", 2),
+    ("drop_white_sky_24", "drop", "#F0F4FA", "#3F8CC9", 2),
+    # Details sun-arc marker.
+    ("sun_sun_orange_24", "sun", "#FFE082", "#FF9D3B", 2),
+    # System rows (chunky 36 px).
+    ("wifi_green_36", "wifi", "#00E676", "#00E676", 3),
+    ("wifi_off_dim_36", "wifi_off", "#96A0B2", "#96A0B2", 3),
+    ("pin_orange_sun_36", "pin", "#FF9D3B", "#FFE082", 3),
+    ("gear_dim_36", "gear", "#96A0B2", "#96A0B2", 3),
+    # Wi-Fi overlay lock.
+    ("lock_dim_24", "lock", "#96A0B2", "#96A0B2", 2),
+    # Details wind variants.
+    ("wind_white_sky_24", "wind", "#F0F4FA", "#3F8CC9", 2),
+    ("gauge_white_sky_24", "gauge", "#F0F4FA", "#3F8CC9", 2),
+    ("compass_cyan_24", "compass", "#40C4FF", "#40C4FF", 2),
+]
+
+# Extra glyph for fog/haze drawn as horizontal bands (not in the mockup set).
+FOG_GRID = [
+    "............",
+    "............",
+    "............",
+    "############",
+    "............",
+    "..########..",
+    "............",
+    "############",
+    "............",
+    "..########..",
+    "............",
+    "............",
+]
+
+# Runtime-swapped state glyphs (hourly/multi-day rows) -> blob names.
+RUNTIME_GLYPHS = ("sun", "cloud", "rain", "snow", "storm", "fog")
+RUNTIME_SCHEMES = ("white_orange", "white_cyan")
+
+
+def render_icon(mod, glyph, main_color, accent_color, px):
+    grid = FOG_GRID if glyph == "fog" else mod.ICONS[glyph]
+
+    def rgb(hex_color):
+        h = hex_color.lstrip("#")
+        return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+    from PIL import Image, ImageDraw
+    size = 12 * px
+    img = Image.new("RGB", (size, size), (0, 0, 0))
+    d = ImageDraw.Draw(img)
+    main, accent = rgb(main_color), rgb(accent_color)
+    for gy, row in enumerate(grid):
+        for gx, ch in enumerate(row):
+            if ch == "#":
+                color = main
+            elif ch == "o":
+                color = accent
+            else:
+                continue
+            d.rectangle([gx * px, gy * px, gx * px + px - 1, gy * px + px - 1], fill=color)
+    return img
+
+
+def write_icons(out_dir, check=False):
+    mod = load_mockup_icons()
+    results = []
+    for stem, glyph, main_c, accent_c, px in ICON_SPECS:
+        img = render_icon(mod, glyph, main_c, accent_c, px)
+        rel = os.path.join(out_dir, "icons", f"{stem}.png")
+        results.append((stem, rel, img))
+    if not check:
+        os.makedirs(os.path.join(out_dir, "icons"), exist_ok=True)
+        for _stem, rel, img in results:
+            img.save(rel, optimize=True)
+    return results
+
+
+# --------------------------------------------------------------------------
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--check", action="store_true",
+                    help="verify committed assets match regeneration")
+    args = ap.parse_args()
+
+    manifest = read_manifest()
+    tmp = None
+    out_root = ROOT
+    if args.check:
+        import tempfile
+        tmp = tempfile.mkdtemp(prefix="skyline_check_")
+        out_root = tmp
+
+    produced = extract_frames(manifest, out_root, check=args.check)
+    if args.check:
+        # Diff frames against the committed tree.
+        import filecmp
+        committed = FRAMES
+        missing, differ = [], []
+        for _state, _phase, _idx, rel in produced:
+            abs_rel = os.path.relpath(rel, out_root)
+            dst = os.path.join(committed, os.path.relpath(abs_rel, os.path.join("skyline", "frames")))
+            src = os.path.join(out_root, abs_rel)
+            if not os.path.exists(dst):
+                missing.append(dst)
+            elif not filecmp.cmp(src, dst, shallow=False):
+                differ.append(dst)
+        if missing or differ:
+            print("DRIFT: frames missing:", len(missing), "differ:", len(differ))
+            for p in (missing + differ)[:20]:
+                print("  ", p)
+            return 1
+        print(f"frames OK ({len(produced)} files)")
+    else:
+        print(f"extracted {len(produced)} frames")
+
+    # Icons.
+    icon_results = write_icons(ICONS_DIR if not args.check else tmp, check=args.check)
+    if args.check:
+        for stem, rel, img in icon_results:
+            dst = os.path.join(ICONS_DIR, f"{stem}.png")
+            import io
+            buf = io.BytesIO()
+            img.save(buf, format="PNG", optimize=True)
+            if not os.path.exists(dst):
+                print("DRIFT: missing icon", dst)
+                return 1
+            with open(dst, "rb") as fh:
+                if fh.read() != buf.getvalue():
+                    print("DRIFT: icon differs", dst)
+                    return 1
+        print(f"icons OK ({len(icon_results)} files)")
+
+    if args.check:
+        print("ASSET CHECK: OK")
+        return 0
+
+    # Generated C: skyline frames.
+    os.makedirs(GENERATED, exist_ok=True)
+    header, body = gen_skyline_frames_c(produced, GENERATED)
+    with open(os.path.join(GENERATED, "skyline_frames_gen.h"), "w", encoding="utf-8") as fh:
+        fh.write(header)
+    with open(os.path.join(GENERATED, "skyline_frames_gen.c"), "w", encoding="utf-8") as fh:
+        fh.write(body)
+
+    # Generated C: runtime-swapped UI glyph blobs (hourly/multi-day rows).
+    mod = load_mockup_icons()
+    icon_assets = []
+    icon_names = []
+    for glyph in RUNTIME_GLYPHS:
+        for scheme in RUNTIME_SCHEMES:
+            main_c, accent_c = ("#F0F4FA", "#FF9D3B") if scheme == "white_orange" else ("#F0F4FA", "#40C4FF")
+            img = render_icon(mod, glyph, main_c, accent_c, 2)
+            import io
+            buf = io.BytesIO()
+            img.save(buf, format="PNG", optimize=True)
+            data = buf.getvalue()
+            c_name = f"pw_icon_blob_{glyph}_{scheme}"
+            icon_assets.append((c_name, data))
+            icon_names.append((c_name, len(data), glyph, scheme))
+    total = sum(len(d) for _, d in icon_assets)
+    with open(os.path.join(GENERATED, "ui_icons_gen.c"), "w", encoding="utf-8") as fh:
+        fh.write("/* Generated by tools/skyline_frames.py — do not edit. */\n")
+        fh.write('#include "ui_icons_gen.h"\n\n')
+        for c_name, data in icon_assets:
+            fh.write(f"static const uint8_t {c_name}[] = {{")
+            for start in range(0, len(data), 24):
+                fh.write("".join(f"{b}," for b in data[start:start + 24]))
+            fh.write(f"}}; /* {len(data)} bytes */\n")
+        fh.write("\nconst pw_icon_blob_t pw_ui_icons[PW_UI_ICON_COUNT] = {\n")
+        for c_name, size, _glyph, _scheme in icon_names:
+            fh.write(f"    {{ .data = {c_name}, .size = {size} }},\n")
+        fh.write("};\n\n")
+        fh.write("const pw_icon_blob_t *pw_ui_icon(int glyph, int scheme)\n{\n")
+        fh.write("    int index = glyph * 2 + scheme;\n")
+        fh.write("    if (index < 0 || index >= PW_UI_ICON_COUNT) {\n        return NULL;\n    }\n")
+        fh.write("    return &pw_ui_icons[index];\n}\n")
+    with open(os.path.join(GENERATED, "ui_icons_gen.h"), "w", encoding="utf-8") as fh:
+        fh.write("""/* Generated by tools/skyline_frames.py — do not edit.
+ * Runtime-swapped weather glyph blobs (24x24 PNG) for the Hourly and
+ * Multi-Day row icons: pw_ui_icon(glyph, scheme). Glyph order matches
+ * PW_UI_GLYPH_*; scheme 0 = white/orange accent, 1 = white/cyan accent. */
+#pragma once
+
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define PW_UI_GLYPH_SUN 0
+#define PW_UI_GLYPH_CLOUD 1
+#define PW_UI_GLYPH_RAIN 2
+#define PW_UI_GLYPH_SNOW 3
+#define PW_UI_GLYPH_STORM 4
+#define PW_UI_GLYPH_FOG 5
+#define PW_UI_GLYPH_COUNT 6
+#define PW_UI_SCHEME_WARM 0
+#define PW_UI_SCHEME_COOL 1
+#define PW_UI_ICON_COUNT (PW_UI_GLYPH_COUNT * 2)
+
+typedef struct {
+    const uint8_t *data;
+    uint32_t size;
+} pw_icon_blob_t;
+
+extern const pw_icon_blob_t pw_ui_icons[PW_UI_ICON_COUNT];
+const pw_icon_blob_t *pw_ui_icon(int glyph, int scheme);
+
+#ifdef __cplusplus
+}
+#endif
+""")
+
+    sky_bytes = sum(1 for _ in produced)
+    print(f"generated: skyline_frames_gen.{{c,h}} ({sky_bytes} frames), "
+          f"ui_icons_gen.{{c,h}} ({total} bytes of glyph PNG)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

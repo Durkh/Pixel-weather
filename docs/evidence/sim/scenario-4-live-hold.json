@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "timeout_seconds": 120,
+  "steps": [
+    {"action": "wait", "frames": 4},
+    {"action": "tap", "x": 338, "y": 433, "callbacks": ["nav_down"]},
+    {"action": "wait", "frames": 4},
+    {"action": "tap", "x": 240, "y": 118, "callbacks": ["open_wifi"]},
+    {"action": "wait", "frames": 25},
+    {"action": "wait", "frames": 600},
+    {"action": "screenshot", "file": "diag4-live-hold.png"}
+  ]
+}

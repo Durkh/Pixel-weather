@@ -1,0 +1,282 @@
+{
+  "calibration": null,
+  "content_id": "0x27e58c98",
+  "decision_quality": "conservative_uncalibrated",
+  "fonts": [
+    {
+      "asset_id": "0xa1efebf0",
+      "charset": " !#0123456789?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
+      "encoded_bytes": 10496,
+      "glyph_count": 66,
+      "link": "embedded",
+      "size_px": 16,
+      "source": "DejaVuSans.ttf"
+    },
+    {
+      "asset_id": "0x44a4e995",
+      "charset": " !#0123456789?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
+      "encoded_bytes": 8640,
+      "glyph_count": 66,
+      "link": "embedded",
+      "size_px": 14,
+      "source": "DejaVuSans.ttf"
+    }
+  ],
+  "gspc_version": "0.13.0",
+  "image_usage": {
+    "draw_reference_static_decode_bytes": 57600,
+    "draw_referenced_images": 3,
+    "initial_visibility_unknown_images": 0,
+    "initial_visible_images": 2,
+    "initial_visible_static_decode_bytes_estimate": 57600,
+    "largest_registered_static_decode_bytes": 57600,
+    "largest_static_decode_bytes": 57600,
+    "registered_images": 3,
+    "registered_static_decode_bytes": 57600,
+    "runtime_peak_bytes": null
+  },
+  "profile": {
+    "animation_frame_budget_bytes": 2097152,
+    "animation_max_players": 4,
+    "animation_speed_hardware_jpeg": false,
+    "id": "0x6942ba48",
+    "image_auto_allow_lossy": true,
+    "image_auto_min_pixels": 0,
+    "image_auto_min_savings_percent": 0,
+    "image_cache_budget_bytes": 0,
+    "image_cache_enabled": true,
+    "image_codec": "default",
+    "name": "sim_bridge_rgb565",
+    "pixel_format": "rgb565"
+  },
+  "requirements": {
+    "asset_anims": 0,
+    "component_instances": 25,
+    "dynamic_image_slots": 16,
+    "glyph_run_slots": 27,
+    "instance_states_per_slot": 2,
+    "list_count": 2,
+    "list_max_slots": 14,
+    "list_text_slots": 1,
+    "scene_count": 1,
+    "stack_view_max_depth": 0,
+    "text_slots": 0
+  },
+  "resource_budget": {
+    "font_blob_bytes": 19136,
+    "image_cache_budget_bytes": 0,
+    "image_payload_bytes": 55787,
+    "initial_static_set_exceeds_cache_budget": null,
+    "notes": [
+      "Resource blobs include their own headers but exclude scene GSB, bundle tables/alignment and firmware code; shared blobs must not be summed across scenes.",
+      "Initial static decode bytes are an estimate, not measured resident or peak RAM. Exceeding the cache budget can cause eviction, not necessarily allocation failure.",
+      "Initial visibility excludes unresolved procedural image selections; image_usage.initial_visibility_unknown_images counts them and uses.initially_visible is null for those uses.",
+      "Different variants may be required for size, format or animation policy. Review authored uses before removing them or moving work to runtime."
+    ],
+    "resource_blob_bytes": 75136,
+    "scope": "scene_reachable_resources",
+    "source_variants": [
+      {
+        "encoded_bytes": 55787,
+        "source": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/managed_components/espressif__esp-gsp/examples/usage/custom_draw/assets/placeholder.png",
+        "variants": [
+          {
+            "codec": "qoi",
+            "dimensions": [
+              180,
+              160
+            ],
+            "encoded_bytes": 491,
+            "resource_id": 1,
+            "uses": [
+              {
+                "authored_codec": "lossless",
+                "initially_visible": true,
+                "object_index": 6,
+                "object_name": "surface",
+                "template": false
+              }
+            ]
+          },
+          {
+            "codec": "store",
+            "dimensions": [
+              180,
+              120
+            ],
+            "encoded_bytes": 46080,
+            "resource_id": 2,
+            "uses": [
+              {
+                "authored_codec": null,
+                "initially_visible": true,
+                "object_index": 7,
+                "object_name": "encoded",
+                "template": false
+              }
+            ]
+          },
+          {
+            "codec": "store",
+            "dimensions": [
+              88,
+              48
+            ],
+            "encoded_bytes": 9216,
+            "resource_id": 3,
+            "uses": [
+              {
+                "authored_codec": null,
+                "initially_visible": false,
+                "object_index": 3,
+                "object_name": null,
+                "template": true
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "resources": [
+    {
+      "alpha_mode": "opaque",
+      "animation": null,
+      "cache_policy": "decode_lru",
+      "candidates": [
+        {
+          "codec": "qoi",
+          "decoded_bytes": 57600,
+          "eligible": true,
+          "encoded_bytes": 491,
+          "flash_savings_bytes": 57109,
+          "flash_savings_percent": 99.15,
+          "reason": "selected"
+        }
+      ],
+      "codec": "qoi",
+      "decoded_bytes": 57600,
+      "dimensions": [
+        180,
+        160
+      ],
+      "dither_stage": "off",
+      "encoded_bytes": 491,
+      "inclusion": "initial_draw",
+      "initially_visible": true,
+      "lossy": false,
+      "pixel_format": "rgb565",
+      "preferred_backend": "software_codec",
+      "preferred_runtime_path": "decode_once_lru_native",
+      "requested_codec": "generated",
+      "resource_id": 1,
+      "scene_referenced": true,
+      "selection": "lossless_decode_once_lru_cache",
+      "source": "placeholder.png",
+      "source_path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/managed_components/espressif__esp-gsp/examples/usage/custom_draw/assets/placeholder.png",
+      "uses": [
+        {
+          "authored_codec": "lossless",
+          "initially_visible": true,
+          "object_index": 6,
+          "object_name": "surface",
+          "template": false
+        }
+      ]
+    },
+    {
+      "alpha_mode": "opaque",
+      "animation": null,
+      "cache_policy": "mmap_direct",
+      "candidates": [
+        {
+          "codec": "store",
+          "decoded_bytes": 46080,
+          "eligible": true,
+          "encoded_bytes": 46080,
+          "flash_savings_bytes": 0,
+          "flash_savings_percent": 0.0,
+          "reason": "selected"
+        }
+      ],
+      "codec": "store",
+      "decoded_bytes": 46080,
+      "dimensions": [
+        180,
+        120
+      ],
+      "dither_stage": "off",
+      "encoded_bytes": 46080,
+      "inclusion": "initial_draw",
+      "initially_visible": true,
+      "lossy": false,
+      "pixel_format": "rgb565",
+      "preferred_backend": "software_codec",
+      "preferred_runtime_path": "direct_mmap_no_decode",
+      "requested_codec": "generated",
+      "resource_id": 2,
+      "scene_referenced": true,
+      "selection": "native_mmap_warm_path_no_decode",
+      "source": "placeholder.png",
+      "source_path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/managed_components/espressif__esp-gsp/examples/usage/custom_draw/assets/placeholder.png",
+      "uses": [
+        {
+          "authored_codec": null,
+          "initially_visible": true,
+          "object_index": 7,
+          "object_name": "encoded",
+          "template": false
+        }
+      ]
+    },
+    {
+      "alpha_mode": "opaque",
+      "animation": null,
+      "cache_policy": "mmap_direct",
+      "candidates": [
+        {
+          "codec": "store",
+          "decoded_bytes": 9216,
+          "eligible": true,
+          "encoded_bytes": 9216,
+          "flash_savings_bytes": 0,
+          "flash_savings_percent": 0.0,
+          "reason": "selected"
+        }
+      ],
+      "codec": "store",
+      "decoded_bytes": 9216,
+      "dimensions": [
+        88,
+        48
+      ],
+      "dither_stage": "off",
+      "encoded_bytes": 9216,
+      "inclusion": "draw_or_template",
+      "initially_visible": false,
+      "lossy": false,
+      "pixel_format": "rgb565",
+      "preferred_backend": "software_codec",
+      "preferred_runtime_path": "direct_mmap_no_decode",
+      "requested_codec": "generated",
+      "resource_id": 3,
+      "scene_referenced": true,
+      "selection": "native_mmap_warm_path_no_decode",
+      "source": "placeholder.png",
+      "source_path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/managed_components/espressif__esp-gsp/examples/usage/custom_draw/assets/placeholder.png",
+      "uses": [
+        {
+          "authored_codec": null,
+          "initially_visible": false,
+          "object_index": 3,
+          "object_name": null,
+          "template": true
+        }
+      ]
+    }
+  ],
+  "scene": "media",
+  "schema_version": 3,
+  "source": "media.json",
+  "target": null
+}

@@ -58,12 +58,16 @@ static TaskHandle_t s_task;
 static QueueHandle_t s_queue;
 static esp_timer_handle_t s_timer;
 static bool s_running;
+/* Last instance seen by glue_notify; NULL between start and the first notify.
+ * Written in the worker task, read only through the notify-context accessors. */
+static pw_scheduler_t *s_current;
 
 /* Runs in the worker task (the only context that touches the core). */
 static void glue_notify(pw_sched_state_t state, bool has_error, int64_t retry_delay_ms,
                         void *ctx)
 {
     (void)ctx;
+    s_current = &s_scheduler; /* Publish the instance for the accessors below. */
     if (s_timer != NULL) {
         if (retry_delay_ms > 0) {
             (void)esp_timer_start_once(s_timer, (int64_t)retry_delay_ms * 1000);
@@ -214,4 +218,9 @@ esp_err_t pw_scheduler_task_set_city_code(const char *code)
     sched_event_t event = {.type = EVENT_SET_CITY};
     memcpy(event.code, code, length + 1);
     return post_event(&event, pdMS_TO_TICKS(PW_SCHED_QUEUE_WAIT_MS));
+}
+
+const pw_scheduler_t *pw_scheduler_task_instance(void)
+{
+    return s_current;
 }

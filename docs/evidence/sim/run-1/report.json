@@ -1,0 +1,284 @@
+{
+  "schema_version": 1,
+  "status": "fail",
+  "scenario": {
+    "schema_version": 1,
+    "timeout_seconds": 90,
+    "checks": [
+      "details opens from home chip and closes from its chip",
+      "system opens from home chip and closes from its chip",
+      "wifi row tap selects entry and shows password box",
+      "city overlay opens and closes",
+      "horizontal swipe warps to hourly page"
+    ],
+    "steps": [
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "screenshot",
+        "file": "01-home.png"
+      },
+      {
+        "action": "tap",
+        "x": 286,
+        "y": 433,
+        "callbacks": [
+          "nav_up"
+        ]
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "details",
+        "visible": true,
+        "check": "details opens from home chip and closes from its chip"
+      },
+      {
+        "action": "screenshot",
+        "file": "02-details.png"
+      },
+      {
+        "action": "tap",
+        "x": 326,
+        "y": 432,
+        "callbacks": [
+          "nav_up"
+        ]
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "details",
+        "visible": false,
+        "check": "details opens from home chip and closes from its chip"
+      },
+      {
+        "action": "tap",
+        "x": 338,
+        "y": 433,
+        "callbacks": [
+          "nav_down"
+        ]
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "system",
+        "visible": true,
+        "check": "system opens from home chip and closes from its chip"
+      },
+      {
+        "action": "screenshot",
+        "file": "03-system.png"
+      },
+      {
+        "action": "tap",
+        "x": 240,
+        "y": 118,
+        "callbacks": [
+          "open_wifi"
+        ]
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "wifi_overlay",
+        "visible": true
+      },
+      {
+        "action": "screenshot",
+        "file": "04-wifi-scan.png"
+      },
+      {
+        "action": "tap",
+        "x": 240,
+        "y": 110,
+        "callbacks": [
+          {
+            "callback": "wifi_select",
+            "item": 0
+          }
+        ]
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "wifi_pass_box",
+        "visible": true,
+        "check": "wifi row tap selects entry and shows password box"
+      },
+      {
+        "action": "screenshot",
+        "file": "05-wifi-password.png"
+      },
+      {
+        "action": "tap",
+        "x": 404,
+        "y": 43,
+        "callbacks": [
+          "wifi_cancel"
+        ]
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "wifi_overlay",
+        "visible": false
+      },
+      {
+        "action": "tap",
+        "x": 240,
+        "y": 206,
+        "callbacks": [
+          "open_city"
+        ]
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "city_overlay",
+        "visible": true,
+        "check": "city overlay opens and closes"
+      },
+      {
+        "action": "screenshot",
+        "file": "06-city.png"
+      },
+      {
+        "action": "tap",
+        "x": 404,
+        "y": 43,
+        "callbacks": [
+          "city_cancel"
+        ]
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "city_overlay",
+        "visible": false,
+        "check": "city overlay opens and closes"
+      },
+      {
+        "action": "tap",
+        "x": 390,
+        "y": 432,
+        "callbacks": [
+          "nav_up"
+        ]
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "system",
+        "visible": false,
+        "check": "system opens from home chip and closes from its chip"
+      },
+      {
+        "action": "drag",
+        "x1": 400,
+        "y1": 240,
+        "x2": 80,
+        "y2": 240
+      },
+      {
+        "action": "wait",
+        "frames": 10
+      },
+      {
+        "action": "expect_visible",
+        "name": "hourly_page",
+        "visible": true,
+        "check": "horizontal swipe warps to hourly page"
+      },
+      {
+        "action": "screenshot",
+        "file": "07-hourly.png"
+      }
+    ]
+  },
+  "steps": [],
+  "error": "Command '['/home/ekank/.espressif/tools/cmake/4.0.3/bin/cmake', '-S', '/home/ekank/Documents/mosaico/weather/projects/pixel_weather', '-B', '/home/ekank/Documents/mosaico/weather/build/sim_bridge/projects/pixel_weather', '-DCMAKE_BUILD_TYPE=Release', '-DGSPC_EXECUTABLE=', '-DESP_GSP_COMPONENT_DIR=/home/ekank/Documents/mosaico/weather/projects/pixel_weather/managed_components/espressif__esp-gsp', '-DESP_GSP_PYTHON_EXECUTABLE=/usr/bin/python3', '-DPROJECT_DIR=/home/ekank/Documents/mosaico/weather']' returned non-zero exit status 1.",
+  "elapsed_seconds": 1.241,
+  "evidence_scope": "scenario did not start; no runtime observations were collected",
+  "check_coverage": {
+    "scope": "declared assertions only; not complete product coverage",
+    "complete": false,
+    "checks": [
+      {
+        "name": "details opens from home chip and closes from its chip",
+        "status": "not_run",
+        "steps": [
+          5,
+          9
+        ]
+      },
+      {
+        "name": "system opens from home chip and closes from its chip",
+        "status": "not_run",
+        "steps": [
+          12,
+          34
+        ]
+      },
+      {
+        "name": "wifi row tap selects entry and shows password box",
+        "status": "not_run",
+        "steps": [
+          20
+        ]
+      },
+      {
+        "name": "city overlay opens and closes",
+        "status": "not_run",
+        "steps": [
+          27,
+          31
+        ]
+      },
+      {
+        "name": "horizontal swipe warps to hourly page",
+        "status": "not_run",
+        "steps": [
+          37
+        ]
+      }
+    ],
+    "unverified": [
+      "details opens from home chip and closes from its chip",
+      "system opens from home chip and closes from its chip",
+      "wifi row tap selects entry and shows password box",
+      "city overlay opens and closes",
+      "horizontal swipe warps to hourly page"
+    ]
+  }
+}

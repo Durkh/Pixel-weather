@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "status": "fail",
+  "scenario": {
+    "schema_version": 1,
+    "timeout_seconds": 120,
+    "steps": [
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "tap",
+        "x": 338,
+        "y": 433,
+        "callbacks": [
+          "nav_down"
+        ]
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "tap",
+        "x": 240,
+        "y": 206,
+        "callbacks": [
+          "open_city"
+        ]
+      },
+      {
+        "action": "wait",
+        "frames": 25
+      },
+      {
+        "action": "wait",
+        "frames": 600
+      },
+      {
+        "action": "screenshot",
+        "file": "diag5-city-hold.png"
+      }
+    ]
+  },
+  "steps": [],
+  "error": "Executable not found: cmake",
+  "elapsed_seconds": 0.001,
+  "evidence_scope": "scenario did not start; no runtime observations were collected"
+}

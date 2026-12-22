@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
+#include <string.h>
 #include <time.h>
 
 #include "app_config.h"
 #include "app_display.h"
-#include "app_hello.h"
 #include "app_network.h"
 #include "app_scheduler.h"
 #include "app_settings.h"
 #include "app_weather.h"
+#include "app_weather_ui.h"
 #include "esp_iris.h"
 #include "esp_log.h"
 #include "iris_ota_support.h"
@@ -22,7 +23,7 @@ static const char *TAG = "pixel_weather";
 /* The composition root retains owned handles, never controller internals. */
 static struct {
     esp_gsp_handle_t ui;
-    app_hello_handle_t controller;
+    app_weather_ui_handle_t controller;
 } application;
 
 /* Scheduler ops: the composition root is the only place that knows every
@@ -40,6 +41,11 @@ static void scheduler_notify(pw_sched_state_t state, bool has_error, int64_t ret
     ESP_LOGI(TAG, "scheduler: %s%s (next attempt in %lld ms)",
              pw_sched_state_name(state), has_error ? " [error]" : "",
              (long long)retry_delay_ms);
+    /* Notify-callback context: the UI controller reads the scheduler snapshot
+     * here (pw_scheduler_task_instance) and publishes it for the render task.
+     * NULL-safe before the controller exists. */
+    app_weather_ui_on_scheduler_state(application.controller, state, has_error,
+                                      retry_delay_ms);
 }
 
 static const pw_scheduler_ops_t scheduler_ops = {
@@ -54,12 +60,60 @@ static const pw_scheduler_ops_t scheduler_ops = {
     .now_unix = scheduler_clock_now,
 };
 
+/* set_city RPC — application-defined service 0x1300, method 1. Chosen clear of
+ * the reserved/catalogued ids (system 1, pointer 0x1001, job 0x1100, OTA
+ * 0x1200, recovery-control 0x1202, recovery 0x7FFF). Host form:
+ *   python mosaico.py iris rpc DEVICE_ID 4864 1 --payload "<code>"
+ * Payload is the raw UTF-8 city code (numeric Open-Meteo id, "lat,lon", or a
+ * city name). It is persisted to the app-private mirror, then queued to the
+ * scheduler so its worker re-fetches; the next scheduled cycle applies it even
+ * if the queue notify fails, so a notify failure is only a warning. */
+#define PW_CITY_RPC_SERVICE_ID 0x1300U
+#define PW_CITY_RPC_METHOD_ID  1U
+
+static esp_err_t set_city_rpc(const esp_iris_rpc_request_t *request,
+                              uint8_t *response, size_t response_capacity,
+                              size_t *response_size, void *user_ctx)
+{
+    (void)response;
+    (void)response_capacity;
+    (void)user_ctx;
+    *response_size = 0;
+    if (request->payload == NULL || request->payload_size == 0 ||
+        request->payload_size >= PW_SCHED_CITY_CODE_MAX) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    char code[PW_SCHED_CITY_CODE_MAX];
+    memcpy(code, request->payload, request->payload_size);
+    code[request->payload_size] = '\0';
+    const esp_err_t stored = pw_city_code_set(code);
+    if (stored != ESP_OK) {
+        return stored;
+    }
+    const esp_err_t queued = pw_scheduler_task_set_city_code(code);
+    if (queued != ESP_OK) {
+        ESP_LOGW(TAG, "set_city: stored but scheduler notify failed (%s); "
+                      "the next cycle applies it", esp_err_to_name(queued));
+    }
+    return ESP_OK;
+}
+
 void app_main(void)
 {
     ESP_ERROR_CHECK_WITHOUT_ABORT(esp_iris_boot_probe());
     ESP_ERROR_CHECK(nvs_flash_init());
     /* Recovery must remain reachable even when the UI bundle cannot be loaded. */
     iris_ota_support_start();
+    /* Application RPC: set_city lets the host configure the city without the
+     * device UI. Registered after Iris start; the handler table is scanned per
+     * request, so late registration is safe. Failure is non-fatal (Recovery
+     * stays reachable; the on-device System page city field remains). */
+    const esp_err_t rpc_err = esp_iris_rpc_register(PW_CITY_RPC_SERVICE_ID,
+                                                    PW_CITY_RPC_METHOD_ID,
+                                                    set_city_rpc, NULL);
+    if (rpc_err != ESP_OK) {
+        ESP_LOGW(TAG, "set_city RPC unavailable (0x%x)", rpc_err);
+    }
 
     /* Provision shared credentials in Vibe Mode; consume them through app_config.
      * This example reads saved configuration. Networking owns connection policy. */
@@ -91,9 +145,15 @@ void app_main(void)
     ESP_ERROR_CHECK(iris_screen_mirror_init());
     ESP_ERROR_CHECK(esp_gsp_esp_lcd_start(&config, &display, &application.ui));
     ESP_ERROR_CHECK(iris_screen_mirror_attach(application.ui));
-    ESP_ERROR_CHECK(app_hello_create(application.ui, &application.controller));
+    const esp_gsp_err_t ui_ctrl_err =
+        app_weather_ui_create(application.ui, &application.controller);
+    if (ui_ctrl_err != ESP_GSP_OK) {
+        ESP_LOGE(TAG, "Weather UI controller unavailable (0x%x); Recovery RPC remains active",
+                 ui_ctrl_err);
+        return;
+    }
     /* GSP retains the callback context. Device UI/controller live until reboot;
-     * teardown requires quiescing GSP before app_hello_destroy(), then closing UI. */
+     * teardown requires quiescing GSP before app_weather_ui_destroy(), then closing UI. */
 
     /* Task 6: boot the poll scheduler. Failures degrade to the scheduler's
      * own states (NEEDS_WIFI/NEEDS_CITY) and never block the UI or Recovery. */
@@ -111,5 +171,5 @@ void app_main(void)
     if (sched_err != ESP_OK) {
         ESP_LOGE(TAG, "Scheduler start failed (0x%x)", sched_err);
     }
-    ESP_LOGI(TAG, "GSP Hello World ready");
+    ESP_LOGI(TAG, "Pixel Weather ready");
 }

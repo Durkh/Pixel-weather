@@ -1,0 +1,165 @@
+# Pixel Weather — UI Mockups (Task 7a design gate)
+
+Status: **for user approval — no production UI code has been written.**
+Rendered 2026-12-21 at exactly 480×480 (device resolution) with Pillow.
+Generator: `generate_mockups.py` in this folder (design tool, not shipped code).
+
+All mockups use the **real generated skyline art** from
+`components/app_ui/assets/skyline/sheets/` (4×2 frames, row-major).
+Home uses `clear_day` frame 0 unmodified; the sun in the art is never
+covered by UI. Sample data is a plausible São Paulo summer afternoon
+(Mon, Dec 21 2026, 14:32, clear, 24 °C).
+
+## Files
+
+| File | Page | Background treatment |
+|---|---|---|
+| `01-home.png` | Home | Real `clear_day` skyline, full brightness (hero) |
+| `02-hourly.png` | Hourly (next 6 h) | `clear_day` dimmed to 30 % behind opaque panel |
+| `03-multi-day.png` | Multi-Day (5 days) | `partly_cloudy_day` dimmed to 28 % behind panel |
+| `04-details.png` | Details | `clear_day` dimmed to 26 % behind panels |
+| `05-system.png` | System | Pure black (settings page, no art) |
+| `06-wifi-setup.png` | Wi-Fi scan/password overlay | `clear_night` dimmed to 50 % + scrim behind panel |
+| `07-city-entry.png` | City-code entry + keyboard | Pure black |
+| `08-safe-area.png` | Home + R60 mask overlay | Magenta = R60 screen edge; cyan dashes = 28 px working safe margin |
+
+Verified programmatically: no UI pixel lies outside the R60 rounded rect on
+any page; all text/controls sit inside a 28 px safe margin; the Home sun art
+is fully unobstructed.
+
+## Layout rationale
+
+### 01 Home — the weather clock
+The concept is a clock first, so time is the largest element: **14:32** at
+62 px bold in the top black band of the art (the day frames are pure black
+above row ~136, a natural HUD zone). Date + city under it; **AQI chip**
+(`AQI 32 · GOOD`, green) top-right; subtle `Updated 14:20` under the chip.
+The skyline is the hero: **24 °C / Clear sky / Feels like** are overlaid on
+the left of the sky band with a 3 px black drop-shadow for legibility on any
+of the 20 weather palettes; the sun (top-right of the art) stays visible.
+The bottom black band (art ends ~row 400) carries a compact metric row —
+humidity, wind, pressure — with chunky pixel icons, plus the 5 page dots.
+
+### 02 Hourly
+One panel over dimmed skyline: 6 rows of `time · pixel icon · condition ·
+precip bar · temp`. Chunky cyan precip bars (0–100 %) instead of a separate
+chart — faster to scan on a 480 px square.
+
+### 03 Multi-Day
+5 rows: day, icon, precip %, and a **week-range bar** (min–max mapped across
+the 5 days) so the temperature swing is visible at a glance. Min/max labels
+sit in **reserved columns** flanking the bar (fixed alignment, never
+overlapping); a `MIN · WEEK RANGE · MAX` legend labels the scale. Same
+panel treatment as Hourly for consistency.
+
+### 04 Details
+Two panels: **sun arc** (pixel-dot semicircle, horizon line, sun marker at
+the current day fraction, sunrise/sunset times, daylight duration) and
+**wind compass** (pixel ring, N/E/S/W, needle pointing downwind, speed +
+direction). Bottom row: visibility / UV / precipitation-today chips. The
+spec's "compass variants" are left open — see question 3.
+
+### 05 System
+Pure black (no art — settings, not ambience). Stacked panels: **Wi-Fi row**
+(status + `OPEN` → Wi-Fi overlay), **City row** (resolved city + `CHANGE` →
+city fallback overlay; battery panel removed per user rework), brightness
+slider (10–100 %, chunky white knob, live % readout), and the **Auto Dim at
+Night (23:00–07:00)** toggle (pixel ON/OFF switch, green when on). Swipe up
+returns to Details.
+
+### 06 Wi-Fi setup
+Full-screen panel over a dimmed *night* skyline (first-boot context). Rows:
+pixel signal bars, SSID, lock icon; the connected network is highlighted
+green. Footer hint: tap a network → on-device keyboard for the password.
+Refresh button top-right; **CANCEL** button top-left returns with no changes
+committed (credentials are only written on a successful connection).
+Credentials typed here live in app-private NVS only (never written back to
+Vibe `shared`).
+
+### 07 City entry
+Title + explainer line stating this field is the **fallback** (primary
+setup is the host-written `shared/city_code` entry), cyan-bordered text
+field with typed value (`são paulo`) and block cursor, format hint
+(`3448439 · -23.55,-46.63 · São Paulo`), then a full **pixel QWERTY
+keyboard** (shift, backspace, 123, space, accent-colored DONE). Same
+keyboard component serves Wi-Fi passwords. **CANCEL** button top-right
+returns with no changes committed — the previously resolved city stays in
+effect. Page swiping is locked during setup (noted on-screen).
+
+## Style choices
+
+- **AMOLED**: pure `#000000` backgrounds everywhere; no gray washes. Panels
+  are near-black `#0A0E18` with 3 px accent edges. Accents sampled from the
+  skyline art itself (sky blue `#3F8CC9`, sun `#FFE082`/`#FF9D3B`, navy
+  buildings) plus high-contrast green/cyan/amber/red for status.
+- **Pixel-art feel**: all icons are synthesized 12×12 grid sprites drawn as
+  chunky squares (2–3 px per cell) — droplet, wind, gauge, Wi-Fi, lock,
+  battery, bolt, sun, cloud, rain, storm, eye, UV, compass, gear, pin,
+  backspace. Bars, knobs, toggles and the sun-arc are built from rectangles/
+  dot steps, never smooth curves.
+- **Fonts**: production would use the template's bundled
+  `DejaVuSans.ttf` / `DejaVuSans-Bold.ttf`
+  (`components/app_hello/ui/fonts/`); these mockups use the same TTFs so
+  type sizes below are honest proxies for the GSP text renderer. Clock/temps
+  58–62 px bold, titles 24–26 px, body 16–20 px, hints 12–13 px.
+- **R60**: every page keeps text/controls inside a 28 px safe margin
+  (08 shows the mask). Background art may run edge-to-edge — the R60 glass
+  clips it, as the real device does.
+
+## Navigation model (user rework, 2026-12-21 — supersedes the original 5-page swipe)
+
+Two-axis navigation, no warping on the vertical axis:
+
+- **Horizontal swipe (warps):** Home ↔ Hourly ↔ Multi-Day. Swiping past the
+  ends wraps back to Home (the 3-dot indicator shows position; an `H` chip
+  bottom-center marks the horizontal axis).
+- **Swipe up → Details** (from Home). Details has **no horizontal paging**;
+  swipe **down → System**. System swipe **up → Details**. The vertical exits
+  are disabled on Hourly and Multi-Day (a `V` chip shows the available
+  vertical direction per page).
+- **System page:** battery panel **removed**; a **City** row added (shows the
+  resolved city + "set from host config"). Tapping the **Wi-Fi** row opens
+  the Wi-Fi setup overlay; tapping **City** opens the city fallback entry
+  overlay.
+- **Cancel/back:** both setup overlays carry a **CANCEL** button that returns
+  to the previous page with **no changes committed** — Wi-Fi credentials are
+  only written when a connection succeeds, and cancelling the city overlay
+  keeps the previously resolved city in effect.
+- Setup overlays still lock page swiping while open. First boot routing is
+  unchanged: no Wi-Fi → Wi-Fi overlay; Wi-Fi but no city → city overlay;
+  both set → Home.
+- Tap targets on Home (AQI chip, metric row) remain tappable shortcuts into
+  Details (resolved decision 3).
+
+## Resolved decisions (user, 2026-12-21)
+
+1. **Home hierarchy**: the **temperature is the largest element** (76 px
+   bold hero in the top band); the clock is the companion (38 px). Mockup
+   01/08 re-rendered accordingly.
+2. **Details wind variants**: Details **cycles wind variants in-place** via
+   tap/swipe within the page (compass → gusts → direction history). The
+   static compass in 04 shows variant 1; production adds the cycle affordance.
+3. **Home tap-through**: the AQI chip and the metric row are **tappable
+   shortcuts into Details**.
+4. **Multi-Day overlap fix**: min/max temperature labels now live in
+   **reserved columns** (min right-aligned left of the range track, max
+   left-aligned right of it) — bars can never collide with labels. A
+   `MIN · WEEK RANGE · MAX` legend was added. (User-reported overlap of
+   min-temp with humidity is resolved by this restructure.)
+5. **City entry clarification**: the on-device field is the **fallback**
+   path; the **primary** configuration path is a preconfigured
+   `shared/city_code` NVS entry written from the host (Vibe Settings >
+   Shared information, or the app's `set_city` RPC). Mockup 07 now states
+   this on-screen.
+
+## Original open questions (resolved above)
+
+1. **Home hierarchy**: is the big clock the right hero (time largest, temp
+   second, as mocked), or should the temperature be the largest element
+   with the clock smaller?
+2. **Details wind variants**: the spec mentions "wind compass variants" —
+   should Details cycle variants in-place (tap/swipe within the page, e.g.
+   compass → gusts → direction history), or is the single static compass
+   shown in the mockup enough?
+3. **Home tap-through**: should the AQI chip / metric row on Home be tappable
+   shortcuts (AQI → Details, metrics → Details), or is Home display-only?

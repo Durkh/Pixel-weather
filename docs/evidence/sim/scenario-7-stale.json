@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "timeout_seconds": 60,
+  "checks": [
+    "stale indicator is visible when the scheduler publishes stale state"
+  ],
+  "steps": [
+    {"action": "wait", "frames": 6},
+    {"action": "expect_visible", "name": "home_stale", "visible": true,
+     "check": "stale indicator is visible when the scheduler publishes stale state"},
+    {"action": "screenshot", "file": "12-stale.png"}
+  ]
+}

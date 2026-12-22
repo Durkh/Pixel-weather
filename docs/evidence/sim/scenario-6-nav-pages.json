@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "timeout_seconds": 150,
+  "checks": [
+    "horizontal swipe warps home to the hourly page",
+    "second swipe continues to the multi-day page",
+    "third swipe wraps back to the home page"
+  ],
+  "steps": [
+    {"action": "wait", "frames": 6},
+    {"action": "screenshot", "file": "08-nav-home.png"},
+
+    {"action": "drag", "x1": 400, "y1": 240, "x2": 80, "y2": 240},
+    {"action": "wait", "frames": 12},
+    {"action": "expect_visible", "name": "hourly_page", "visible": true,
+     "check": "horizontal swipe warps home to the hourly page"},
+    {"action": "screenshot", "file": "09-nav-hourly.png"},
+
+    {"action": "drag", "x1": 400, "y1": 240, "x2": 80, "y2": 240},
+    {"action": "wait", "frames": 12},
+    {"action": "expect_visible", "name": "multiday_page", "visible": true,
+     "check": "second swipe continues to the multi-day page"},
+    {"action": "screenshot", "file": "10-nav-multiday.png"},
+
+    {"action": "drag", "x1": 400, "y1": 240, "x2": 80, "y2": 240},
+    {"action": "wait", "frames": 12},
+    {"action": "expect_visible", "name": "home_page", "visible": true,
+     "check": "third swipe wraps back to the home page"},
+    {"action": "expect_visible", "name": "hourly_page", "visible": false,
+     "check": "third swipe wraps back to the home page"},
+
+    {"action": "wait", "frames": 150},
+    {"action": "screenshot", "file": "11-nav-skyline-later.png"}
+  ]
+}

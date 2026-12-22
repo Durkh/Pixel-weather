@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "timeout_seconds": 90,
+  "checks": [
+    "city overlay opens from system page and the shared keyboard becomes visible",
+    "keyboard entry appends characters and DEL deletes",
+    "DONE confirms the city code and closes the overlay"
+  ],
+  "steps": [
+    {"action": "wait", "frames": 4},
+
+    {"action": "tap", "x": 338, "y": 433, "callbacks": ["nav_down"]},
+    {"action": "wait", "frames": 4},
+    {"action": "tap", "x": 240, "y": 206, "callbacks": ["open_city"]},
+    {"action": "wait", "frames": 4},
+    {"action": "expect_visible", "name": "city_overlay", "visible": true,
+     "check": "city overlay opens from system page and the shared keyboard becomes visible"},
+    {"action": "expect_visible", "name": "onscreen_keyboard", "visible": true,
+     "check": "city overlay opens from system page and the shared keyboard becomes visible"},
+    {"action": "screenshot", "file": "05-city-kb-open.png"},
+
+    {"action": "tap", "name": "onscreen_keyboard_lower_key_1_0"},
+    {"action": "tap", "name": "onscreen_keyboard_lower_key_2_5"},
+    {"action": "tap", "name": "onscreen_keyboard_lower_key_2_3"},
+    {"action": "wait_keyboard_text", "text": "abc", "max_frames": 30,
+     "check": "keyboard entry appends characters and DEL deletes"},
+    {"action": "screenshot", "file": "06-city-kb-typed.png"},
+
+    {"action": "tap", "name": "onscreen_keyboard_lower_key_2_8"},
+    {"action": "wait_keyboard_text", "text": "ab", "max_frames": 30,
+     "check": "keyboard entry appends characters and DEL deletes"},
+
+    {"action": "tap", "name": "onscreen_keyboard_lower_key_3_2",
+     "callbacks": ["onscreen_keyboard_key"]},
+    {"action": "wait_visible", "name": "city_overlay", "visible": false, "max_frames": 30,
+     "check": "DONE confirms the city code and closes the overlay"},
+    {"action": "expect_visible", "name": "onscreen_keyboard", "visible": false,
+     "check": "DONE confirms the city code and closes the overlay"},
+    {"action": "screenshot", "file": "07-city-kb-closed.png"}
+  ]
+}

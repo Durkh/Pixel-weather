@@ -1,0 +1,768 @@
+// SPDX-License-Identifier: Apache-2.0
+/* Pixel Weather UI controller (Task 7b). See include/app_weather_ui.h for the
+ * public contract and ../README.md for responsibilities/threading.
+ *
+ * Design:
+ *  - The skyline animates through ONE full-screen image object bound to
+ *    "skyline". A 500 ms GSP timer submits the next pre-encoded PNG frame
+ *    (embedded in firmware rodata by tools/build_frame_blob.py ->
+ *    assets/skyline/frames.bin, indexed by pw_state_id_t x day/night) through
+ *    esp_gsp_set_image(). Zero compiled animations: the scene stays inside
+ *    the default platform resource profile (4 players / 2 MiB).
+ *  - The scheduler snapshot is read ONLY from the notify-callback context
+ *    (pw_scheduler_task_instance) and published through UI-owned atomics;
+ *    every other thread sees that published copy (app_scheduler.h contract).
+ *  - Overlays/details/system are full-screen layers toggled through their
+ *    generated set_visible helpers; the shared keyboard is attached to the
+ *    active input bind (wifi_pass or city_input) and detached with
+ *    ESP_GSP_KEYBOARD_NONE.
+ *  - Horizontal page_flow navigation is driven by the controller's ▲/▼ chips
+ *    (nav_up/nav_down) and by page taps; vertical exits come from chip taps,
+ *    never raw swipe (ledger ruling).
+ */
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "app_weather_ui.h"
+
+#include "app_network.h"
+#include "app_scheduler.h"
+#include "app_settings.h"
+#include "app_weather.h"
+#include "esp_attr.h"
+#include "esp_log.h"
+#include "esp_gsp.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
+
+#define GSP_BUNDLE_ENABLE_RAW_IDS
+#include "bundle_gsp.h"
+
+static const char *TAG = "pw_ui";
+
+/* Skyline frame blob embedded by components/app_ui/CMakeLists.txt via
+ * target_add_binary_data(); the symbols are derived from the file's base
+ * name (frames.bin -> _binary_frames_bin_*), not its path. */
+extern const uint8_t _binary_frames_bin_start[] asm("_binary_frames_bin_start");
+extern const uint8_t _binary_frames_bin_end[] asm("_binary_frames_bin_end");
+
+/* The blob layout is owned by tools/build_frame_blob.py; keep in sync. */
+#define PWSF_MAGIC 0x46535750u
+#define PWSF_HEADER_SIZE 16u
+#define PWSF_ENTRY_SIZE 8u
+#define PWSF_VARIANTS 2u
+#define PWSF_FRAMES 8u
+
+/* UI-owned published state (copied in the notify callback; read by the UI
+ * task and the skyline timer). A single mutex guards the small structs;
+ * copies are short and never block on I/O. */
+typedef struct {
+    bool has_snapshot;      /* A snapshot has been published. */
+    bool stale;             /* Show the stale indicator. */
+    bool has_error;         /* Last attempt failed. */
+    bool is_day;            /* Day variant of the skyline. */
+    pw_state_id_t state;    /* Skyline state id. */
+    char condition[32];     /* Condition text (e.g. "Light rain"). */
+    char city[64];          /* City display name (resolved or code). */
+    pw_weather_snapshot_t snapshot; /* Published copy (only read when valid). */
+} ui_published_t;
+
+static ui_published_t s_published;
+static SemaphoreHandle_t s_publish_lock;
+
+struct app_weather_ui {
+    esp_gsp_handle_t ui;
+    /* Skyline playback. */
+    void *skyline_timer;
+    uint32_t frame_index;   /* Next frame to submit within the variant. */
+    uint32_t frames_submitted;
+    uint8_t last_state;     /* Last submitted state (0xFF = none). */
+    bool last_day;
+    /* Overlay / navigation state. */
+    uint8_t overlay;        /* 0 none, 1 wifi, 2 city, 3 details, 4 system. */
+    uint8_t wind_variant;   /* 0 compass, 1 gusts, 2 history. */
+    bool autodim_on;
+    uint16_t page;
+    /* Wi-Fi scan results (copied from app_network when the overlay opens). */
+    void *scan_timer;       /* Render-task poll for a completed scan. */
+    esp_gsp_list_t scan_list; /* Wi-Fi scan list handle (bound once at create). */
+    pw_net_scan_result_t scan[PW_NET_SCAN_MAX];
+    size_t scan_count;
+    uint16_t scan_selected; /* SSID index selected for password entry. */
+    bool password_entered;  /* Keyboard attached to wifi_pass. */
+    bool scan_pending;      /* A scan is in flight; poll for its generation. */
+    uint32_t scan_gen_shown; /* Last scan generation rendered into the list. */
+    uint8_t scan_poll_ticks; /* Poll budget before giving up on a scan. */
+    char city_code[64];     /* City code most recently applied. */
+    esp_gsp_err_t last_error;
+};
+
+/* ------------------------------------------------------------------ */
+/* helpers                                                             */
+/* ------------------------------------------------------------------ */
+
+static void remember_error(struct app_weather_ui *ui, esp_gsp_err_t err)
+{
+    if (err != ESP_GSP_OK) {
+        ui->last_error = err;
+    }
+}
+
+/* The blob header is little-endian on every supported target. */
+static uint32_t pwsf_u32(const uint8_t *p)
+{
+    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) |
+           ((uint32_t)p[3] << 24);
+}
+
+static uint16_t pwsf_u16(const uint8_t *p)
+{
+    return (uint16_t)((uint32_t)p[0] | ((uint32_t)p[1] << 8));
+}
+
+static const uint8_t *frames_blob(void)
+{
+    const uint8_t *blob = _binary_frames_bin_start;
+    if (pwsf_u32(blob) != PWSF_MAGIC || blob[4] != 1) {
+        return NULL;
+    }
+    return blob;
+}
+
+/* Copy frame (state, day, i) out of the blob. Returns false when the blob
+ * is malformed or the index is out of range. */
+static bool frame_copy(const struct app_weather_ui *ui, pw_state_id_t state,
+                       bool day, uint32_t i, uint8_t *out, size_t cap,
+                       size_t *out_size)
+{
+    const uint8_t *blob = frames_blob();
+    if (blob == NULL || state >= PW_STATE_COUNT || i >= PWSF_FRAMES) {
+        return false;
+    }
+    const uint16_t states = pwsf_u16(blob + 6);
+    const uint16_t variants = pwsf_u16(blob + 8);
+    const uint16_t frames = pwsf_u16(blob + 10);
+    if (states != PW_STATE_COUNT || variants != PWSF_VARIANTS ||
+        frames != PWSF_FRAMES) {
+        ESP_LOGE(TAG, "frame blob geometry mismatch");
+        return false;
+    }
+    const uint32_t entry = ((uint32_t)state * variants + (day ? 1 : 0)) * frames + i;
+    const uint32_t base = PWSF_HEADER_SIZE + entry * PWSF_ENTRY_SIZE;
+    const uint32_t offset = pwsf_u32(blob + base);
+    const uint32_t size = pwsf_u16(blob + base + 4);
+    if (offset + size > (uint32_t)(_binary_frames_bin_end - _binary_frames_bin_start)) {
+        return false;
+    }
+    if (size > cap) {
+        return false;
+    }
+    memcpy(out, blob + offset, size);
+    *out_size = size;
+    return true;
+}
+
+/* Submit one frame to the skyline image bind. */
+static void skyline_submit(struct app_weather_ui *ui, pw_state_id_t state,
+                           bool day, uint32_t i)
+{
+    /* Sized for an uncompressed 480x480 RGB565 frame plus PNG overhead; the
+     * blob holds small PNGs, but the generous cap stays in external RAM so
+     * internal .dram0.bss is never at risk (PSRAM is a hard requirement of
+     * this product's GSP configuration). */
+    static EXT_RAM_BSS_ATTR uint8_t frame[480 * 480 * 2 + 4096];
+    size_t size = 0;
+    if (!frame_copy(ui, state, day, i, frame, sizeof(frame), &size)) {
+        return;
+    }
+    const esp_gsp_err_t err =
+        esp_gsp_set_image(ui->ui, GSP_WEATHER_BIND_SKYLINE, frame, size);
+    remember_error(ui, err);
+    if (err == ESP_GSP_OK) {
+        ui->frame_index = i + 1;
+        ui->frames_submitted++;
+        ui->last_state = (uint8_t)state;
+        ui->last_day = day;
+    }
+}
+
+/* Publish the published copy under the lock (notify-callback context). */
+static void publish(struct app_weather_ui *ui, const ui_published_t *next)
+{
+    (void)ui;
+    if (s_publish_lock == NULL) {
+        s_publish_lock = xSemaphoreCreateMutex();
+    }
+    if (s_publish_lock != NULL) {
+        xSemaphoreTake(s_publish_lock, portMAX_DELAY);
+    }
+    s_published = *next;
+    if (s_publish_lock != NULL) {
+        xSemaphoreGive(s_publish_lock);
+    }
+}
+
+/* Copy the published state (any task). */
+static void publish_read(ui_published_t *out)
+{
+    if (s_publish_lock != NULL) {
+        xSemaphoreTake(s_publish_lock, portMAX_DELAY);
+    }
+    *out = s_published;
+    if (s_publish_lock != NULL) {
+        xSemaphoreGive(s_publish_lock);
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* text formatting                                                     */
+/* ------------------------------------------------------------------ */
+
+static const char *state_condition(pw_state_id_t state, bool is_day)
+{
+    (void)is_day;
+    /* The manifest descriptions are the condition text; keep them short. */
+    static const char *const conditions[PW_STATE_COUNT] = {
+        "Clear sky", "Mainly clear", "Partly cloudy", "Overcast", "Fog",
+        "Haze", "Drizzle", "Freezing drizzle", "Light rain", "Rain",
+        "Heavy rain", "Freezing rain", "Light snow", "Snow", "Heavy snow",
+        "Snow showers", "Rain showers", "Heavy rain showers", "Thunderstorm",
+        "Thunderstorm, hail",
+    };
+    if (state >= PW_STATE_COUNT) {
+        return "";
+    }
+    return conditions[state];
+}
+
+/* ------------------------------------------------------------------ */
+/* skyline tick                                                        */
+/* ------------------------------------------------------------------ */
+
+static void skyline_tick(esp_gsp_handle_t ui, void *user_ctx)
+{
+    struct app_weather_ui *app = user_ctx;
+    ui_published_t pub;
+    publish_read(&pub);
+    if (!pub.has_snapshot) {
+        return;
+    }
+    pw_state_id_t state = (pw_state_id_t)pub.state;
+    const bool day = pub.is_day;
+    if (app->last_state != (uint8_t)state || app->last_day != day) {
+        /* State changed: restart at frame 0 of the new variant. */
+        app->frame_index = 0;
+    }
+    skyline_submit(app, state, day, app->frame_index % PWSF_FRAMES);
+}
+
+/* ------------------------------------------------------------------ */
+/* overlay handling                                                    */
+/* ------------------------------------------------------------------ */
+
+#define OVERLAY_NONE 0
+#define OVERLAY_WIFI 1
+#define OVERLAY_CITY 2
+#define OVERLAY_DETAILS 3
+#define OVERLAY_SYSTEM 4
+
+/* Show or hide the shared on-screen keyboard. The keyboard composite itself
+ * carries no runtime visibility property (gspc rejects dynamic visible for
+ * keyboards), so it lives inside the kb_layer container, which is toggled
+ * here — the same pattern the component benchmarks use. The keyboard is
+ * attached to an input bind only while an overlay is open. */
+static void keyboard_set_visible(struct app_weather_ui *app, bool visible)
+{
+    remember_error(app, gsp_weather_kb_layer_set_visible(app->ui, visible));
+}
+
+static void overlay_close(struct app_weather_ui *app)
+{
+    switch (app->overlay) {
+    case OVERLAY_WIFI:
+        remember_error(app, gsp_weather_wifi_overlay_set_visible(app->ui, false));
+        break;
+    case OVERLAY_CITY:
+        remember_error(app, gsp_weather_city_overlay_set_visible(app->ui, false));
+        break;
+    case OVERLAY_DETAILS:
+        remember_error(app, gsp_weather_details_set_visible(app->ui, false));
+        break;
+    case OVERLAY_SYSTEM:
+        remember_error(app, gsp_weather_system_set_visible(app->ui, false));
+        break;
+    default:
+        break;
+    }
+    app->overlay = OVERLAY_NONE;
+    /* Detach the keyboard whenever an overlay closes. */
+    remember_error(app, esp_gsp_keyboard_attach(app->ui,
+                                                GSP_WEATHER_ACT_ID_ONSCREEN_KEYBOARD_KEY,
+                                                ESP_GSP_KEYBOARD_NONE));
+    keyboard_set_visible(app, false);
+    app->password_entered = false;
+}
+
+/* Row binder for the Wi-Fi scan list (render-task context). Fills each
+ * recycled row with "SSID  (rssi dBm)" from the controller's scan cache; the
+ * cache is only mutated by wifi_scan_refresh on the UI task, so the binder
+ * reads it without additional locking (list reconciliation is render-task
+ * owned, per esp_gsp.h). */
+static gsp_err_t wifi_scan_row_bind(esp_gsp_handle_t gsp, esp_gsp_row_t row,
+                                    uint32_t item_index, void *user_ctx)
+{
+    struct app_weather_ui *app = (struct app_weather_ui *)user_ctx;
+    if (item_index >= app->scan_count) {
+        return GSP_ERR_INVALID_ARG;
+    }
+    const pw_net_scan_result_t *r = &app->scan[item_index];
+    char text[56];
+    snprintf(text, sizeof(text), "%s  (%d dBm)", r->ssid, (int)r->rssi);
+    return esp_gsp_row_text(gsp, row, text) == ESP_GSP_OK ? GSP_OK
+                                                          : GSP_ERR_UNSUPPORTED;
+}
+
+static void wifi_scan_refresh(struct app_weather_ui *app)
+{
+    app->scan_count = pw_net_scan_copy(app->scan, PW_NET_SCAN_MAX);
+    app->scan_selected = 0;
+    /* The list handle is bound once at create and stays valid until the UI
+     * is destroyed; data changes go through set_total/refresh, never a
+     * rebind (esp_gsp.h list contract). */
+    remember_error(app, esp_gsp_list_set_total(app->ui, app->scan_list,
+                                               (uint32_t)app->scan_count));
+    remember_error(app, esp_gsp_list_refresh(app->ui, app->scan_list));
+    if (app->scan_count > 0) {
+        remember_error(app, gsp_weather_wifi_scan_set_selected(app->ui, 0));
+    }
+}
+
+/* Kick an async scan and arm the render-task poll. The generation is sampled
+ * before starting so a completion (gen++) is distinguishable from cached
+ * results. No-op beyond the sample when the station cannot scan (e.g. it is
+ * currently associated): the cached list simply stays. */
+static void wifi_scan_kick(struct app_weather_ui *app)
+{
+    app->scan_gen_shown = pw_net_scan_generation();
+    if (pw_net_scan_start() == ESP_OK) {
+        app->scan_pending = true;
+        app->scan_poll_ticks = 0;
+    }
+}
+
+/* Render-task poll: refresh the scan list when a new scan completes (the
+ * generation advanced), or stop after a bounded budget. Gated to the Wi-Fi
+ * overlay, so it is inert the rest of the time. */
+static void scan_tick(esp_gsp_handle_t ui, void *user_ctx)
+{
+    struct app_weather_ui *app = user_ctx;
+    (void)ui;
+    if (app->overlay != OVERLAY_WIFI || !app->scan_pending) {
+        return;
+    }
+    if (pw_net_scan_generation() != app->scan_gen_shown) {
+        wifi_scan_refresh(app);
+        app->scan_gen_shown = pw_net_scan_generation();
+        app->scan_pending = false;
+    } else if (++app->scan_poll_ticks >= 30) { /* ~12 s at 400 ms */
+        app->scan_pending = false;
+    }
+}
+
+static void overlay_open(struct app_weather_ui *app, uint8_t overlay)
+{
+    overlay_close(app);
+    switch (overlay) {
+    case OVERLAY_WIFI:
+        remember_error(app, gsp_weather_wifi_overlay_set_visible(app->ui, true));
+        wifi_scan_refresh(app);   /* Show any cached results immediately. */
+        wifi_scan_kick(app);      /* Start a fresh scan; poll refreshes it. */
+        break;
+    case OVERLAY_CITY:
+        remember_error(app, gsp_weather_city_overlay_set_visible(app->ui, true));
+        /* Attach the shared keyboard to the city field: one keyboard instance
+         * bound to the active input context (ledger ruling). */
+        remember_error(app, esp_gsp_keyboard_attach(app->ui,
+                                                     GSP_WEATHER_ACT_ID_ONSCREEN_KEYBOARD_KEY,
+                                                     GSP_WEATHER_BIND_CITY_INPUT));
+        keyboard_set_visible(app, true);
+        break;
+    case OVERLAY_DETAILS:
+        remember_error(app, gsp_weather_details_set_visible(app->ui, true));
+        break;
+    case OVERLAY_SYSTEM:
+        remember_error(app, gsp_weather_system_set_visible(app->ui, true));
+        break;
+    default:
+        break;
+    }
+    app->overlay = overlay;
+}
+
+/* ------------------------------------------------------------------ */
+/* events                                                              */
+/* ------------------------------------------------------------------ */
+
+static void page_dots_update(struct app_weather_ui *app, uint16_t page)
+{
+    static const uint32_t active = 0x22D3EE;   /* CYAN */
+    static const uint32_t inactive = 0x3A4458; /* "#3A4458" */
+    for (uint16_t i = 0; i < 3; i++) {
+        const uint32_t color = (i == page) ? active : inactive;
+        switch (i) {
+        case 0:
+            remember_error(app, gsp_weather_home_dot_0_set_color_rgb888(app->ui, color));
+            break;
+        case 1:
+            remember_error(app, gsp_weather_home_dot_1_set_color_rgb888(app->ui, color));
+            break;
+        default:
+            remember_error(app, gsp_weather_home_dot_2_set_color_rgb888(app->ui, color));
+            break;
+        }
+    }
+    app->page = page;
+}
+
+static void wind_variant_set(struct app_weather_ui *app, uint8_t variant)
+{
+    remember_error(app, gsp_weather_wind_compass_set_visible(app->ui, variant == 0));
+    remember_error(app, gsp_weather_wind_gusts_set_visible(app->ui, variant == 1));
+    remember_error(app, gsp_weather_wind_history_set_visible(app->ui, variant == 2));
+    static const uint32_t active = 0x22D3EE;
+    static const uint32_t inactive = 0x465060;
+    for (uint8_t i = 0; i < 3; i++) {
+        const uint32_t color = (i == variant) ? active : inactive;
+        switch (i) {
+        case 0:
+            remember_error(app, gsp_weather_wind_dot_0_set_color_rgb888(app->ui, color));
+            break;
+        case 1:
+            remember_error(app, gsp_weather_wind_dot_1_set_color_rgb888(app->ui, color));
+            break;
+        default:
+            remember_error(app, gsp_weather_wind_dot_2_set_color_rgb888(app->ui, color));
+            break;
+        }
+    }
+    app->wind_variant = variant;
+}
+
+/* Connect to the selected scan entry with the typed password. Shared by the
+ * Wi-Fi connect button and the keyboard's DONE key. */
+static void wifi_connect_selected(struct app_weather_ui *app)
+{
+    char password[65];
+    if (app->scan_selected >= app->scan_count) {
+        return;
+    }
+    if (esp_gsp_keyboard_text(app->ui, password, sizeof(password)) != ESP_GSP_OK) {
+        return;
+    }
+    if (pw_net_connect_blocking(app->scan[app->scan_selected].ssid, password)
+        != ESP_OK) {
+        return;
+    }
+    pw_wifi_prefs_set(app->scan[app->scan_selected].ssid, password);
+    overlay_close(app);
+    (void)pw_scheduler_task_retry();
+}
+
+/* Persist a non-empty city code from the keyboard buffer. Shared by the city
+ * save button and the keyboard's DONE key. */
+static void city_save_code(struct app_weather_ui *app)
+{
+    char code[64];
+    if (esp_gsp_keyboard_text(app->ui, code, sizeof(code)) != ESP_GSP_OK ||
+        code[0] == '\0') {
+        return;
+    }
+    (void)pw_city_code_set(code);
+    memcpy(app->city_code, code, strlen(code) + 1);
+    overlay_close(app);
+    (void)pw_scheduler_task_set_city_code(code);
+}
+
+static void event_call(struct app_weather_ui *app, const esp_gsp_event_t *event)
+{
+    switch (event->action_id) {
+    case GSP_WEATHER_ACT_ID_NAV_UP:
+        /* Vertical exit: open Details from Home (chip taps, never swipe). */
+        if (app->overlay == OVERLAY_NONE) {
+            overlay_open(app, OVERLAY_DETAILS);
+        } else {
+            overlay_close(app);
+        }
+        break;
+    case GSP_WEATHER_ACT_ID_NAV_DOWN:
+        if (app->overlay == OVERLAY_NONE) {
+            overlay_open(app, OVERLAY_SYSTEM);
+        } else {
+            overlay_close(app);
+        }
+        break;
+    case GSP_WEATHER_ACT_ID_OPEN_WIFI:
+        overlay_open(app, OVERLAY_WIFI);
+        break;
+    case GSP_WEATHER_ACT_ID_OPEN_CITY:
+        overlay_open(app, OVERLAY_CITY);
+        break;
+    case GSP_WEATHER_ACT_ID_NAV_DETAILS:
+        overlay_open(app, OVERLAY_DETAILS);
+        break;
+    case GSP_WEATHER_ACT_ID_WIFI_RESCAN:
+        wifi_scan_kick(app);
+        break;
+    case GSP_WEATHER_ACT_ID_WIFI_CANCEL:
+        overlay_close(app);
+        break;
+    case GSP_WEATHER_ACT_ID_CITY_CANCEL:
+        overlay_close(app);
+        break;
+    case GSP_WEATHER_ACT_ID_WIFI_CONNECT:
+        wifi_connect_selected(app);
+        break;
+    case GSP_WEATHER_ACT_ID_WIFI_SELECT: {
+        /* A scan row was tapped: select it and attach the keyboard. */
+        if (event->item < app->scan_count) {
+            app->scan_selected = (uint16_t)event->item;
+            remember_error(app, gsp_weather_wifi_scan_set_selected(app->ui,
+                                                                   event->item));
+            remember_error(app, gsp_weather_wifi_pass_box_set_visible(app->ui, true));
+            remember_error(app, esp_gsp_keyboard_attach(app->ui,
+                                                        GSP_WEATHER_ACT_ID_ONSCREEN_KEYBOARD_KEY,
+                                                        GSP_WEATHER_BIND_WIFI_PASS));
+            keyboard_set_visible(app, true);
+            app->password_entered = true;
+        }
+        break;
+    }
+    case GSP_WEATHER_ACT_ID_CITY_SAVE:
+        city_save_code(app);
+        break;
+    case GSP_WEATHER_ACT_ID_ONSCREEN_KEYBOARD_KEY:
+        /* The framework routes only the keyboard's DONE key here (character
+         * keys and DEL stay in the edit buffer); DONE confirms whichever
+         * input context is active (ledger ruling). */
+        if (app->overlay == OVERLAY_WIFI && app->password_entered) {
+            wifi_connect_selected(app);
+        } else if (app->overlay == OVERLAY_CITY) {
+            city_save_code(app);
+        }
+        break;
+    case GSP_WEATHER_ACT_ID_AUTODIM_TOGGLE:
+        app->autodim_on = !app->autodim_on;
+        remember_error(app, gsp_weather_autodim_label_set_text(app->ui,
+                                                               app->autodim_on ? "ON" : "OFF"));
+        break;
+    case GSP_WEATHER_ACT_ID_WIND_V0:
+        wind_variant_set(app, 0);
+        break;
+    case GSP_WEATHER_ACT_ID_WIND_V1:
+        wind_variant_set(app, 1);
+        break;
+    case GSP_WEATHER_ACT_ID_WIND_V2:
+        wind_variant_set(app, 2);
+        break;
+    default:
+        break;
+    }
+}
+
+static void event_handler(esp_gsp_handle_t ui, const esp_gsp_event_t *event,
+                          void *user_ctx)
+{
+    struct app_weather_ui *app = user_ctx;
+    if (event == NULL) {
+        return;
+    }
+    if (event->type == ESP_GSP_EVENT_CALL) {
+        event_call(app, event);
+        return;
+    }
+    if (event->type == ESP_GSP_EVENT_SCENE_CHANGED) {
+        /* Navigation settled: keep the page dots in sync. */
+        uint16_t page = app->page;
+        if (esp_gsp_page_flow_get_page(ui, GSP_WEATHER_OBJ_KEY_FLOW, &page) == ESP_GSP_OK) {
+            page_dots_update(app, page);
+        }
+        return;
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* lifecycle                                                           */
+/* ------------------------------------------------------------------ */
+
+esp_gsp_err_t app_weather_ui_create(esp_gsp_handle_t ui,
+                                    app_weather_ui_handle_t *out_handle)
+{
+    if (!out_handle) {
+        return ESP_GSP_ERR_INVALID_ARG;
+    }
+    *out_handle = NULL;
+    if (!ui) {
+        return ESP_GSP_ERR_INVALID_ARG;
+    }
+    struct app_weather_ui *app = calloc(1, sizeof(*app));
+    if (!app) {
+        return ESP_GSP_ERR_NO_MEM;
+    }
+    app->ui = ui;
+    app->last_state = 0xFF;
+    app->skyline_timer = esp_gsp_timer_create(ui, 500, skyline_tick, app);
+    if (!app->skyline_timer) {
+        free(app);
+        return ESP_GSP_ERR_NO_MEM;
+    }
+    app->scan_timer = esp_gsp_timer_create(ui, 400, scan_tick, app);
+    if (!app->scan_timer) {
+        (void)esp_gsp_timer_delete(ui, app->skyline_timer);
+        free(app);
+        return ESP_GSP_ERR_NO_MEM;
+    }
+    /* Bind the Wi-Fi scan list once; the handle stays valid until the UI is
+     * destroyed (a list without a runtime row template cannot be bound —
+     * the scene authors more items than visible rows for this reason). */
+    app->scan_list = esp_gsp_list_bind_component(ui, GSP_WEATHER_OBJ_KEY_WIFI_SCAN,
+                                                 wifi_scan_row_bind, app);
+    if (app->scan_list == ESP_GSP_LIST_NONE) {
+        (void)esp_gsp_timer_delete(ui, app->scan_timer);
+        (void)esp_gsp_timer_delete(ui, app->skyline_timer);
+        free(app);
+        return ESP_GSP_ERR_NOT_SUPPORTED;
+    }
+    esp_gsp_err_t err = esp_gsp_on_event(ui, event_handler, app);
+    if (err != ESP_GSP_OK) {
+        (void)esp_gsp_timer_delete(ui, app->scan_timer);
+        (void)esp_gsp_timer_delete(ui, app->skyline_timer);
+        free(app);
+        return err;
+    }
+    /* Initial published state: no snapshot yet; the placeholder skyline
+     * (clear_day frame 0) is compiled into the bundle. */
+    publish(app, &(ui_published_t){0});
+    *out_handle = app;
+    return ESP_GSP_OK;
+}
+
+esp_gsp_err_t app_weather_ui_read(app_weather_ui_handle_t handle,
+                                  app_weather_ui_snapshot_t *out_snapshot)
+{
+    if (!handle || !out_snapshot) {
+        return ESP_GSP_ERR_INVALID_ARG;
+    }
+    *out_snapshot = (app_weather_ui_snapshot_t){
+        .frames_submitted = handle->frames_submitted,
+        .skyline_state = handle->last_state,
+        .skyline_day = handle->last_day,
+        .overlay = handle->overlay,
+        .page = handle->page,
+        .last_error = handle->last_error,
+    };
+    memcpy(out_snapshot->city_code, handle->city_code, sizeof(out_snapshot->city_code));
+    return ESP_GSP_OK;
+}
+
+esp_gsp_err_t app_weather_ui_destroy(app_weather_ui_handle_t *handle)
+{
+    if (!handle) {
+        return ESP_GSP_ERR_INVALID_ARG;
+    }
+    struct app_weather_ui *app = *handle;
+    if (!app) {
+        return ESP_GSP_OK;
+    }
+    esp_gsp_err_t err = esp_gsp_on_event(app->ui, NULL, NULL);
+    if (err != ESP_GSP_OK) {
+        return err;
+    }
+    if (app->scan_timer) {
+        err = esp_gsp_timer_delete(app->ui, app->scan_timer);
+        if (err != ESP_GSP_OK) {
+            return err;
+        }
+        app->scan_timer = NULL;
+    }
+    if (app->skyline_timer) {
+        err = esp_gsp_timer_delete(app->ui, app->skyline_timer);
+        if (err != ESP_GSP_OK) {
+            return err;
+        }
+        app->skyline_timer = NULL;
+    }
+    free(app);
+    *handle = NULL;
+    return ESP_GSP_OK;
+}
+
+void app_weather_ui_on_scheduler_state(app_weather_ui_handle_t handle,
+                                       pw_sched_state_t state, bool has_error,
+                                       int64_t retry_delay_ms)
+{
+    (void)retry_delay_ms;
+    struct app_weather_ui *app = handle;
+    if (!app) {
+        return;
+    }
+    /* Notify-callback context: read the scheduler snapshot here (the only
+     * safe context) and publish a copy for the UI task. */
+    const pw_scheduler_t *sch = pw_scheduler_task_instance();
+    if (sch == NULL) {
+        return;
+    }
+    ui_published_t pub = {0};
+    pub.has_error = has_error;
+    pub.stale = pw_scheduler_is_stale(sch);
+    const pw_weather_snapshot_t *snap = pw_scheduler_get_snapshot(sch);
+    if (snap != NULL) {
+        pub.has_snapshot = true;
+        pub.is_day = pw_scheduler_get_is_day(sch);
+        pub.state = pw_weather_state_from_code(snap->weather_code, pub.is_day,
+                                               snap->visibility_m);
+        snprintf(pub.condition, sizeof(pub.condition), "%s",
+                 state_condition(pub.state, pub.is_day));
+        snprintf(pub.city, sizeof(pub.city), "%s", app->city_code);
+        if (app->city_code[0] == '\0') {
+            char name[PW_LOCATION_NAME_MAX];
+            pw_scheduler_city_name_get(sch, name, sizeof(name));
+            snprintf(pub.city, sizeof(pub.city), "%s", name);
+        }
+        pub.snapshot = *snap;
+    }
+    publish(app, &pub);
+
+    /* Render the published copy (cheap text setters; the render task queues
+     * them). The skyline timer picks up the new state on its next tick. */
+    if (pub.has_snapshot) {
+        const pw_weather_snapshot_t *s = &pub.snapshot;
+        char buf[64]; /* Sized for the widest copied field (pub.city). */
+        if (!isnan(s->temperature_c)) {
+            snprintf(buf, sizeof(buf), "%.0f°", (double)s->temperature_c);
+            remember_error(app, gsp_weather_home_temp_set_text(app->ui, buf));
+        }
+        snprintf(buf, sizeof(buf), "%s", pub.condition);
+        remember_error(app, gsp_weather_home_condition_set_text(app->ui, buf));
+        snprintf(buf, sizeof(buf), "Feels like %.0f°",
+                 (double)s->feels_like_c);
+        remember_error(app, gsp_weather_home_feels_set_text(app->ui, buf));
+        snprintf(buf, sizeof(buf), "Humidity %.0f%%", (double)s->humidity_pct);
+        remember_error(app, gsp_weather_home_humidity_set_text(app->ui, buf));
+        snprintf(buf, sizeof(buf), "Wind %.0f km/h", (double)s->wind_speed_kmh);
+        remember_error(app, gsp_weather_home_wind_set_text(app->ui, buf));
+        snprintf(buf, sizeof(buf), "%.0f hPa", (double)s->pressure_hpa);
+        remember_error(app, gsp_weather_home_pressure_set_text(app->ui, buf));
+        snprintf(buf, sizeof(buf), "%s", pub.city);
+        remember_error(app, gsp_weather_system_city_set_text(app->ui, buf));
+        if (s->aqi_valid && s->aqi_european >= 0) {
+            snprintf(buf, sizeof(buf), "AQI %d", (int)s->aqi_european);
+            remember_error(app, gsp_weather_home_aqi_set_text(app->ui, buf));
+        }
+        remember_error(app, gsp_weather_home_stale_set_visible(app->ui, pub.stale));
+    } else {
+        remember_error(app, gsp_weather_home_temp_set_text(app->ui, "--°"));
+        remember_error(app, gsp_weather_home_condition_set_text(app->ui, "--"));
+    }
+}

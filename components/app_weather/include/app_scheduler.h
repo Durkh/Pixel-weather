@@ -273,6 +273,14 @@ esp_err_t pw_scheduler_task_retry(void);
  * running; ESP_ERR_TIMEOUT when the queue stays full for 1 s. */
 esp_err_t pw_scheduler_task_set_city_code(const char *code);
 
+/* The glue's singleton, for READS ONLY and only from the notify-callback
+ * context (app_scheduler_notify_fn): the glue publishes it in glue_notify
+ * before invoking the callback, so it is NULL before the first notify and
+ * the snapshot behind it is stable only inside that callback. The UI reads
+ * the current snapshot there and publishes it through UI-owned atomics;
+ * every other thread sees that published copy, never the live scheduler. */
+const pw_scheduler_t *pw_scheduler_task_instance(void);
+
 #ifdef __cplusplus
 }
 #endif

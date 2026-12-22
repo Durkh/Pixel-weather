@@ -30,6 +30,77 @@ static bool s_initialized;
 static volatile bool s_connected;
 static bool s_sntp_started;
 
+/* Latest scan results (Task 7 Wi-Fi overlay). The scan-done callback fills
+ * s_scan_*; pw_net_scan_copy() publishes them to the UI task under
+ * s_scan_lock. s_scan_count == 0 means "no scan completed yet". */
+#define PW_SCAN_CAP PW_NET_SCAN_MAX
+static pw_net_scan_result_t s_scan[PW_SCAN_CAP];
+static volatile size_t s_scan_count;
+static bool s_scan_valid;
+static uint32_t s_scan_gen; /* Bumped on every completed scan (see header). */
+static portMUX_TYPE s_scan_lock = portMUX_INITIALIZER_UNLOCKED;
+
+static void scan_done_handler(void *arg, esp_event_base_t base, int32_t event_id,
+                              void *data)
+{
+    (void)arg;
+    (void)base;
+    (void)data;
+    if (event_id != WIFI_EVENT_SCAN_DONE) {
+        return;
+    }
+    uint16_t number = 0;
+    if (esp_wifi_scan_get_ap_num(&number) != ESP_OK || number == 0) {
+        taskENTER_CRITICAL(&s_scan_lock);
+        s_scan_valid = false;
+        s_scan_gen++; /* A scan completed (zero usable networks). */
+        taskEXIT_CRITICAL(&s_scan_lock);
+        return;
+    }
+    /* wifi_ap_record_t is ~96 B; keep the batch on the static array instead
+     * of the event-handler task stack. */
+    static wifi_ap_record_t records[PW_SCAN_CAP];
+    if (number > PW_SCAN_CAP) {
+        number = PW_SCAN_CAP;
+    }
+    if (esp_wifi_scan_get_ap_records(&number, records) != ESP_OK) {
+        taskENTER_CRITICAL(&s_scan_lock);
+        s_scan_valid = false;
+        s_scan_gen++; /* Scan completed but records could not be fetched. */
+        taskEXIT_CRITICAL(&s_scan_lock);
+        return;
+    }
+    uint8_t n = 0;
+    for (uint16_t i = 0; i < number; i++) {
+        if (records[i].ssid[0] == '\0') { /* Hidden SSIDs are not listable. */
+            continue;
+        }
+        if (strlen((const char *)records[i].ssid) >= PW_NET_SSID_MAX) {
+            continue;
+        }
+        pw_net_scan_result_t *dst = &s_scan[n];
+        strlcpy(dst->ssid, (const char *)records[i].ssid, sizeof(dst->ssid));
+        dst->rssi = records[i].rssi;
+        dst->authmode = records[i].authmode;
+        n++;
+    }
+    /* Insertion-sort by descending RSSI (few entries; no alloc). */
+    for (size_t i = 1; i < n; i++) {
+        pw_net_scan_result_t key = s_scan[i];
+        size_t j = i;
+        while (j > 0 && s_scan[j - 1].rssi < key.rssi) {
+            s_scan[j] = s_scan[j - 1];
+            j--;
+        }
+        s_scan[j] = key;
+    }
+    taskENTER_CRITICAL(&s_scan_lock);
+    s_scan_count = n;
+    s_scan_valid = true;
+    s_scan_gen++;
+    taskEXIT_CRITICAL(&s_scan_lock);
+}
+
 static void wifi_event_handler(void *arg, esp_event_base_t base, int32_t event_id, void *data)
 {
     (void)arg;
@@ -39,6 +110,9 @@ static void wifi_event_handler(void *arg, esp_event_base_t base, int32_t event_i
         ESP_LOGI(TAG, "station disconnected");
     } else if (base == IP_EVENT && event_id == IP_EVENT_STA_GOT_IP) {
         s_connected = true;
+        taskENTER_CRITICAL(&s_scan_lock);
+        s_scan_valid = false; /* Connection succeeded: cached scan is stale. */
+        taskEXIT_CRITICAL(&s_scan_lock);
         if (!s_sntp_started) {
             s_sntp_started = true;
             (void)esp_sntp_init(); /* NTP from the DHCP-provided servers. */
@@ -77,6 +151,11 @@ esp_err_t pw_net_init(void)
     if (err == ESP_OK) {
         err = esp_event_handler_instance_register(IP_EVENT, ESP_EVENT_ANY_ID,
                                                   wifi_event_handler, NULL, NULL);
+    }
+    if (err == ESP_OK) {
+        err = esp_event_handler_instance_register(WIFI_EVENT,
+                                                  WIFI_EVENT_SCAN_DONE,
+                                                  scan_done_handler, NULL, NULL);
     }
     if (err != ESP_OK) {
         return err;
@@ -151,4 +230,44 @@ esp_err_t pw_net_connect_blocking(const char *ssid, const char *password)
         vTaskDelay(pdMS_TO_TICKS(100));
     }
     return ESP_OK;
+}
+
+esp_err_t pw_net_scan_start(void)
+{
+    if (!s_initialized) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    if (s_connected) {
+        return ESP_ERR_INVALID_ARG; /* A station cannot scan while associated. */
+    }
+    /* All-SSID, all-channel active scan; hidden SSIDs are skipped by the
+     * driver (show_hidden = false) and filtered again in the handler. */
+    wifi_scan_config_t config = {
+        .ssid = NULL, .bssid = NULL, .channel = 0, .show_hidden = false,
+    };
+    return esp_wifi_scan_start(&config, false); /* false = async */
+}
+
+size_t pw_net_scan_copy(pw_net_scan_result_t *out, size_t cap)
+{
+    if (out == NULL || cap == 0) {
+        return 0;
+    }
+    taskENTER_CRITICAL(&s_scan_lock);
+    const size_t available = s_scan_valid ? s_scan_count : 0;
+    const size_t n = available < cap ? available : cap;
+    if (n > 0) {
+        memcpy(out, s_scan, n * sizeof(pw_net_scan_result_t));
+    }
+    taskEXIT_CRITICAL(&s_scan_lock);
+    return n;
+}
+
+uint32_t pw_net_scan_generation(void)
+{
+    uint32_t g;
+    taskENTER_CRITICAL(&s_scan_lock);
+    g = s_scan_gen;
+    taskEXIT_CRITICAL(&s_scan_lock);
+    return g;
 }

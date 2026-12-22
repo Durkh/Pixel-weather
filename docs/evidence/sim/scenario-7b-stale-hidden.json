@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "timeout_seconds": 60,
+  "checks": [
+    "stale indicator stays hidden with the healthy sample scheduler"
+  ],
+  "steps": [
+    {"action": "wait", "frames": 6},
+    {"action": "expect_visible", "name": "home_stale", "visible": false,
+     "check": "stale indicator stays hidden with the healthy sample scheduler"},
+    {"action": "screenshot", "file": "13-stale-hidden.png"}
+  ]
+}
