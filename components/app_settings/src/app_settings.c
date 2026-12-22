@@ -25,6 +25,7 @@
 #define PW_KEY_CITY_CODE "city_code"
 #define PW_KEY_WIFI_SSID "wifi_ssid"
 #define PW_KEY_WIFI_PASSWORD "wifi_password"
+#define PW_KEY_AUTODIM "autodim"
 
 #define PW_SSID_MAX 32
 #define PW_PASSWORD_MAX 64
@@ -256,4 +257,43 @@ esp_err_t pw_brightness_get(uint32_t *out)
         }
     }
     return ESP_OK;
+}
+
+esp_err_t pw_autodim_get(uint8_t *out)
+{
+    if (out == NULL) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    /* A missing key or any storage error reads as off: the toggle is a
+     * convenience, never a reason to fail the UI (same policy as brightness). */
+    *out = 0;
+    nvs_handle_t handle;
+    esp_err_t err = nvs_open(PW_APP_NAMESPACE, NVS_READONLY, &handle);
+    if (err == ESP_OK) {
+        uint8_t value = 0;
+        err = nvs_get_u8(handle, PW_KEY_AUTODIM, &value);
+        nvs_close(handle);
+        if (err == ESP_OK && value <= 1) {
+            *out = value;
+        }
+    }
+    return ESP_OK;
+}
+
+esp_err_t pw_autodim_set(uint8_t value)
+{
+    if (value > 1) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    nvs_handle_t handle;
+    esp_err_t err = nvs_open(PW_APP_NAMESPACE, NVS_READWRITE, &handle);
+    if (err != ESP_OK) {
+        return err;
+    }
+    err = nvs_set_u8(handle, PW_KEY_AUTODIM, value);
+    if (err == ESP_OK) {
+        err = nvs_commit(handle);
+    }
+    nvs_close(handle);
+    return err;
 }

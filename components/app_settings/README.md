@@ -9,9 +9,11 @@ Owns Pixel Weather's configuration storage. Two strictly separated sources:
   This module never writes, migrates or erases Vibe keys and never logs values.
 - **App-private NVS (read-write).** Namespace `pixel_weather` in the default `nvs`
   partition holds the city-code mirror (`city_code`, written only by
-  `pw_city_code_set()`) and entered Wi-Fi credentials (`wifi_ssid`,
-  `wifi_password`, written only by `pw_wifi_prefs_set()`). Entered credentials
-  are a fallback for devices without Vibe-provisioned shared configuration.
+  `pw_city_code_set()`), entered Wi-Fi credentials (`wifi_ssid`,
+  `wifi_password`, written only by `pw_wifi_prefs_set()`) and the Auto Dim at
+  Night toggle (`autodim`, u8 0/1, written only by `pw_autodim_set()`). Entered
+  credentials are a fallback for devices without Vibe-provisioned shared
+  configuration.
 
 ## Resolution order
 
@@ -28,6 +30,8 @@ Owns Pixel Weather's configuration storage. Two strictly separated sources:
   Failures zeroize the output; the caller owns and should clear the snapshot.
 - `pw_brightness_get()`: clamps to 20..100; a missing key, wrong type or any
   read error yields the documented fallback 80 with `ESP_OK`.
+- `pw_autodim_get()`: 0 (off) for a missing key, a corrupt value or any read
+  error, with `ESP_OK`; `pw_autodim_set()` validates 0/1 before writing.
 
 ## Usage
 

@@ -72,6 +72,14 @@ esp_err_t pw_wifi_prefs_set(const char *ssid, const char *password);
  * NULL `out` is rejected (ESP_ERR_INVALID_ARG). */
 esp_err_t pw_brightness_get(uint32_t *out);
 
+/* Auto Dim at Night toggle (System page), app-private NVS key `autodim`
+ * (u8: 0 = off, 1 = on). Read: a missing key or any read error yields 0
+ * (off) with ESP_OK; only a NULL `out` is rejected. Write: validates the
+ * value (0/1) before touching storage. The toggle persists; the dimming it
+ * causes (23:00-07:00 local) is session-only and never written back. */
+esp_err_t pw_autodim_get(uint8_t *out);
+esp_err_t pw_autodim_set(uint8_t value);
+
 #ifdef __cplusplus
 }
 #endif

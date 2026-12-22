@@ -47,6 +47,11 @@ void fake_seed_u32(const char *ns, const char *key, uint32_t value)
     fake_seed_raw(ns, key, FAKE_TYPE_U32, NULL, value);
 }
 
+void fake_seed_u8(const char *ns, const char *key, uint8_t value)
+{
+    fake_seed_raw(ns, key, FAKE_TYPE_U8, NULL, value);
+}
+
 void fake_seed_raw(const char *ns, const char *key, fake_type_t type, const char *str,
                    uint32_t u32)
 {
@@ -75,6 +80,20 @@ bool fake_find_str(const char *ns, const char *key, char *out, size_t cap)
                 return false;
             }
             strcpy(out, g_entries[i].str);
+            return true;
+        }
+    }
+    return false;
+}
+
+bool fake_find_u8(const char *ns, const char *key, uint8_t *out)
+{
+    for (size_t i = 0; i < g_entry_count; ++i) {
+        if (strcmp(g_entries[i].ns, ns) == 0 && strcmp(g_entries[i].key, key) == 0) {
+            if (g_entries[i].type != FAKE_TYPE_U8) {
+                return false;
+            }
+            *out = (uint8_t)g_entries[i].u32;
             return true;
         }
     }
@@ -237,6 +256,35 @@ esp_err_t nvs_set_u32(nvs_handle_t handle, const char *key, uint32_t value)
         strcpy(entry->key, key);
     }
     entry->type = FAKE_TYPE_U32;
+    entry->u32 = value;
+    return ESP_OK;
+}
+
+esp_err_t nvs_get_u8(nvs_handle_t handle, const char *key, uint8_t *out)
+{
+    const fake_entry_t *entry = find_entry(handle_of(handle)->ns, key);
+    if (!entry) {
+        return ESP_ERR_NVS_NOT_FOUND;
+    }
+    if (entry->type != FAKE_TYPE_U8) {
+        return ESP_ERR_NVS_TYPE_MISMATCH;
+    }
+    *out = (uint8_t)entry->u32;
+    return ESP_OK;
+}
+
+esp_err_t nvs_set_u8(nvs_handle_t handle, const char *key, uint8_t value)
+{
+    fake_handle_t *h = handle_of(handle);
+    assert(h->mode != NVS_READONLY);
+    fake_entry_t *entry = find_entry(h->ns, key);
+    if (!entry) {
+        assert(g_entry_count < FAKE_MAX_ENTRIES);
+        entry = &g_entries[g_entry_count++];
+        strcpy(entry->ns, h->ns);
+        strcpy(entry->key, key);
+    }
+    entry->type = FAKE_TYPE_U8;
     entry->u32 = value;
     return ESP_OK;
 }
@@ -528,6 +576,53 @@ static void test_brightness_type_mismatch_falls_back(void)
     assert(value == 80);
 }
 
+/* Auto Dim: a missing key reads as off; the toggle is a convenience and
+ * never a reason to fail the UI (same policy as brightness). */
+static void test_autodim_absent_reads_off(void)
+{
+    uint8_t value = 9;
+    assert(pw_autodim_get(&value) == ESP_OK);
+    assert(value == 0);
+}
+
+static void test_autodim_roundtrip_writes_app_namespace(void)
+{
+    assert(pw_autodim_set(1) == ESP_OK);
+    uint8_t stored = 9;
+    assert(fake_find_u8("pixel_weather", "autodim", &stored));
+    assert(stored == 1);
+    uint8_t value = 0;
+    assert(pw_autodim_get(&value) == ESP_OK);
+    assert(value == 1);
+    assert(pw_autodim_set(0) == ESP_OK);
+    assert(pw_autodim_get(&value) == ESP_OK);
+    assert(value == 0);
+    /* The toggle is app-private: Vibe namespaces never receive it. */
+    assert(!fake_find_u8("shared", "autodim", &stored));
+    assert(!fake_find_u8("vibe_prefs", "autodim", &stored));
+}
+
+static void test_autodim_set_validates_values(void)
+{
+    assert(pw_autodim_set(2) == ESP_ERR_INVALID_ARG);
+    uint8_t stored = 9;
+    assert(!fake_find_u8("pixel_weather", "autodim", &stored));
+    uint8_t value = 9;
+    assert(pw_autodim_get(&value) == ESP_OK);
+    assert(value == 0);
+}
+
+static void test_autodim_corrupt_or_mismatched_reads_off(void)
+{
+    fake_seed_u8("pixel_weather", "autodim", 7);
+    uint8_t value = 9;
+    assert(pw_autodim_get(&value) == ESP_OK);
+    assert(value == 0);
+    fake_seed_str("pixel_weather", "autodim", "on");
+    assert(pw_autodim_get(&value) == ESP_OK);
+    assert(value == 0);
+}
+
 static void test_null_arguments_rejected(void)
 {
     char buffer[16];
@@ -535,6 +630,7 @@ static void test_null_arguments_rejected(void)
     assert(pw_city_code_get(buffer, 0) == ESP_ERR_INVALID_ARG);
     assert(pw_wifi_prefs_get(NULL) == ESP_ERR_INVALID_ARG);
     assert(pw_brightness_get(NULL) == ESP_ERR_INVALID_ARG);
+    assert(pw_autodim_get(NULL) == ESP_ERR_INVALID_ARG);
 }
 
 static void test_repeated_reads_close_every_handle(void)
@@ -546,11 +642,13 @@ static void test_repeated_reads_close_every_handle(void)
     char city[32];
     pw_wifi_prefs_t wifi;
     uint32_t brightness;
+    uint8_t autodim;
     for (int i = 0; i < 5; ++i) {
         assert(pw_city_code_get(city, sizeof(city)) == ESP_OK);
         assert(pw_wifi_prefs_get(&wifi) == ESP_OK);
         assert(pw_brightness_get(&brightness) == ESP_OK);
         assert(pw_city_code_set("recife") == ESP_OK);
+        assert(pw_autodim_get(&autodim) == ESP_OK);
     }
     assert(fake_live_handles() == 0);
     assert(g_open_count == g_close_count);
@@ -590,6 +688,10 @@ int main(void)
         {"brightness_absent_falls_back_to_80", test_brightness_absent_falls_back_to_80},
         {"brightness_bounds_and_passthrough", test_brightness_bounds_and_passthrough},
         {"brightness_type_mismatch_falls_back", test_brightness_type_mismatch_falls_back},
+        {"autodim_absent_reads_off", test_autodim_absent_reads_off},
+        {"autodim_roundtrip_writes_app_namespace", test_autodim_roundtrip_writes_app_namespace},
+        {"autodim_set_validates_values", test_autodim_set_validates_values},
+        {"autodim_corrupt_or_mismatched_reads_off", test_autodim_corrupt_or_mismatched_reads_off},
         {"null_arguments_rejected", test_null_arguments_rejected},
         {"repeated_reads_close_every_handle", test_repeated_reads_close_every_handle},
     };

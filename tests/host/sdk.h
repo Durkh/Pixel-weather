@@ -62,7 +62,7 @@ typedef enum {
  * is ~0.5 KiB (pw_cache_blob_t). */
 #define FAKE_BLOB_MAX 640
 
-typedef enum { FAKE_TYPE_STR, FAKE_TYPE_U32, FAKE_TYPE_BLOB } fake_type_t;
+typedef enum { FAKE_TYPE_STR, FAKE_TYPE_U32, FAKE_TYPE_U8, FAKE_TYPE_BLOB } fake_type_t;
 
 typedef struct {
     char ns[16];
@@ -91,9 +91,11 @@ extern esp_err_t g_open_error, g_commit_error;
 void fake_reset(void);
 void fake_seed_str(const char *ns, const char *key, const char *value);
 void fake_seed_u32(const char *ns, const char *key, uint32_t value);
+void fake_seed_u8(const char *ns, const char *key, uint8_t value);
 void fake_seed_raw(const char *ns, const char *key, fake_type_t type, const char *str,
                    uint32_t u32);
 bool fake_find_str(const char *ns, const char *key, char *out, size_t cap);
+bool fake_find_u8(const char *ns, const char *key, uint8_t *out);
 unsigned fake_live_handles(void);
 
 /* NVS API surface used by the module (implemented by the fixture). */
@@ -108,6 +110,8 @@ esp_err_t nvs_set_blob(nvs_handle_t handle, const char *key, const void *data, s
 esp_err_t nvs_get_blob(nvs_handle_t handle, const char *key, void *out, size_t *length);
 esp_err_t nvs_get_u32(nvs_handle_t handle, const char *key, uint32_t *out);
 esp_err_t nvs_set_u32(nvs_handle_t handle, const char *key, uint32_t value);
+esp_err_t nvs_get_u8(nvs_handle_t handle, const char *key, uint8_t *out);
+esp_err_t nvs_set_u8(nvs_handle_t handle, const char *key, uint8_t value);
 esp_err_t nvs_commit(nvs_handle_t handle);
 void nvs_close(nvs_handle_t handle);
 
