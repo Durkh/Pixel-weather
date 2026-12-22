@@ -54,4 +54,9 @@ CONFIG_ESP_TASK_WDT_INIT=n
 CONFIG_APP_PROJECT_VER_FROM_CONFIG=y
 CONFIG_APP_PROJECT_VER="1.0.0"
 
+# Open-Meteo is HTTPS-only; pw_http attaches the compiled CA bundle
+# (esp_crt_bundle_attach). Pin it so the TLS trust anchor never depends
+# on an IDF default changing.
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y
+
 CONFIG_TINYUSB_CDC_COUNT=2

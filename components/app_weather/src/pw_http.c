@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "esp_crt_bundle.h"
 #include "esp_http_client.h"
 
 /* Hard cap on the accumulated response body; the Open-Meteo payloads this
@@ -68,6 +69,10 @@ esp_err_t pw_http_get(const char *url, long *status_out, char **body_out)
     const esp_http_client_config_t config = {
         .url = url,
         .timeout_ms = PW_HTTP_TIMEOUT_MS,
+        /* Open-Meteo is HTTPS-only: attach the compiled CA bundle (the build
+         * enables CONFIG_MBEDTLS_CERTIFICATE_BUNDLE). Without a verification
+         * option esp-tls refuses the handshake (0x8017). */
+        .crt_bundle_attach = esp_crt_bundle_attach,
         .user_data = &body,
         .event_handler = http_event_handler,
     };
