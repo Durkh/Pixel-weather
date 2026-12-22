@@ -5,6 +5,7 @@
 #include "app_config.h"
 #include "app_display.h"
 #include "app_network.h"
+#include "app_orientation.h"
 #include "app_scheduler.h"
 #include "app_settings.h"
 #include "app_weather.h"
@@ -170,6 +171,14 @@ void app_main(void)
         pw_scheduler_task_start(&scheduler_ops, scheduler_notify, NULL);
     if (sched_err != ESP_OK) {
         ESP_LOGE(TAG, "Scheduler start failed (0x%x)", sched_err);
+    }
+    /* Auto-rotate to always-upright (design addendum 2026-12-21). Non-fatal and
+     * independent of the UI/scheduler: if the IMU is unavailable the panel simply
+     * stays at its boot rotation (ROTATE_0) and everything else keeps running. */
+    const esp_err_t orient_err = app_orientation_start();
+    if (orient_err != ESP_OK) {
+        ESP_LOGW(TAG, "Orientation service unavailable (0x%x); panel stays at boot rotation",
+                 orient_err);
     }
     ESP_LOGI(TAG, "Pixel Weather ready");
 }
