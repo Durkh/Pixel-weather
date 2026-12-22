@@ -1,0 +1,32 @@
+-- sim_bridge: using gspc 0.13.0 from GSPC_EXECUTABLE CMake variable
+-- Configuring done (0.0s)
+-- Generating done (0.0s)
+-- Build files have been written to: /home/ekank/Documents/mosaico/weather/projects/pixel_weather/build-sim
+Checking simulator...
+[  6%] Built target weather_backend_bundle
+[ 53%] Built target gsp_sim_bridge
+[100%] Built target weather_backend
+[  6%] Built target weather_backend_bundle
+[ 53%] Built target gsp_sim_bridge
+[100%] Built target weather_backend_module
+Tool contract: {"component_version": "1.12.1", "simulator": {"abi_version": 1, "bridge_input_interceptor_version": 0, "capabilities": 255, "component_event_cursor_version": 1, "component_events_version": 1, "component_motion_version": 1, "dropdown_option_text_version": 1, "dynamic_backend_abi_version": 1, "dynamic_backend_loader_supported": false, "font_catalog_version": 1, "font_outline_drivers": ["truetype", "cff"], "keyboard_text_version": 1, "resource_memory_version": 1, "runtime_input_query_version": 1, "runtime_version": "1.12.1", "wait_component_version": 1}, "version_match": true}
+sim_bridge: simulator uses Socket Backend because shared-library loading is unavailable
+I (gsp_deployable): Opened deployable GSPB: scenes=1 content=0xe09db135
+I (gsp_instance): Initialized instance pool: slots=6 states_per_slot=1
+2026-12-22T22:41:40.562469Z  INFO application backend TCP endpoint listening endpoint=127.0.0.1:8690
+2026-12-22T22:41:40.562516Z  INFO application backend endpoint listening endpoint="tcp://127.0.0.1:0"
+2026-12-22T22:41:40.562565Z  INFO API control TCP endpoint listening endpoint=127.0.0.1:8272
+2026-12-22T22:41:40.562601Z  INFO API control channel active (Content-Length framed JSON-RPC 2.0) endpoint="tcp://127.0.0.1:0"
+Session: {"api_json": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/build-sim/weather_backend_assets/bundle_gsp.api.json", "backend_pid": 106801, "bundle": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/build-sim/weather_backend_assets/app.gspb", "context": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/build-sim/weather_backend_assets/bundle_gsp.context.json", "listeners": {"api": "tcp://127.0.0.1:8272", "backend": "tcp://127.0.0.1:8690", "backend_library": null, "backend_mode": "socket", "bridge_version": 1, "browser": null, "dynamic_backend_abi_version": 1, "pid": 106750, "version": 1}, "phase": "backend_spawned"}
+Scenario report: /home/ekank/Documents/mosaico/weather/projects/pixel_weather/docs/evidence/sim/run-43-brightness-day/report.json
+weather_backend: ready (sample: São Paulo, partly cloudy)
+weather_backend: brightness sink: 55%
+weather_backend: brightness sink: 23%
+weather_backend: brightness sink: 92%
+weather_backend: autodim on
+weather_backend: brightness sink: 92%
+weather_backend: autodim off
+weather_backend: brightness sink: 92%
+Scenario passed: /home/ekank/Documents/mosaico/weather/projects/pixel_weather/docs/evidence/sim/run-43-brightness-day/report.json
+weather_backend: frames=2 state=2 day=1 overlay=4 page=0 city='' last_error=0
+sim_bridge: application failed (-1)

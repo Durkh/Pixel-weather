@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "timeout_seconds": 60,
+  "checks": [
+    "Wi-Fi overlay opens from the System page and renders the scan list",
+    "Wi-Fi CANCEL closes the overlay"
+  ],
+  "steps": [
+    {"action": "wait", "frames": 4},
+    {"action": "tap", "x": 338, "y": 433, "callbacks": ["nav_down"]},
+    {"action": "wait", "frames": 4},
+    {"action": "tap", "x": 240, "y": 118, "callbacks": ["open_wifi"]},
+    {"action": "wait", "frames": 25},
+    {"action": "expect_visible", "name": "wifi_overlay", "visible": true,
+     "check": "Wi-Fi overlay opens from the System page and renders the scan list"},
+    {"action": "screenshot", "file": "t10-wifi-list.png"},
+    {"action": "tap", "x": 404, "y": 43, "callbacks": ["wifi_cancel"]},
+    {"action": "wait", "frames": 6},
+    {"action": "expect_visible", "name": "wifi_overlay", "visible": false,
+     "check": "Wi-Fi CANCEL closes the overlay"},
+    {"action": "screenshot", "file": "t10-wifi-closed.png"}
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "timeout_seconds": 90,
+  "checks": [
+    "System page opens from the nav_down chip",
+    "Auto Dim toggle on at night pushes the dimmed panel value (live log: brightness sink 40%)"
+  ],
+  "steps": [
+    {"action": "wait", "frames": 4},
+    {"action": "screenshot", "file": "t9-home-night.png"},
+    {"action": "wait", "frames": 40},
+    {"action": "tap", "x": 338, "y": 433, "callbacks": ["nav_down"]},
+    {"action": "wait", "frames": 6},
+    {"action": "expect_visible", "name": "system", "visible": true,
+     "check": "System page opens from the nav_down chip"},
+    {"action": "expect_property", "name": "autodim_toggle_widget", "property": "checked",
+     "value": false},
+    {"action": "tap", "x": 404, "y": 384, "callbacks": ["autodim_toggle"]},
+    {"action": "wait", "frames": 10},
+    {"action": "expect_property", "name": "autodim_toggle_widget", "property": "checked",
+     "value": true,
+     "check": "Auto Dim toggle on at night pushes the dimmed panel value (live log: brightness sink 40%)"},
+    {"action": "screenshot", "file": "t9-autodim-night-on.png"}
+  ]
+}

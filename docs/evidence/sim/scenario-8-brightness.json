@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "timeout_seconds": 90,
+  "checks": [
+    "System page opens from the nav_down chip",
+    "slider taps commit the brightness value (slider value property tracks the tap)",
+    "Auto Dim toggle starts off (NVS default) and flips on the first tap"
+  ],
+  "steps": [
+    {"action": "wait", "frames": 4},
+    {"action": "tap", "x": 338, "y": 433, "callbacks": ["nav_down"]},
+    {"action": "wait", "frames": 6},
+    {"action": "expect_visible", "name": "system", "visible": true,
+     "check": "System page opens from the nav_down chip"},
+    {"action": "expect_property", "name": "autodim_toggle_widget", "property": "checked",
+     "value": false, "check": "Auto Dim toggle starts off (NVS default) and flips on the first tap"},
+    {"action": "screenshot", "file": "t8-system.png"},
+
+    {"action": "tap", "x": 240, "y": 311, "callbacks": ["brightness_touch"]},
+    {"action": "wait_property", "name": "system_brightness_slider", "property": "value",
+     "value": 55, "max_frames": 20,
+     "check": "slider taps commit the brightness value (slider value property tracks the tap)"},
+    {"action": "tap", "x": 100, "y": 311, "callbacks": ["brightness_touch"]},
+    {"action": "wait_property", "name": "system_brightness_slider", "property": "value",
+     "value": 23, "max_frames": 20},
+    {"action": "tap", "x": 400, "y": 311, "callbacks": ["brightness_touch"]},
+    {"action": "wait_property", "name": "system_brightness_slider", "property": "value",
+     "value": 92, "max_frames": 20},
+    {"action": "screenshot", "file": "t8-brightness-dragged.png"},
+
+    {"action": "tap", "x": 404, "y": 384, "callbacks": ["autodim_toggle"]},
+    {"action": "wait_property", "name": "autodim_toggle_widget", "property": "checked",
+     "value": true, "max_frames": 20},
+    {"action": "screenshot", "file": "t8-autodim-on.png"},
+    {"action": "tap", "x": 404, "y": 384, "callbacks": ["autodim_toggle"]},
+    {"action": "wait_property", "name": "autodim_toggle_widget", "property": "checked",
+     "value": false, "max_frames": 20},
+    {"action": "screenshot", "file": "t8-autodim-off.png"}
+  ]
+}
