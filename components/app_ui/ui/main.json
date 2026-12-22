@@ -3701,6 +3701,22 @@
       "shift_label": "shift",
       "symbols_label": "123",
       "letters_label": "ABC"
+    },
+    {
+      "type": "label",
+      "parent": 265,
+      "x": 190,
+      "y": 34,
+      "w": 160,
+      "h": 20,
+      "text": "",
+      "font_size": 13,
+      "fg_color": "#8A93A6",
+      "font": "fonts/DejaVuSans.ttf",
+      "text_align": "right",
+      "name": "wifi_status",
+      "bind": "wifi_status",
+      "bind_target": "text"
     }
   ]
 }

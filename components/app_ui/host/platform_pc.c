@@ -21,6 +21,7 @@
 #include "app_weather_ui.h"
 #include "freertos/semphr.h"
 #include "gsp_sim_bridge.h"
+#include "pw_wifi_connect.h"
 
 /* ---- FreeRTOS mutex shim (controller publish path) ---------------------- */
 
@@ -187,6 +188,49 @@ esp_err_t pw_net_connect_blocking(const char *ssid, const char *password)
     s_connected = true;
     s_scan_valid = false; /* Same as the device: a connection stales the cache. */
     return ESP_OK;
+}
+
+/* ---- Wi-Fi connect worker stub (instant-success preview) ------------------ */
+
+/* The device worker (src/pw_wifi_connect.c) is FreeRTOS-only and stays out
+ * of the preview. A request "connects" instantly here, mirroring a successful
+ * attempt so the controller's status/close/resume path stays exercised; the
+ * 400 ms connect poll consumes the result on the next tick. */
+static pw_wifi_conn_state_t s_conn_state = PW_WIFI_CONN_IDLE;
+
+esp_err_t pw_wifi_connect_init(void)
+{
+    return ESP_OK;
+}
+
+esp_err_t pw_wifi_connect_shutdown(void)
+{
+    s_conn_state = PW_WIFI_CONN_IDLE;
+    return ESP_OK;
+}
+
+esp_err_t pw_wifi_connect_request(const char *ssid, const char *password)
+{
+    if (ssid == NULL || ssid[0] == '\0' || strlen(ssid) >= PW_NET_SSID_MAX ||
+        password == NULL) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    if (s_conn_state != PW_WIFI_CONN_IDLE) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    s_conn_state = PW_WIFI_CONN_OK;
+    fprintf(stderr, "weather_backend: connect '%s' requested (preview)\n", ssid);
+    return ESP_OK;
+}
+
+pw_wifi_conn_state_t pw_wifi_connect_state(void)
+{
+    return s_conn_state;
+}
+
+void pw_wifi_connect_consume(void)
+{
+    s_conn_state = PW_WIFI_CONN_IDLE;
 }
 
 /* ---- Settings stubs (RAM mirrors; nothing is persisted in the preview) --- */

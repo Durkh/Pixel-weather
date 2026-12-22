@@ -16,9 +16,16 @@
  *    generated set_visible helpers; the shared keyboard is attached to the
  *    active input bind (wifi_pass or city_input) and detached with
  *    ESP_GSP_KEYBOARD_NONE.
- *  - Horizontal page_flow navigation is driven by the controller's ▲/▼ chips
- *    (nav_up/nav_down) and by page taps; vertical exits come from chip taps,
- *    never raw swipe (ledger ruling).
+ *  - Horizontal paging (Home / Hourly / Multi-Day) is the framework's
+ *    page_flow swipe; the controller only syncs the page dots when a scene
+ *    settles. The ▲/▼ chips are vertical exits: nav_up toggles Details,
+ *    nav_down toggles System (ledger ruling: exits are chip taps, never raw
+ *    swipe).
+ *  - The Wi-Fi connect attempt runs on the pw_wifi_connect worker task, never
+ *    on the render task: it can block up to PW_NET_CONNECT_TIMEOUT_MS, which
+ *    would freeze rendering, touch and timers. The render task shows a
+ *    "Connecting..." status and consumes the result from a 400 ms poll
+ *    (connect_tick); the worker persists credentials only after success.
  */
 #include <math.h>
 #include <stdio.h>
@@ -31,6 +38,7 @@
 #include "app_scheduler.h"
 #include "app_settings.h"
 #include "app_weather.h"
+#include "pw_wifi_connect.h"
 #include "esp_attr.h"
 #include "esp_log.h"
 #include "esp_gsp.h"
@@ -87,6 +95,7 @@ struct app_weather_ui {
     uint16_t page;
     /* Wi-Fi scan results (copied from app_network when the overlay opens). */
     void *scan_timer;       /* Render-task poll for a completed scan. */
+    void *connect_timer;    /* Render-task poll for the connect result. */
     esp_gsp_list_t scan_list; /* Wi-Fi scan list handle (bound once at create). */
     pw_net_scan_result_t scan[PW_NET_SCAN_MAX];
     size_t scan_count;
@@ -108,6 +117,14 @@ static void remember_error(struct app_weather_ui *ui, esp_gsp_err_t err)
     if (err != ESP_GSP_OK) {
         ui->last_error = err;
     }
+}
+
+/* Wi-Fi overlay status line ("Connecting...", "Connect failed", "" = idle).
+ * Sits beside the overlay title so it stays visible while the keyboard is
+ * shown. Shared by the connect kick, the result poll and overlay_open. */
+static void wifi_status_set(struct app_weather_ui *app, const char *text)
+{
+    remember_error(app, gsp_weather_wifi_status_set_text(app->ui, text));
 }
 
 /* The blob header is little-endian on every supported target. */
@@ -211,6 +228,34 @@ static void publish_read(ui_published_t *out)
         xSemaphoreTake(s_publish_lock, portMAX_DELAY);
     }
     *out = s_published;
+    if (s_publish_lock != NULL) {
+        xSemaphoreGive(s_publish_lock);
+    }
+}
+
+/* The controller's city code is written by the render task (city_save_code)
+ * and read by the notify context (on_scheduler_state); the publish lock
+ * guards it like the published structs (AGENTS.md cross-task rule). The lock
+ * exists from the first publish() in create(), before any other task can
+ * reach these paths. Callers keep the existing size contracts: writes fit
+ * city_code[64], reads cap at `cap`. */
+static void city_code_write(struct app_weather_ui *ui, const char *code)
+{
+    if (s_publish_lock != NULL) {
+        xSemaphoreTake(s_publish_lock, portMAX_DELAY);
+    }
+    memcpy(ui->city_code, code, strlen(code) + 1);
+    if (s_publish_lock != NULL) {
+        xSemaphoreGive(s_publish_lock);
+    }
+}
+
+static void city_code_read(const struct app_weather_ui *ui, char *out, size_t cap)
+{
+    if (s_publish_lock != NULL) {
+        xSemaphoreTake(s_publish_lock, portMAX_DELAY);
+    }
+    snprintf(out, cap, "%s", ui->city_code);
     if (s_publish_lock != NULL) {
         xSemaphoreGive(s_publish_lock);
     }
@@ -371,12 +416,46 @@ static void scan_tick(esp_gsp_handle_t ui, void *user_ctx)
     }
 }
 
+/* Render-task poll for the Wi-Fi connect result (pw_wifi_connect.h): on
+ * success the worker already persisted the credentials, so close the overlay
+ * and resume the scheduler; on failure show a retryable status (the overlay
+ * and keyboard stay open for a corrected retry). Runs regardless of the
+ * overlay state: a connect may succeed after the user closed the overlay. */
+static void connect_tick(esp_gsp_handle_t ui, void *user_ctx)
+{
+    struct app_weather_ui *app = user_ctx;
+    (void)ui;
+    switch (pw_wifi_connect_state()) {
+    case PW_WIFI_CONN_OK:
+        pw_wifi_connect_consume();
+        wifi_status_set(app, "");
+        if (app->overlay == OVERLAY_WIFI) {
+            overlay_close(app);
+        }
+        (void)pw_scheduler_task_retry();
+        break;
+    case PW_WIFI_CONN_FAIL:
+        pw_wifi_connect_consume();
+        if (app->overlay == OVERLAY_WIFI) {
+            wifi_status_set(app, "Connect failed");
+        }
+        break;
+    default:
+        break; /* IDLE/PENDING/RUNNING: the kick already showed the status. */
+    }
+}
+
 static void overlay_open(struct app_weather_ui *app, uint8_t overlay)
 {
     overlay_close(app);
     switch (overlay) {
     case OVERLAY_WIFI:
         remember_error(app, gsp_weather_wifi_overlay_set_visible(app->ui, true));
+        /* Clear any status left by a previous attempt; reflect an attempt
+         * that is still in flight from a previous overlay session. */
+        wifi_status_set(app, pw_wifi_connect_state() == PW_WIFI_CONN_IDLE
+                                ? ""
+                                : "Connecting...");
         wifi_scan_refresh(app);   /* Show any cached results immediately. */
         wifi_scan_kick(app);      /* Start a fresh scan; poll refreshes it. */
         break;
@@ -450,24 +529,30 @@ static void wind_variant_set(struct app_weather_ui *app, uint8_t variant)
     app->wind_variant = variant;
 }
 
-/* Connect to the selected scan entry with the typed password. Shared by the
- * Wi-Fi connect button and the keyboard's DONE key. */
+/* Kick the selected scan entry's connection on the worker task. Shared by the
+ * Wi-Fi connect button and the keyboard's DONE key. The blocking attempt
+ * (up to PW_NET_CONNECT_TIMEOUT_MS) must never run on the render task; the
+ * worker persists the credentials only after success and connect_tick
+ * consumes the result. */
 static void wifi_connect_selected(struct app_weather_ui *app)
 {
     char password[65];
     if (app->scan_selected >= app->scan_count) {
         return;
     }
+    if (pw_wifi_connect_state() != PW_WIFI_CONN_IDLE) {
+        return; /* An attempt is in flight; the status line shows it. */
+    }
     if (esp_gsp_keyboard_text(app->ui, password, sizeof(password)) != ESP_GSP_OK) {
         return;
     }
-    if (pw_net_connect_blocking(app->scan[app->scan_selected].ssid, password)
-        != ESP_OK) {
-        return;
+    const esp_err_t err =
+        pw_wifi_connect_request(app->scan[app->scan_selected].ssid, password);
+    memset(password, 0, sizeof(password)); /* The worker owns the copy now. */
+    if (err != ESP_OK) {
+        return; /* Busy or invalid: a visible retry path stays open. */
     }
-    pw_wifi_prefs_set(app->scan[app->scan_selected].ssid, password);
-    overlay_close(app);
-    (void)pw_scheduler_task_retry();
+    wifi_status_set(app, "Connecting...");
 }
 
 /* Persist a non-empty city code from the keyboard buffer. Shared by the city
@@ -480,7 +565,7 @@ static void city_save_code(struct app_weather_ui *app)
         return;
     }
     (void)pw_city_code_set(code);
-    memcpy(app->city_code, code, strlen(code) + 1);
+    city_code_write(app, code);
     overlay_close(app);
     (void)pw_scheduler_task_set_city_code(code);
 }
@@ -612,6 +697,12 @@ esp_gsp_err_t app_weather_ui_create(esp_gsp_handle_t ui,
     }
     app->ui = ui;
     app->last_state = 0xFF;
+    /* The connect worker owns the blocking station attempt; it must exist
+     * before any Wi-Fi event can request a connection. */
+    if (pw_wifi_connect_init() != ESP_OK) {
+        free(app);
+        return ESP_GSP_ERR_NO_MEM;
+    }
     app->skyline_timer = esp_gsp_timer_create(ui, 500, skyline_tick, app);
     if (!app->skyline_timer) {
         free(app);
@@ -623,21 +714,32 @@ esp_gsp_err_t app_weather_ui_create(esp_gsp_handle_t ui,
         free(app);
         return ESP_GSP_ERR_NO_MEM;
     }
+    app->connect_timer = esp_gsp_timer_create(ui, 400, connect_tick, app);
+    if (!app->connect_timer) {
+        (void)esp_gsp_timer_delete(ui, app->scan_timer);
+        (void)esp_gsp_timer_delete(ui, app->skyline_timer);
+        free(app);
+        return ESP_GSP_ERR_NO_MEM;
+    }
     /* Bind the Wi-Fi scan list once; the handle stays valid until the UI is
      * destroyed (a list without a runtime row template cannot be bound —
      * the scene authors more items than visible rows for this reason). */
     app->scan_list = esp_gsp_list_bind_component(ui, GSP_WEATHER_OBJ_KEY_WIFI_SCAN,
                                                  wifi_scan_row_bind, app);
     if (app->scan_list == ESP_GSP_LIST_NONE) {
+        (void)esp_gsp_timer_delete(ui, app->connect_timer);
         (void)esp_gsp_timer_delete(ui, app->scan_timer);
         (void)esp_gsp_timer_delete(ui, app->skyline_timer);
+        (void)pw_wifi_connect_shutdown();
         free(app);
         return ESP_GSP_ERR_NOT_SUPPORTED;
     }
     esp_gsp_err_t err = esp_gsp_on_event(ui, event_handler, app);
     if (err != ESP_GSP_OK) {
+        (void)esp_gsp_timer_delete(ui, app->connect_timer);
         (void)esp_gsp_timer_delete(ui, app->scan_timer);
         (void)esp_gsp_timer_delete(ui, app->skyline_timer);
+        (void)pw_wifi_connect_shutdown();
         free(app);
         return err;
     }
@@ -679,6 +781,13 @@ esp_gsp_err_t app_weather_ui_destroy(app_weather_ui_handle_t *handle)
     if (err != ESP_GSP_OK) {
         return err;
     }
+    if (app->connect_timer) {
+        err = esp_gsp_timer_delete(app->ui, app->connect_timer);
+        if (err != ESP_GSP_OK) {
+            return err;
+        }
+        app->connect_timer = NULL;
+    }
     if (app->scan_timer) {
         err = esp_gsp_timer_delete(app->ui, app->scan_timer);
         if (err != ESP_GSP_OK) {
@@ -693,6 +802,10 @@ esp_gsp_err_t app_weather_ui_destroy(app_weather_ui_handle_t *handle)
         }
         app->skyline_timer = NULL;
     }
+    /* Best effort: events are detached and the polls are gone, so no new
+     * request can start; the worker never references this controller and may
+     * still be draining an attempt (see pw_wifi_connect.h). */
+    (void)pw_wifi_connect_shutdown();
     free(app);
     *handle = NULL;
     return ESP_GSP_OK;
@@ -724,8 +837,10 @@ void app_weather_ui_on_scheduler_state(app_weather_ui_handle_t handle,
                                                snap->visibility_m);
         snprintf(pub.condition, sizeof(pub.condition), "%s",
                  state_condition(pub.state, pub.is_day));
-        snprintf(pub.city, sizeof(pub.city), "%s", app->city_code);
-        if (app->city_code[0] == '\0') {
+        char code[PW_LOCATION_NAME_MAX]; /* 64 = city_code size. */
+        city_code_read(app, code, sizeof(code));
+        snprintf(pub.city, sizeof(pub.city), "%s", code);
+        if (code[0] == '\0') {
             char name[PW_LOCATION_NAME_MAX];
             pw_scheduler_city_name_get(sch, name, sizeof(name));
             snprintf(pub.city, sizeof(pub.city), "%s", name);

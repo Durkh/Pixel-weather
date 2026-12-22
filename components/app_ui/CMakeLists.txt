@@ -1,7 +1,7 @@
-idf_component_register(SRCS "src/app_weather_ui.c"
+idf_component_register(SRCS "src/app_weather_ui.c" "src/pw_wifi_connect.c"
     INCLUDE_DIRS "include"
     PRIV_REQUIRES app_display app_network app_settings app_weather
-        esp-gsp esp_mosaico_app_recovery log mbedtls)
+        esp-gsp esp_mosaico_app_recovery freertos log mbedtls)
 
 include("${MOSAICO_UTILS_ROOT}/mosaico-tools/cmake/gsp_bundle.cmake")
 mosaico_gsp_add_ui_bundle(${COMPONENT_LIB} "ui/main.json")

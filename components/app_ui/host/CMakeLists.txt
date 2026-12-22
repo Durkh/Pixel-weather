@@ -44,6 +44,7 @@ gsp_add_backend(weather_backend
         "${CMAKE_CURRENT_BINARY_DIR}/frames_bin.S"
     INCLUDE_DIRECTORIES
         ../include
+        ../src # pw_wifi_connect.h (device-only worker API; stubbed in platform_pc.c)
         ../../app_weather/include
         ../../app_network/include
         ../../app_settings/include
