@@ -91,8 +91,16 @@ struct app_weather_ui {
     /* Overlay / navigation state. */
     uint8_t overlay;        /* 0 none, 1 wifi, 2 city, 3 details, 4 system. */
     uint8_t wind_variant;   /* 0 compass, 1 gusts, 2 history. */
-    bool autodim_on;
     uint16_t page;
+    /* Brightness (System page). `brightness` is the session value shown by
+     * the slider (boot prefilled from vibe_prefs/brightness, fallback 80);
+     * the applied panel value also folds in Auto Dim at Night (23:00-07:00
+     * local) and is pushed through the sink registered at create. The dim
+     * itself is session-only and never persisted (spec). */
+    uint8_t brightness;
+    bool autodim_on;
+    bool night_dim;         /* Last applied night-dim state (edge-detect). */
+    void (*brightness_sink)(uint8_t percent); /* NULL in sim/device-unset. */
     /* Wi-Fi scan results (copied from app_network when the overlay opens). */
     void *scan_timer;       /* Render-task poll for a completed scan. */
     void *connect_timer;    /* Render-task poll for the connect result. */
@@ -125,6 +133,63 @@ static void remember_error(struct app_weather_ui *ui, esp_gsp_err_t err)
 static void wifi_status_set(struct app_weather_ui *app, const char *text)
 {
     remember_error(app, gsp_weather_wifi_status_set_text(app->ui, text));
+}
+
+/* ------------------------------------------------------------------ */
+/* brightness / auto dim (System page)                                 */
+/* ------------------------------------------------------------------ */
+
+/* Auto Dim window: 23:00-07:00 local (spec). The snapshot carries the local
+ * hour; without a snapshot the night dim stays off. */
+static bool night_hour(int hour)
+{
+    return hour >= 23 || hour < 7;
+}
+
+/* Re-derive the slider label and push the panel value (session brightness,
+ * dimmed at night when the toggle is on). Render task only: called from the
+ * slider handler and the skyline tick. The sink may be NULL (sim preview, or
+ * device before main.c registers one) — the label still updates. */
+static void brightness_apply(struct app_weather_ui *app, bool night)
+{
+    char label[8];
+    snprintf(label, sizeof(label), "%u%%", (unsigned)app->brightness);
+    remember_error(app, gsp_weather_system_brightness_set_text(app->ui, label));
+    const uint8_t applied =
+        (app->autodim_on && night) ? (uint8_t)(app->brightness / 2) : app->brightness;
+    if (app->brightness_sink != NULL) {
+        app->brightness_sink(applied);
+    }
+}
+
+/* Slider commit: the slider widget delivers the authored value (10..100) in
+ * `arg` on release/value events; clamp and apply. The widget is the single
+ * source of the track position, so no geometry mapping is needed here. */
+static void brightness_commit(struct app_weather_ui *app, int32_t value)
+{
+    if (value < 10 || value > 100) {
+        return;
+    }
+    const uint8_t pct = (uint8_t)value;
+    if (pct == app->brightness) {
+        return;
+    }
+    app->brightness = pct;
+    brightness_apply(app, app->night_dim);
+}
+
+/* Auto Dim toggle: the widget owns the checked state (the framework flips it
+ * on click); read it back, persist it and re-derive the panel value. */
+static void autodim_toggle(struct app_weather_ui *app)
+{
+    bool checked = false;
+    if (gsp_weather_autodim_toggle_widget_get_checked(app->ui, &checked) != ESP_GSP_OK) {
+        return; /* Widget unavailable: keep the previous state. */
+    }
+    app->autodim_on = checked;
+    (void)pw_autodim_set(checked ? 1 : 0); /* The toggle persists; the dim is session-only. */
+    remember_error(app, gsp_weather_autodim_label_set_text(app->ui, checked ? "ON" : "OFF"));
+    brightness_apply(app, app->night_dim);
 }
 
 /* The blob header is little-endian on every supported target. */
@@ -293,6 +358,14 @@ static void skyline_tick(esp_gsp_handle_t ui, void *user_ctx)
     publish_read(&pub);
     if (!pub.has_snapshot) {
         return;
+    }
+    /* Auto Dim edge: re-derive the panel value only when the night window
+     * flips (the 2 Hz tick is the only clock available in the controller). */
+    const bool night = pub.snapshot.is_day ? false
+                                           : night_hour((int)pub.snapshot.hour);
+    if (night != app->night_dim) {
+        app->night_dim = night;
+        brightness_apply(app, night);
     }
     pw_state_id_t state = (pw_state_id_t)pub.state;
     const bool day = pub.is_day;
@@ -638,9 +711,10 @@ static void event_call(struct app_weather_ui *app, const esp_gsp_event_t *event)
         }
         break;
     case GSP_WEATHER_ACT_ID_AUTODIM_TOGGLE:
-        app->autodim_on = !app->autodim_on;
-        remember_error(app, gsp_weather_autodim_label_set_text(app->ui,
-                                                               app->autodim_on ? "ON" : "OFF"));
+        autodim_toggle(app);
+        break;
+    case GSP_WEATHER_ACT_ID_BRIGHTNESS_TOUCH:
+        brightness_commit(app, (int32_t)event->arg);
         break;
     case GSP_WEATHER_ACT_ID_WIND_V0:
         wind_variant_set(app, 0);
@@ -697,6 +771,15 @@ esp_gsp_err_t app_weather_ui_create(esp_gsp_handle_t ui,
     }
     app->ui = ui;
     app->last_state = 0xFF;
+    /* Brightness: session value prefilled from the Vibe preference (fallback
+     * 80); the Auto Dim toggle restores its persisted state. The panel sink
+     * is registered by the composition root (main.c) after display init. */
+    uint32_t pref = PW_BRIGHTNESS_FALLBACK;
+    (void)pw_brightness_get(&pref);
+    app->brightness = (uint8_t)(pref > 100u ? 100u : pref);
+    uint8_t autodim = 0;
+    (void)pw_autodim_get(&autodim);
+    app->autodim_on = (autodim == 1);
     /* The connect worker owns the blocking station attempt; it must exist
      * before any Wi-Fi event can request a connection. */
     if (pw_wifi_connect_init() != ESP_OK) {
@@ -746,6 +829,15 @@ esp_gsp_err_t app_weather_ui_create(esp_gsp_handle_t ui,
     /* Initial published state: no snapshot yet; the placeholder skyline
      * (clear_day frame 0) is compiled into the bundle. */
     publish(app, &(ui_published_t){0});
+    /* Sync the slider widget, the Auto Dim pill and the panel value to the
+     * restored state (the widget value bind carries the track position). */
+    remember_error(app, gsp_weather_system_brightness_slider_set_value(app->ui,
+                                                                       (int32_t)app->brightness));
+    remember_error(app, gsp_weather_autodim_toggle_widget_set_checked(app->ui,
+                                                                      app->autodim_on));
+    remember_error(app, gsp_weather_autodim_label_set_text(app->ui,
+                                                           app->autodim_on ? "ON" : "OFF"));
+    brightness_apply(app, false);
     *out_handle = app;
     return ESP_GSP_OK;
 }
@@ -766,6 +858,15 @@ esp_gsp_err_t app_weather_ui_read(app_weather_ui_handle_t handle,
     };
     memcpy(out_snapshot->city_code, handle->city_code, sizeof(out_snapshot->city_code));
     return ESP_GSP_OK;
+}
+
+void app_weather_ui_set_brightness_sink(app_weather_ui_handle_t handle,
+                                        void (*sink)(uint8_t percent))
+{
+    if (!handle) {
+        return;
+    }
+    handle->brightness_sink = sink;
 }
 
 esp_gsp_err_t app_weather_ui_destroy(app_weather_ui_handle_t *handle)

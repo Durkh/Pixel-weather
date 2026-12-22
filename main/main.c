@@ -10,6 +10,7 @@
 #include "app_settings.h"
 #include "app_weather.h"
 #include "app_weather_ui.h"
+#include "bsp/display.h"
 #include "esp_iris.h"
 #include "esp_log.h"
 #include "iris_ota_support.h"
@@ -26,6 +27,17 @@ static struct {
     esp_gsp_handle_t ui;
     app_weather_ui_handle_t controller;
 } application;
+
+/* Panel-brightness sink for the UI controller (System page slider and the
+ * Auto Dim night window). Called on the GSP render task with the effective
+ * percent (10..100); the BSP applies it to the panel backlight. */
+static void brightness_sink(uint8_t percent)
+{
+    const esp_err_t err = bsp_display_brightness_set(percent);
+    if (err != ESP_OK) {
+        ESP_LOGW(TAG, "brightness set %u%% failed (0x%x)", (unsigned)percent, err);
+    }
+}
 
 /* Scheduler ops: the composition root is the only place that knows every
  * dependency; the scheduler core itself stays component-agnostic (and
@@ -153,6 +165,10 @@ void app_main(void)
                  ui_ctrl_err);
         return;
     }
+    /* The display is up, so the controller can push brightness now: the sink
+     * also applies the boot prefilled value (vibe_prefs/brightness, fallback 80)
+     * and every later slider/Auto Dim change. */
+    app_weather_ui_set_brightness_sink(application.controller, brightness_sink);
     /* GSP retains the callback context. Device UI/controller live until reboot;
      * teardown requires quiescing GSP before app_weather_ui_destroy(), then closing UI. */
 

@@ -3131,43 +3131,23 @@
       "radius": 5
     },
     {
-      "type": "container",
+      "type": "slider",
       "parent": 234,
-      "x": 46,
-      "y": 306,
-      "w": 215,
-      "h": 10,
-      "bg_color": "#22D3EE",
-      "radius": 5,
-      "name": "brightness_fill",
-      "dynamic": [
-        "x",
-        "w"
-      ]
-    },
-    {
-      "type": "container",
-      "parent": 234,
-      "x": 253,
-      "y": 298,
-      "w": 16,
-      "h": 26,
-      "bg_color": "#FFFFFF",
-      "radius": 8,
-      "name": "brightness_knob",
-      "dynamic": [
-        "x"
-      ]
-    },
-    {
-      "type": "button",
-      "parent": 234,
+      "name": "system_brightness_slider",
+      "bind": "system_brightness_slider",
+      "bind_target": "value",
       "x": 46,
       "y": 292,
       "w": 388,
       "h": 38,
-      "bg_color": "#0A0F1A",
+      "min": 10,
+      "max": 100,
+      "value": 80,
+      "track_size": 10,
       "radius": 8,
+      "bg_color": "#1C2434",
+      "fg_color": "#22D3EE",
+      "knob_color": "#FFFFFF",
       "callback": "brightness_touch"
     },
     {
@@ -3209,43 +3189,29 @@
       "text_align": "left"
     },
     {
-      "type": "container",
+      "type": "toggle",
       "parent": 234,
+      "name": "autodim_toggle_widget",
       "x": 374,
       "y": 368,
       "w": 60,
       "h": 32,
-      "bg_color": "#003C1E",
+      "checked": false,
+      "track_size": 32,
       "radius": 16,
-      "name": "autodim_track",
-      "dynamic": [
-        "bg_color"
-      ],
-      "border_color": "#4ADE80",
-      "border_width": 2
-    },
-    {
-      "type": "container",
-      "parent": 258,
-      "x": 34,
-      "y": 4,
-      "w": 22,
-      "h": 24,
-      "bg_color": "#4ADE80",
-      "radius": 12,
-      "name": "autodim_knob",
-      "dynamic": [
-        "x"
-      ]
+      "bg_color": "#003C1E",
+      "fg_color": "#4ADE80",
+      "knob_color": "#FFFFFF",
+      "callback": "autodim_toggle"
     },
     {
       "type": "label",
-      "parent": 258,
+      "parent": 256,
       "x": 12,
       "y": 8,
       "w": 20,
       "h": 16,
-      "text": "ON",
+      "text": "OFF",
       "font_size": 12,
       "fg_color": "#4ADE80",
       "font": "fonts/DejaVuSans-Bold.ttf",
@@ -3253,17 +3219,6 @@
       "name": "autodim_label",
       "bind": "autodim_label",
       "bind_target": "text"
-    },
-    {
-      "type": "button",
-      "parent": 234,
-      "x": 374,
-      "y": 368,
-      "w": 60,
-      "h": 32,
-      "bg_color": "#0A0F1A",
-      "radius": 16,
-      "callback": "autodim_toggle"
     },
     {
       "type": "label",
@@ -3291,7 +3246,7 @@
     },
     {
       "type": "label",
-      "parent": 263,
+      "parent": 259,
       "x": 0,
       "y": 4,
       "w": 52,
@@ -3321,7 +3276,7 @@
     },
     {
       "type": "label",
-      "parent": 265,
+      "parent": 261,
       "x": 28,
       "y": 26,
       "w": 280,
@@ -3334,7 +3289,7 @@
     },
     {
       "type": "button",
-      "parent": 265,
+      "parent": 261,
       "x": 356,
       "y": 26,
       "w": 96,
@@ -3345,7 +3300,7 @@
     },
     {
       "type": "label",
-      "parent": 267,
+      "parent": 263,
       "x": 0,
       "y": 6,
       "w": 96,
@@ -3358,7 +3313,7 @@
     },
     {
       "type": "label",
-      "parent": 265,
+      "parent": 261,
       "x": 28,
       "y": 60,
       "w": 420,
@@ -3371,7 +3326,7 @@
     },
     {
       "type": "list",
-      "parent": 265,
+      "parent": 261,
       "x": 28,
       "y": 88,
       "w": 424,
@@ -3402,7 +3357,7 @@
     },
     {
       "type": "container",
-      "parent": 265,
+      "parent": 261,
       "x": 28,
       "y": 188,
       "w": 424,
@@ -3419,7 +3374,7 @@
     },
     {
       "type": "label",
-      "parent": 271,
+      "parent": 267,
       "x": 12,
       "y": 12,
       "w": 130,
@@ -3433,7 +3388,7 @@
     },
     {
       "type": "label",
-      "parent": 271,
+      "parent": 267,
       "x": 96,
       "y": 8,
       "w": 200,
@@ -3450,7 +3405,7 @@
     },
     {
       "type": "button",
-      "parent": 271,
+      "parent": 267,
       "x": 306,
       "y": 7,
       "w": 84,
@@ -3461,7 +3416,7 @@
     },
     {
       "type": "label",
-      "parent": 274,
+      "parent": 270,
       "x": 0,
       "y": 5,
       "w": 84,
@@ -3474,7 +3429,7 @@
     },
     {
       "type": "button",
-      "parent": 265,
+      "parent": 261,
       "x": 332,
       "y": 430,
       "w": 120,
@@ -3485,7 +3440,7 @@
     },
     {
       "type": "label",
-      "parent": 276,
+      "parent": 272,
       "x": 0,
       "y": 7,
       "w": 120,
@@ -3498,7 +3453,7 @@
     },
     {
       "type": "label",
-      "parent": 265,
+      "parent": 261,
       "x": 28,
       "y": 438,
       "w": 260,
@@ -3527,7 +3482,7 @@
     },
     {
       "type": "label",
-      "parent": 279,
+      "parent": 275,
       "x": 28,
       "y": 26,
       "w": 200,
@@ -3540,7 +3495,7 @@
     },
     {
       "type": "button",
-      "parent": 279,
+      "parent": 275,
       "x": 356,
       "y": 26,
       "w": 96,
@@ -3551,7 +3506,7 @@
     },
     {
       "type": "label",
-      "parent": 281,
+      "parent": 277,
       "x": 0,
       "y": 6,
       "w": 96,
@@ -3564,7 +3519,7 @@
     },
     {
       "type": "label",
-      "parent": 279,
+      "parent": 275,
       "x": 28,
       "y": 62,
       "w": 424,
@@ -3577,7 +3532,7 @@
     },
     {
       "type": "label",
-      "parent": 279,
+      "parent": 275,
       "x": 28,
       "y": 82,
       "w": 424,
@@ -3590,7 +3545,7 @@
     },
     {
       "type": "container",
-      "parent": 279,
+      "parent": 275,
       "x": 28,
       "y": 112,
       "w": 424,
@@ -3602,7 +3557,7 @@
     },
     {
       "type": "label",
-      "parent": 285,
+      "parent": 281,
       "x": 16,
       "y": 11,
       "w": 392,
@@ -3619,7 +3574,7 @@
     },
     {
       "type": "label",
-      "parent": 279,
+      "parent": 275,
       "x": 28,
       "y": 172,
       "w": 424,
@@ -3632,7 +3587,7 @@
     },
     {
       "type": "button",
-      "parent": 279,
+      "parent": 275,
       "x": 28,
       "y": 198,
       "w": 120,
@@ -3643,7 +3598,7 @@
     },
     {
       "type": "label",
-      "parent": 288,
+      "parent": 284,
       "x": 0,
       "y": 7,
       "w": 120,
@@ -3656,7 +3611,7 @@
     },
     {
       "type": "label",
-      "parent": 279,
+      "parent": 275,
       "x": 168,
       "y": 206,
       "w": 280,
@@ -3682,7 +3637,7 @@
     },
     {
       "type": "keyboard",
-      "parent": 291,
+      "parent": 287,
       "x": 0,
       "y": 0,
       "w": 480,
@@ -3704,7 +3659,7 @@
     },
     {
       "type": "label",
-      "parent": 265,
+      "parent": 261,
       "x": 190,
       "y": 34,
       "w": 160,

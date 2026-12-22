@@ -60,10 +60,28 @@ static void fake_sched_seed(void)
         return;
     }
     seeded = true;
-    /* A successful POLLING cycle in São Paulo: daytime, partly cloudy. */
+    /* Preview injection hooks (host-only, read once at seed):
+     *   PW_SIM_STALE=1    -> seed the stale scheduler state (Task 8 evidence)
+     *   PW_SIM_HOUR=0..23 -> override the sample local hour (auto-dim window) */
+    bool stale = false;
+    const char *stale_env = getenv("PW_SIM_STALE");
+    if (stale_env != NULL && stale_env[0] == '1') {
+        stale = true;
+    }
+    int hour = 14;
+    const char *hour_env = getenv("PW_SIM_HOUR");
+    if (hour_env != NULL) {
+        char *end = NULL;
+        const long parsed = strtol(hour_env, &end, 10);
+        if (end != hour_env && *end == '\0' && parsed >= 0 && parsed <= 23) {
+            hour = (int)parsed;
+        }
+    }
+    const bool is_day = hour >= 6 && hour < 18;
+    /* A successful POLLING cycle in São Paulo: partly cloudy. */
     s_fake_sched.ops = NULL; /* The accessors never touch ops. */
     s_fake_sched.notify = NULL;
-    s_fake_sched.state = PW_SCHED_POLLING;
+    s_fake_sched.state = stale ? PW_SCHED_STALE : PW_SCHED_POLLING;
     s_fake_sched.has_error = false;
     s_fake_sched.retry_delay_ms = PW_SCHED_POLL_INTERVAL_MS;
     s_fake_sched.backoff_ms = PW_SCHED_BACKOFF_START_MS;
@@ -79,7 +97,7 @@ static void fake_sched_seed(void)
     snprintf(s_fake_sched.location.country_code,
              sizeof(s_fake_sched.location.country_code), "BR");
     s_fake_sched.have_snapshot = true;
-    s_fake_sched.is_day = true;
+    s_fake_sched.is_day = is_day;
     pw_weather_snapshot_t *s = &s_fake_sched.snapshot;
     memset(s, 0, sizeof(*s));
     snprintf(s->timezone, sizeof(s->timezone), "America/Sao_Paulo");
@@ -87,9 +105,9 @@ static void fake_sched_seed(void)
     s->year = 2026;
     s->month = 12;
     s->day = 22;
-    s->hour = 14;
+    s->hour = (int16_t)hour;
     s->minute = 30;
-    s->is_day = true;
+    s->is_day = is_day;
     s->weather_code = 2; /* partly cloudy */
     s->temperature_c = 27.4f;
     s->feels_like_c = 29.1f;
@@ -253,6 +271,47 @@ esp_err_t pw_wifi_prefs_set(const char *ssid, const char *password)
     return ESP_OK;
 }
 
+/* Boot brightness: the preview has no sysmeta NVS, so the controller's
+ * prefill always takes its documented fallback (80). */
+esp_err_t pw_brightness_get(uint32_t *out)
+{
+    if (out == NULL) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    *out = PW_BRIGHTNESS_FALLBACK;
+    return ESP_OK;
+}
+
+/* Auto Dim toggle: RAM mirror, off by default in the preview. */
+static uint8_t s_autodim;
+
+esp_err_t pw_autodim_get(uint8_t *out)
+{
+    if (out == NULL) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    *out = s_autodim;
+    return ESP_OK;
+}
+
+esp_err_t pw_autodim_set(uint8_t value)
+{
+    if (value > 1) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    s_autodim = value;
+    fprintf(stderr, "weather_backend: autodim %s\n", value ? "on" : "off");
+    return ESP_OK;
+}
+
+/* Task 8 evidence: log the panel value the controller pushes so the auto-dim
+ * window (half brightness 23:00-07:00 with the toggle on) is observable in
+ * the live log. The device registers bsp_display_brightness_set instead. */
+static void preview_brightness_sink(uint8_t percent)
+{
+    fprintf(stderr, "weather_backend: brightness sink: %u%%\n", (unsigned)percent);
+}
+
 /* ---- Bridge entry points --------------------------------------------------- */
 
 /* The bridge ABI has no caller context; keep only the owned opaque handle. */
@@ -268,9 +327,11 @@ esp_gsp_err_t gsp_bridge_app_init(esp_gsp_handle_t ui)
         fprintf(stderr, "weather_backend: controller create failed (%d)\n", (int)err);
         return err;
     }
+    app_weather_ui_set_brightness_sink(backend.controller, preview_brightness_sink);
     /* Mimic the device scheduler notify so the home page renders the sample
-     * snapshot instead of placeholders. */
-    app_weather_ui_on_scheduler_state(backend.controller, PW_SCHED_POLLING, false,
+     * snapshot instead of placeholders; the seeded state may be stale (the
+     * PW_SIM_STALE hook), exactly like a device that lost its last fetch. */
+    app_weather_ui_on_scheduler_state(backend.controller, s_fake_sched.state, false,
                                       PW_SCHED_POLL_INTERVAL_MS);
     fprintf(stderr, "weather_backend: ready (sample: São Paulo, partly cloudy)\n");
     return ESP_GSP_OK;

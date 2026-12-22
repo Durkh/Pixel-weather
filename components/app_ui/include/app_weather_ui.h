@@ -54,6 +54,14 @@ void app_weather_ui_on_scheduler_state(app_weather_ui_handle_t handle,
                                        pw_sched_state_t state, bool has_error,
                                        int64_t retry_delay_ms);
 
+/** Register the panel-brightness sink (percent 10..100, called on the UI
+ * task whenever the effective value changes: slider, boot prefill or the
+ * Auto Dim night window). The composition root registers it once after
+ * create, before any input can arrive; NULL removes it. Without a sink the
+ * slider still updates its label (preview). */
+void app_weather_ui_set_brightness_sink(app_weather_ui_handle_t handle,
+                                        void (*sink)(uint8_t percent));
+
 #ifdef __cplusplus
 }
 #endif
