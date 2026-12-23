@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "timeout_seconds": 120,
+  "checks": [
+    "Details opens from Home (device-observed inverted Y: drag 140->340)",
+    "needle rotation -43: range_0_100 codec quantizes -45 deg (3.6 deg steps) to -43; see report notes",
+    "compass variant visible while the needle rotation is driven"
+  ],
+  "steps": [
+    {
+      "action": "wait",
+      "frames": 6
+    },
+    {
+      "action": "drag",
+      "x1": 240,
+      "y1": 140,
+      "x2": 240,
+      "y2": 340
+    },
+    {
+      "action": "wait",
+      "frames": 6
+    },
+    {
+      "action": "expect_visible",
+      "name": "details",
+      "visible": true,
+      "check": "Details opens from Home (device-observed inverted Y: drag 140->340)"
+    },
+    {
+      "action": "expect_visible",
+      "name": "wind_compass",
+      "visible": true,
+      "check": "compass variant visible while the needle rotation is driven"
+    },
+    {
+      "action": "expect_property",
+      "name": "wind_needle",
+      "property": "rotation",
+      "value": -43,
+      "check": "needle rotation -43: range_0_100 codec quantizes -45 deg (3.6 deg steps) to -43; see report notes"
+    },
+    {
+      "action": "screenshot",
+      "file": "01-details-compass.png"
+    }
+  ]
+}
