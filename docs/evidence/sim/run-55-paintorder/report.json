@@ -1,0 +1,1548 @@
+{
+  "schema_version": 1,
+  "status": "pass",
+  "tool_contract": {
+    "component_version": "1.12.1",
+    "simulator": {
+      "abi_version": 1,
+      "bridge_input_interceptor_version": 0,
+      "capabilities": 255,
+      "component_event_cursor_version": 1,
+      "component_events_version": 1,
+      "component_motion_version": 1,
+      "dropdown_option_text_version": 1,
+      "dynamic_backend_abi_version": 1,
+      "dynamic_backend_loader_supported": false,
+      "font_catalog_version": 1,
+      "font_outline_drivers": [
+        "truetype",
+        "cff"
+      ],
+      "keyboard_text_version": 1,
+      "resource_memory_version": 1,
+      "runtime_input_query_version": 1,
+      "runtime_version": "1.12.1",
+      "wait_component_version": 1
+    },
+    "version_match": true
+  },
+  "manifest": {
+    "version": 2,
+    "component_root": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/managed_components/espressif__esp-gsp",
+    "executable": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/build-sim/weather_backend",
+    "backend_library": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/build-sim/libweather_backend_backend.so",
+    "bundle": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/build-sim/weather_backend_assets/app.gspb",
+    "api_json": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/build-sim/weather_backend_assets/bundle_gsp.api.json",
+    "context": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/build-sim/weather_backend_assets/bundle_gsp.context.json"
+  },
+  "scenario": {
+    "schema_version": 1,
+    "timeout_seconds": 120,
+    "checks": [
+      "swipe up opens Details from Home; swipe down closes it",
+      "swipe down opens System from Home",
+      "System swipe up opens Details; Details swipe down returns Home",
+      "Wi-Fi overlay opens from the System row; CANCEL returns Home (row-select tap: known sim gap, pending device validation)",
+      "City overlay opens from the System row; CANCEL returns Home",
+      "System swipe down closes back to Home",
+      "horizontal swipe warps to the hourly page",
+      "vertical swipe on the hourly page is inert (no overlay, still hourly)"
+    ],
+    "steps": [
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "screenshot",
+        "file": "01-home.png"
+      },
+      {
+        "action": "drag",
+        "x1": 240,
+        "y1": 140,
+        "x2": 240,
+        "y2": 340
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "details",
+        "visible": true,
+        "check": "swipe up opens Details from Home; swipe down closes it"
+      },
+      {
+        "action": "screenshot",
+        "file": "02-details.png"
+      },
+      {
+        "action": "drag",
+        "x1": 240,
+        "y1": 340,
+        "x2": 240,
+        "y2": 140
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "details",
+        "visible": false,
+        "check": "swipe up opens Details from Home; swipe down closes it"
+      },
+      {
+        "action": "drag",
+        "x1": 240,
+        "y1": 340,
+        "x2": 240,
+        "y2": 140
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "system",
+        "visible": true,
+        "check": "swipe down opens System from Home"
+      },
+      {
+        "action": "screenshot",
+        "file": "03-system.png"
+      },
+      {
+        "action": "drag",
+        "x1": 240,
+        "y1": 140,
+        "x2": 240,
+        "y2": 340
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "system",
+        "visible": false,
+        "check": "System swipe up opens Details; Details swipe down returns Home"
+      },
+      {
+        "action": "expect_visible",
+        "name": "details",
+        "visible": true,
+        "check": "System swipe up opens Details; Details swipe down returns Home"
+      },
+      {
+        "action": "screenshot",
+        "file": "04-system-to-details.png"
+      },
+      {
+        "action": "drag",
+        "x1": 240,
+        "y1": 340,
+        "x2": 240,
+        "y2": 140
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "details",
+        "visible": false,
+        "check": "System swipe up opens Details; Details swipe down returns Home"
+      },
+      {
+        "action": "drag",
+        "x1": 240,
+        "y1": 340,
+        "x2": 240,
+        "y2": 140
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "system",
+        "visible": true,
+        "check": "swipe down opens System from Home"
+      },
+      {
+        "action": "tap",
+        "x": 240,
+        "y": 118,
+        "callbacks": [
+          "open_wifi"
+        ]
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "wifi_overlay",
+        "visible": true,
+        "check": "Wi-Fi overlay opens from the System row; CANCEL returns Home (row-select tap: known sim gap, pending device validation)"
+      },
+      {
+        "action": "screenshot",
+        "file": "05-wifi-scan.png"
+      },
+      {
+        "action": "tap",
+        "x": 404,
+        "y": 43,
+        "callbacks": [
+          "wifi_cancel"
+        ]
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "wifi_overlay",
+        "visible": false,
+        "check": "Wi-Fi overlay opens from the System row; CANCEL returns Home (row-select tap: known sim gap, pending device validation)"
+      },
+      {
+        "action": "drag",
+        "x1": 240,
+        "y1": 340,
+        "x2": 240,
+        "y2": 140
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "system",
+        "visible": true,
+        "check": "swipe down opens System from Home"
+      },
+      {
+        "action": "tap",
+        "x": 240,
+        "y": 206,
+        "callbacks": [
+          "open_city"
+        ]
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "city_overlay",
+        "visible": true,
+        "check": "City overlay opens from the System row; CANCEL returns Home"
+      },
+      {
+        "action": "screenshot",
+        "file": "06-city.png"
+      },
+      {
+        "action": "tap",
+        "x": 404,
+        "y": 43,
+        "callbacks": [
+          "city_cancel"
+        ]
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "city_overlay",
+        "visible": false,
+        "check": "City overlay opens from the System row; CANCEL returns Home"
+      },
+      {
+        "action": "drag",
+        "x1": 240,
+        "y1": 340,
+        "x2": 240,
+        "y2": 140
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "system",
+        "visible": true,
+        "check": "swipe down opens System from Home"
+      },
+      {
+        "action": "drag",
+        "x1": 240,
+        "y1": 340,
+        "x2": 240,
+        "y2": 140
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "system",
+        "visible": false,
+        "check": "System swipe down closes back to Home"
+      },
+      {
+        "action": "drag",
+        "x1": 400,
+        "y1": 240,
+        "x2": 80,
+        "y2": 240
+      },
+      {
+        "action": "wait",
+        "frames": 10
+      },
+      {
+        "action": "expect_visible",
+        "name": "hourly_page",
+        "visible": true,
+        "check": "horizontal swipe warps to the hourly page"
+      },
+      {
+        "action": "screenshot",
+        "file": "07-hourly.png"
+      },
+      {
+        "action": "drag",
+        "x1": 240,
+        "y1": 140,
+        "x2": 240,
+        "y2": 340
+      },
+      {
+        "action": "wait",
+        "frames": 6
+      },
+      {
+        "action": "expect_visible",
+        "name": "hourly_page",
+        "visible": true,
+        "check": "vertical swipe on the hourly page is inert (no overlay, still hourly)"
+      },
+      {
+        "action": "expect_visible",
+        "name": "details",
+        "visible": false,
+        "check": "vertical swipe on the hourly page is inert (no overlay, still hourly)"
+      },
+      {
+        "action": "expect_visible",
+        "name": "system",
+        "visible": false,
+        "check": "vertical swipe on the hourly page is inert (no overlay, still hourly)"
+      },
+      {
+        "action": "screenshot",
+        "file": "08-hourly-vertical-inert.png"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "index": 1,
+      "action": "wait",
+      "status": "pass",
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 2,
+      "action": "screenshot",
+      "status": "pass",
+      "result": {
+        "height": 480,
+        "path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/docs/evidence/sim/run-55-paintorder/01-home.png",
+        "width": 480
+      },
+      "artifact": {
+        "path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/docs/evidence/sim/run-55-paintorder/01-home.png",
+        "sha256": "9da4e8a54345807d070de00c77ef22dfecf8eea807029e5a441538faaed91a77"
+      }
+    },
+    {
+      "index": 3,
+      "action": "drag",
+      "status": "pass",
+      "input": {
+        "method": "drag",
+        "params": {
+          "x1": 240,
+          "y1": 140,
+          "x2": 240,
+          "y2": 340
+        }
+      },
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 4,
+      "action": "wait",
+      "status": "pass",
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 5,
+      "action": "expect_visible",
+      "status": "pass",
+      "check": "swipe up opens Details from Home; swipe down closes it",
+      "result": {
+        "name": "details",
+        "effective_visible": true,
+        "expected_visible": true,
+        "source": "runtime"
+      }
+    },
+    {
+      "index": 6,
+      "action": "screenshot",
+      "status": "pass",
+      "result": {
+        "height": 480,
+        "path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/docs/evidence/sim/run-55-paintorder/02-details.png",
+        "width": 480
+      },
+      "artifact": {
+        "path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/docs/evidence/sim/run-55-paintorder/02-details.png",
+        "sha256": "dc74262b7d610abb89a2539a6242c5468f4e892df4c1b50ea2aef09a6652dbae"
+      }
+    },
+    {
+      "index": 7,
+      "action": "drag",
+      "status": "pass",
+      "input": {
+        "method": "drag",
+        "params": {
+          "x1": 240,
+          "y1": 340,
+          "x2": 240,
+          "y2": 140
+        }
+      },
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 8,
+      "action": "wait",
+      "status": "pass",
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 9,
+      "action": "expect_visible",
+      "status": "pass",
+      "check": "swipe up opens Details from Home; swipe down closes it",
+      "result": {
+        "name": "details",
+        "effective_visible": false,
+        "expected_visible": false,
+        "source": "runtime"
+      }
+    },
+    {
+      "index": 10,
+      "action": "drag",
+      "status": "pass",
+      "input": {
+        "method": "drag",
+        "params": {
+          "x1": 240,
+          "y1": 340,
+          "x2": 240,
+          "y2": 140
+        }
+      },
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 11,
+      "action": "wait",
+      "status": "pass",
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 12,
+      "action": "expect_visible",
+      "status": "pass",
+      "check": "swipe down opens System from Home",
+      "result": {
+        "name": "system",
+        "effective_visible": true,
+        "expected_visible": true,
+        "source": "runtime"
+      }
+    },
+    {
+      "index": 13,
+      "action": "screenshot",
+      "status": "pass",
+      "result": {
+        "height": 480,
+        "path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/docs/evidence/sim/run-55-paintorder/03-system.png",
+        "width": 480
+      },
+      "artifact": {
+        "path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/docs/evidence/sim/run-55-paintorder/03-system.png",
+        "sha256": "7c2002c9f204b329cfe97640e6e1df9eb6033c7107e6d8facb5aa9ec0b9e8bf0"
+      }
+    },
+    {
+      "index": 14,
+      "action": "drag",
+      "status": "pass",
+      "input": {
+        "method": "drag",
+        "params": {
+          "x1": 240,
+          "y1": 140,
+          "x2": 240,
+          "y2": 340
+        }
+      },
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 15,
+      "action": "wait",
+      "status": "pass",
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 16,
+      "action": "expect_visible",
+      "status": "pass",
+      "check": "System swipe up opens Details; Details swipe down returns Home",
+      "result": {
+        "name": "system",
+        "effective_visible": false,
+        "expected_visible": false,
+        "source": "runtime"
+      }
+    },
+    {
+      "index": 17,
+      "action": "expect_visible",
+      "status": "pass",
+      "check": "System swipe up opens Details; Details swipe down returns Home",
+      "result": {
+        "name": "details",
+        "effective_visible": true,
+        "expected_visible": true,
+        "source": "runtime"
+      }
+    },
+    {
+      "index": 18,
+      "action": "screenshot",
+      "status": "pass",
+      "result": {
+        "height": 480,
+        "path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/docs/evidence/sim/run-55-paintorder/04-system-to-details.png",
+        "width": 480
+      },
+      "artifact": {
+        "path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/docs/evidence/sim/run-55-paintorder/04-system-to-details.png",
+        "sha256": "dc74262b7d610abb89a2539a6242c5468f4e892df4c1b50ea2aef09a6652dbae"
+      }
+    },
+    {
+      "index": 19,
+      "action": "drag",
+      "status": "pass",
+      "input": {
+        "method": "drag",
+        "params": {
+          "x1": 240,
+          "y1": 340,
+          "x2": 240,
+          "y2": 140
+        }
+      },
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 20,
+      "action": "wait",
+      "status": "pass",
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 21,
+      "action": "expect_visible",
+      "status": "pass",
+      "check": "System swipe up opens Details; Details swipe down returns Home",
+      "result": {
+        "name": "details",
+        "effective_visible": false,
+        "expected_visible": false,
+        "source": "runtime"
+      }
+    },
+    {
+      "index": 22,
+      "action": "drag",
+      "status": "pass",
+      "input": {
+        "method": "drag",
+        "params": {
+          "x1": 240,
+          "y1": 340,
+          "x2": 240,
+          "y2": 140
+        }
+      },
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 23,
+      "action": "wait",
+      "status": "pass",
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 24,
+      "action": "expect_visible",
+      "status": "pass",
+      "check": "swipe down opens System from Home",
+      "result": {
+        "name": "system",
+        "effective_visible": true,
+        "expected_visible": true,
+        "source": "runtime"
+      }
+    },
+    {
+      "index": 25,
+      "action": "tap",
+      "status": "pass",
+      "callbacks": {
+        "expected": [
+          "open_wifi"
+        ],
+        "observed": [
+          "open_wifi"
+        ],
+        "events": [
+          {
+            "action_id": 7,
+            "arg": 0,
+            "callback": "open_wifi",
+            "item": 0,
+            "list": 65535,
+            "scene_id": 0
+          }
+        ],
+        "frames_observed": 6,
+        "before": []
+      },
+      "input": {
+        "method": "tap",
+        "params": {
+          "x": 240,
+          "y": 118
+        }
+      },
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 26,
+      "action": "wait",
+      "status": "pass",
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 27,
+      "action": "expect_visible",
+      "status": "pass",
+      "check": "Wi-Fi overlay opens from the System row; CANCEL returns Home (row-select tap: known sim gap, pending device validation)",
+      "result": {
+        "name": "wifi_overlay",
+        "effective_visible": true,
+        "expected_visible": true,
+        "source": "runtime"
+      }
+    },
+    {
+      "index": 28,
+      "action": "screenshot",
+      "status": "pass",
+      "result": {
+        "height": 480,
+        "path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/docs/evidence/sim/run-55-paintorder/05-wifi-scan.png",
+        "width": 480
+      },
+      "artifact": {
+        "path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/docs/evidence/sim/run-55-paintorder/05-wifi-scan.png",
+        "sha256": "c56526862987335b9a9c16d277a912bc6fa71dc0af511d70b6ee1ced6499bac7"
+      }
+    },
+    {
+      "index": 29,
+      "action": "tap",
+      "status": "pass",
+      "callbacks": {
+        "expected": [
+          "wifi_cancel"
+        ],
+        "observed": [
+          "wifi_cancel"
+        ],
+        "events": [
+          {
+            "action_id": 8,
+            "arg": 0,
+            "callback": "wifi_cancel",
+            "item": 0,
+            "list": 65535,
+            "scene_id": 0
+          }
+        ],
+        "frames_observed": 6,
+        "before": []
+      },
+      "input": {
+        "method": "tap",
+        "params": {
+          "x": 404,
+          "y": 43
+        }
+      },
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 30,
+      "action": "wait",
+      "status": "pass",
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 31,
+      "action": "expect_visible",
+      "status": "pass",
+      "check": "Wi-Fi overlay opens from the System row; CANCEL returns Home (row-select tap: known sim gap, pending device validation)",
+      "result": {
+        "name": "wifi_overlay",
+        "effective_visible": false,
+        "expected_visible": false,
+        "source": "runtime"
+      }
+    },
+    {
+      "index": 32,
+      "action": "drag",
+      "status": "pass",
+      "input": {
+        "method": "drag",
+        "params": {
+          "x1": 240,
+          "y1": 340,
+          "x2": 240,
+          "y2": 140
+        }
+      },
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 33,
+      "action": "wait",
+      "status": "pass",
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 34,
+      "action": "expect_visible",
+      "status": "pass",
+      "check": "swipe down opens System from Home",
+      "result": {
+        "name": "system",
+        "effective_visible": true,
+        "expected_visible": true,
+        "source": "runtime"
+      }
+    },
+    {
+      "index": 35,
+      "action": "tap",
+      "status": "pass",
+      "callbacks": {
+        "expected": [
+          "open_city"
+        ],
+        "observed": [
+          "open_city"
+        ],
+        "events": [
+          {
+            "action_id": 6,
+            "arg": 0,
+            "callback": "open_city",
+            "item": 0,
+            "list": 65535,
+            "scene_id": 0
+          }
+        ],
+        "frames_observed": 6,
+        "before": []
+      },
+      "input": {
+        "method": "tap",
+        "params": {
+          "x": 240,
+          "y": 206
+        }
+      },
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 36,
+      "action": "wait",
+      "status": "pass",
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 37,
+      "action": "expect_visible",
+      "status": "pass",
+      "check": "City overlay opens from the System row; CANCEL returns Home",
+      "result": {
+        "name": "city_overlay",
+        "effective_visible": true,
+        "expected_visible": true,
+        "source": "runtime"
+      }
+    },
+    {
+      "index": 38,
+      "action": "screenshot",
+      "status": "pass",
+      "result": {
+        "height": 480,
+        "path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/docs/evidence/sim/run-55-paintorder/06-city.png",
+        "width": 480
+      },
+      "artifact": {
+        "path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/docs/evidence/sim/run-55-paintorder/06-city.png",
+        "sha256": "71a9f7509af1ac479b92451bae1a6ca5f79eeed50ce626cf9a8fd7ec48ce9dcd"
+      }
+    },
+    {
+      "index": 39,
+      "action": "tap",
+      "status": "pass",
+      "callbacks": {
+        "expected": [
+          "city_cancel"
+        ],
+        "observed": [
+          "city_cancel"
+        ],
+        "events": [
+          {
+            "action_id": 2,
+            "arg": 0,
+            "callback": "city_cancel",
+            "item": 0,
+            "list": 65535,
+            "scene_id": 0
+          }
+        ],
+        "frames_observed": 6,
+        "before": []
+      },
+      "input": {
+        "method": "tap",
+        "params": {
+          "x": 404,
+          "y": 43
+        }
+      },
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 40,
+      "action": "wait",
+      "status": "pass",
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 41,
+      "action": "expect_visible",
+      "status": "pass",
+      "check": "City overlay opens from the System row; CANCEL returns Home",
+      "result": {
+        "name": "city_overlay",
+        "effective_visible": false,
+        "expected_visible": false,
+        "source": "runtime"
+      }
+    },
+    {
+      "index": 42,
+      "action": "drag",
+      "status": "pass",
+      "input": {
+        "method": "drag",
+        "params": {
+          "x1": 240,
+          "y1": 340,
+          "x2": 240,
+          "y2": 140
+        }
+      },
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 43,
+      "action": "wait",
+      "status": "pass",
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 44,
+      "action": "expect_visible",
+      "status": "pass",
+      "check": "swipe down opens System from Home",
+      "result": {
+        "name": "system",
+        "effective_visible": true,
+        "expected_visible": true,
+        "source": "runtime"
+      }
+    },
+    {
+      "index": 45,
+      "action": "drag",
+      "status": "pass",
+      "input": {
+        "method": "drag",
+        "params": {
+          "x1": 240,
+          "y1": 340,
+          "x2": 240,
+          "y2": 140
+        }
+      },
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 46,
+      "action": "wait",
+      "status": "pass",
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 47,
+      "action": "expect_visible",
+      "status": "pass",
+      "check": "System swipe down closes back to Home",
+      "result": {
+        "name": "system",
+        "effective_visible": false,
+        "expected_visible": false,
+        "source": "runtime"
+      }
+    },
+    {
+      "index": 48,
+      "action": "drag",
+      "status": "pass",
+      "input": {
+        "method": "drag",
+        "params": {
+          "x1": 400,
+          "y1": 240,
+          "x2": 80,
+          "y2": 240
+        }
+      },
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 49,
+      "action": "wait",
+      "status": "pass",
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 50,
+      "action": "expect_visible",
+      "status": "pass",
+      "check": "horizontal swipe warps to the hourly page",
+      "result": {
+        "name": "hourly_page",
+        "effective_visible": true,
+        "expected_visible": true,
+        "source": "runtime"
+      }
+    },
+    {
+      "index": 51,
+      "action": "screenshot",
+      "status": "pass",
+      "result": {
+        "height": 480,
+        "path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/docs/evidence/sim/run-55-paintorder/07-hourly.png",
+        "width": 480
+      },
+      "artifact": {
+        "path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/docs/evidence/sim/run-55-paintorder/07-hourly.png",
+        "sha256": "5a0acf604ce10890771e5298345f8f7a205674a71e513b5cc8d1a80049d46354"
+      }
+    },
+    {
+      "index": 52,
+      "action": "drag",
+      "status": "pass",
+      "input": {
+        "method": "drag",
+        "params": {
+          "x1": 240,
+          "y1": 140,
+          "x2": 240,
+          "y2": 340
+        }
+      },
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 53,
+      "action": "wait",
+      "status": "pass",
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 54,
+      "action": "expect_visible",
+      "status": "pass",
+      "check": "vertical swipe on the hourly page is inert (no overlay, still hourly)",
+      "result": {
+        "name": "hourly_page",
+        "effective_visible": true,
+        "expected_visible": true,
+        "source": "runtime"
+      }
+    },
+    {
+      "index": 55,
+      "action": "expect_visible",
+      "status": "pass",
+      "check": "vertical swipe on the hourly page is inert (no overlay, still hourly)",
+      "result": {
+        "name": "details",
+        "effective_visible": false,
+        "expected_visible": false,
+        "source": "runtime"
+      }
+    },
+    {
+      "index": 56,
+      "action": "expect_visible",
+      "status": "pass",
+      "check": "vertical swipe on the hourly page is inert (no overlay, still hourly)",
+      "result": {
+        "name": "system",
+        "effective_visible": false,
+        "expected_visible": false,
+        "source": "runtime"
+      }
+    },
+    {
+      "index": 57,
+      "action": "screenshot",
+      "status": "pass",
+      "result": {
+        "height": 480,
+        "path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/docs/evidence/sim/run-55-paintorder/08-hourly-vertical-inert.png",
+        "width": 480
+      },
+      "artifact": {
+        "path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/docs/evidence/sim/run-55-paintorder/08-hourly-vertical-inert.png",
+        "sha256": "5a0acf604ce10890771e5298345f8f7a205674a71e513b5cc8d1a80049d46354"
+      }
+    }
+  ],
+  "evidence_scope": "native application and simulator; visual quality and device acceptance are not measured",
+  "compilation_context": {
+    "schema_version": 1,
+    "compiler": {
+      "build_commit": "6207c4c35d9a63538a69d8fcdac8310c90b2cf88",
+      "compiler_features": {
+        "animation_deflate": 1,
+        "application_headers": 1,
+        "authoring_asset_info": 1,
+        "authoring_semantics": 1,
+        "bundle_byte_budget": 1,
+        "bundle_inspection": 1,
+        "cli_resource_overrides": 1,
+        "compile_context": 1,
+        "font_a8_rle": 1,
+        "font_text_metrics": 1,
+        "image_alpha_mask": 1,
+        "image_dither": 3,
+        "image_encoding_cache": 1,
+        "image_policy_modes": [
+          "auto",
+          "speed",
+          "size"
+        ],
+        "jpeg_disable_constraint": true,
+        "link_feature_report": 2,
+        "localization": 1,
+        "media_options": 1,
+        "raster_warp_grid": 1,
+        "rigs": 1,
+        "runtime_authoring_geometry": 1,
+        "runtime_link": 1,
+        "scene_inspection": 1,
+        "scene_swipe_target": 1,
+        "smooth_rotation": 1,
+        "source_component_detach": 1,
+        "source_transform_verify": 1,
+        "timelines": 2,
+        "video_import": 1
+      },
+      "config": {
+        "abi_version": 4,
+        "schema_version": 2
+      },
+      "format_variants": {
+        "gfb": {
+          "packed_a8": {
+            "major": 1,
+            "minor": 3
+          }
+        },
+        "grb": {
+          "deflate_animation": {
+            "major": 1,
+            "minor": 7
+          },
+          "jpeg_dither": {
+            "major": 1,
+            "minor": 9
+          },
+          "media_extensions": {
+            "major": 1,
+            "minor": 10
+          },
+          "native_animation": {
+            "major": 1,
+            "minor": 6
+          },
+          "span_animation": {
+            "major": 1,
+            "minor": 8
+          },
+          "vector": {
+            "major": 1,
+            "minor": 5
+          }
+        },
+        "gsb": {
+          "background_alpha": {
+            "major": 2,
+            "minor": 18
+          },
+          "cancel_reset": {
+            "major": 2,
+            "minor": 15
+          },
+          "glyph_opacity": {
+            "major": 2,
+            "minor": 17
+          },
+          "hierarchy": {
+            "major": 2,
+            "minor": 21
+          },
+          "image_warp": {
+            "major": 2,
+            "minor": 25
+          },
+          "input_cancel": {
+            "major": 2,
+            "minor": 19
+          },
+          "instance_order": {
+            "major": 2,
+            "minor": 20
+          },
+          "line_endpoints": {
+            "major": 2,
+            "minor": 14
+          },
+          "motion_extensions": {
+            "major": 2,
+            "minor": 26
+          },
+          "opacity_u8": {
+            "major": 2,
+            "minor": 13
+          },
+          "procedural": {
+            "major": 2,
+            "minor": 10
+          },
+          "procedural_controls": {
+            "major": 2,
+            "minor": 12
+          },
+          "procedural_extended": {
+            "major": 2,
+            "minor": 11
+          },
+          "swipe_target": {
+            "major": 2,
+            "minor": 27
+          },
+          "template_text_overflow": {
+            "major": 2,
+            "minor": 16
+          },
+          "text_wrap": {
+            "major": 2,
+            "minor": 23
+          },
+          "timeline": {
+            "major": 2,
+            "minor": 24
+          },
+          "vector": {
+            "major": 2,
+            "minor": 8
+          },
+          "vector_opacity": {
+            "major": 2,
+            "minor": 22
+          }
+        }
+      },
+      "formats": {
+        "gfb": {
+          "major": 1,
+          "minor": 2
+        },
+        "gmd": {
+          "major": 1,
+          "minor": 2
+        },
+        "grb": {
+          "major": 1,
+          "minor": 4
+        },
+        "gsb": {
+          "major": 2,
+          "minor": 7
+        },
+        "gspb": {
+          "major": 1,
+          "minor": 2
+        },
+        "gspb_deployable": {
+          "major": 1,
+          "minor": 4
+        },
+        "gsr": {
+          "major": 1,
+          "minor": 0
+        }
+      },
+      "gmd_runtime_abi": {
+        "major": 1,
+        "minor": 0
+      },
+      "gspc_version": "0.13.0",
+      "requirements_version": 2,
+      "schema_version": 1
+    },
+    "scenes": [
+      "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/components/app_ui/ui/main.json"
+    ],
+    "profile": {
+      "animation_frame_budget_bytes": 2097152,
+      "animation_max_players": 4,
+      "animation_speed_hardware_jpeg": false,
+      "hardware_jpeg": false,
+      "image_auto_allow_lossy": true,
+      "image_auto_min_pixels": 0,
+      "image_auto_min_savings_percent": 0,
+      "image_cache_budget_bytes": 0,
+      "image_cache_enabled": true,
+      "image_codec": "default",
+      "image_compress_min_pixels": 0,
+      "jpeg_quality": 85,
+      "name": "sim_bridge_rgb565",
+      "pixel_format": "rgb565",
+      "resource_alignment": 64,
+      "static_bake_min_commands": 0,
+      "stride_alignment": 64,
+      "tile_height": 64,
+      "tile_index_min_commands": 16,
+      "tile_width": 64
+    },
+    "slot_limits": {
+      "list_max_slots": 32,
+      "list_text_slots": 4,
+      "instance_states_per_slot": 8,
+      "max_dynamic_image_targets": 32,
+      "max_font_packs": 32
+    },
+    "project_limits": {
+      "scene_count": 0,
+      "list_count": 0,
+      "list_max_slots": 0,
+      "list_text_slots": 0,
+      "text_slots": 0,
+      "dynamic_image_slots": 0,
+      "component_instances": 0,
+      "stack_view_max_depth": 0,
+      "glyph_run_slots": 0,
+      "instance_states_per_slot": 0,
+      "asset_anims": 0
+    },
+    "passes": {
+      "occlusion_cull": true,
+      "redundant_fill_cull": true,
+      "rect_merge": true,
+      "static_bake": true
+    },
+    "components_dir": null,
+    "deployable": true,
+    "artifacts": {
+      "bundle": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/build-sim/weather_backend_assets/app.gspb",
+      "api_json": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/build-sim/weather_backend_assets/bundle_gsp.api.json",
+      "api_header": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/build-sim/weather_backend_assets/bundle_gsp.h"
+    }
+  },
+  "artifact": {
+    "bytes": 1330960,
+    "crc32": "0xdeab3d88",
+    "kind": "bundle"
+  },
+  "capabilities": {
+    "abi_version": 1,
+    "backend_extensions": {
+      "binary_content_type": "application/vnd.esp-gsp.binary",
+      "binary_uploads": [
+        "image",
+        "row-image",
+        "widget-image",
+        "canvas"
+      ],
+      "image_lifecycle_version": 1,
+      "max_binary_bytes": 16777216,
+      "max_retained_images": 128,
+      "reverse_notifications": [
+        "pointer",
+        "list_bind",
+        "list_bind_overflow",
+        "image_complete",
+        "image_release"
+      ],
+      "version": 1
+    },
+    "bridge_api_version": 4,
+    "bridge_canvas_patch_version": 1,
+    "bridge_dropdown_text_version": 1,
+    "bridge_fence_version": 1,
+    "bridge_image_version": 1,
+    "bridge_input_interceptor_version": 0,
+    "bridge_keyboard_text_version": 1,
+    "bridge_media_version": 1,
+    "bridge_pointer_version": 1,
+    "bridge_row_call_version": 1,
+    "bridge_version": 1,
+    "bridge_widget_version": 1,
+    "browser_input_allowed": false,
+    "browser_scene_control_allowed": false,
+    "capabilities": 255,
+    "component_event_cursor_version": 1,
+    "component_events_version": 1,
+    "component_motion_version": 1,
+    "current_scene": 0,
+    "effective_visible_version": 1,
+    "font_catalog_version": 1,
+    "font_outline_drivers": [
+      "truetype",
+      "cff"
+    ],
+    "height": 480,
+    "input_mode": "api-exclusive",
+    "input_ready": true,
+    "named_api": true,
+    "named_bounds_source": "compiled",
+    "named_property_read_version": 1,
+    "resource_memory_version": 1,
+    "runtime_input_query_version": 1,
+    "runtime_version": "1.12.1",
+    "scene_count": 1,
+    "screenshot_compare_version": 1,
+    "update_receipts_version": 1,
+    "update_session": "9ccf4f478b31bd5a-1-",
+    "wait_component_version": 1,
+    "wait_property_version": 1,
+    "width": 480
+  },
+  "check_coverage": {
+    "scope": "declared assertions only; not complete product coverage",
+    "complete": true,
+    "checks": [
+      {
+        "name": "swipe up opens Details from Home; swipe down closes it",
+        "status": "pass",
+        "steps": [
+          5,
+          9
+        ]
+      },
+      {
+        "name": "swipe down opens System from Home",
+        "status": "pass",
+        "steps": [
+          12,
+          24,
+          34,
+          44
+        ]
+      },
+      {
+        "name": "System swipe up opens Details; Details swipe down returns Home",
+        "status": "pass",
+        "steps": [
+          16,
+          17,
+          21
+        ]
+      },
+      {
+        "name": "Wi-Fi overlay opens from the System row; CANCEL returns Home (row-select tap: known sim gap, pending device validation)",
+        "status": "pass",
+        "steps": [
+          27,
+          31
+        ]
+      },
+      {
+        "name": "City overlay opens from the System row; CANCEL returns Home",
+        "status": "pass",
+        "steps": [
+          37,
+          41
+        ]
+      },
+      {
+        "name": "System swipe down closes back to Home",
+        "status": "pass",
+        "steps": [
+          47
+        ]
+      },
+      {
+        "name": "horizontal swipe warps to the hourly page",
+        "status": "pass",
+        "steps": [
+          50
+        ]
+      },
+      {
+        "name": "vertical swipe on the hourly page is inert (no overlay, still hourly)",
+        "status": "pass",
+        "steps": [
+          54,
+          55,
+          56
+        ]
+      }
+    ],
+    "unverified": []
+  },
+  "elapsed_seconds": 1.824
+}
