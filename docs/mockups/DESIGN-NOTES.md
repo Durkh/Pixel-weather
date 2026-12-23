@@ -114,9 +114,12 @@ Two-axis navigation, no warping on the vertical axis:
   ends wraps back to Home (the 3-dot indicator shows position; an `H` chip
   bottom-center marks the horizontal axis).
 - **Swipe up → Details** (from Home). Details has **no horizontal paging**;
-  swipe **down → System**. System swipe **up → Details**. The vertical exits
-  are disabled on Hourly and Multi-Day (a `V` chip shows the available
-  vertical direction per page).
+  swipe **down → System**. System swipe **up → Home** (user ruling
+  2026-12-23, supersedes the 2026-12-21 "System swipe up → Details": the
+  user reported the System screen felt stateless — swiping up from System
+  must return to the screen the user came from, Home; Details is reachable
+  from Home only). The vertical exits are disabled on Hourly and Multi-Day
+  (a `V` chip shows the available vertical direction per page).
 - **System page:** battery panel **removed**; a **City** row added (shows the
   resolved city + "set from host config"). Tapping the **Wi-Fi** row opens
   the Wi-Fi setup overlay; tapping **City** opens the city fallback entry

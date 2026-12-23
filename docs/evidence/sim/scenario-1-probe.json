@@ -4,7 +4,7 @@
   "checks": [
     "swipe up opens Details from Home; swipe down closes it",
     "swipe down opens System from Home",
-    "System swipe up opens Details; Details swipe down returns Home",
+    "System swipe up returns Home (user ruling 2026-12-23, supersedes System->Details)",
     "Wi-Fi overlay opens from the System row; CANCEL returns Home (row-select tap: known sim gap, pending device validation)",
     "City overlay opens from the System row; CANCEL returns Home",
     "System swipe down closes back to Home",
@@ -94,34 +94,17 @@
       "action": "expect_visible",
       "name": "system",
       "visible": false,
-      "check": "System swipe up opens Details; Details swipe down returns Home"
-    },
-    {
-      "action": "expect_visible",
-      "name": "details",
-      "visible": true,
-      "check": "System swipe up opens Details; Details swipe down returns Home"
-    },
-    {
-      "action": "screenshot",
-      "file": "04-system-to-details.png"
-    },
-    {
-      "action": "drag",
-      "x1": 240,
-      "y1": 340,
-      "x2": 240,
-      "y2": 140
-    },
-    {
-      "action": "wait",
-      "frames": 4
+      "check": "System swipe up returns Home (user ruling 2026-12-23, supersedes System->Details)"
     },
     {
       "action": "expect_visible",
       "name": "details",
       "visible": false,
-      "check": "System swipe up opens Details; Details swipe down returns Home"
+      "check": "System swipe up returns Home (user ruling 2026-12-23, supersedes System->Details)"
+    },
+    {
+      "action": "screenshot",
+      "file": "04-system-to-home.png"
     },
     {
       "action": "drag",

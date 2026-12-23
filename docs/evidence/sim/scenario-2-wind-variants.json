@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "timeout_seconds": 120,
+  "checks": [
+    "wind variant dots switch the Details wind panel: compass -> gusts -> history"
+  ],
+  "steps": [
+    {
+      "action": "wait",
+      "frames": 4
+    },
+    {
+      "action": "drag",
+      "x1": 240,
+      "y1": 140,
+      "x2": 240,
+      "y2": 340
+    },
+    {
+      "action": "wait",
+      "frames": 4
+    },
+    {
+      "action": "expect_visible",
+      "name": "details",
+      "visible": true
+    },
+    {
+      "action": "expect_visible",
+      "name": "wind_compass",
+      "visible": true,
+      "check": "wind variant dots switch the Details wind panel: compass -> gusts -> history"
+    },
+    {
+      "action": "expect_visible",
+      "name": "wind_gusts",
+      "visible": false
+    },
+    {
+      "action": "expect_visible",
+      "name": "wind_history",
+      "visible": false
+    },
+    {
+      "action": "tap",
+      "x": 360,
+      "y": 97
+    },
+    {
+      "action": "wait",
+      "frames": 4
+    },
+    {
+      "action": "expect_visible",
+      "name": "wind_compass",
+      "visible": false,
+      "check": "wind variant dots switch the Details wind panel: compass -> gusts -> history"
+    },
+    {
+      "action": "expect_visible",
+      "name": "wind_gusts",
+      "visible": true,
+      "check": "wind variant dots switch the Details wind panel: compass -> gusts -> history"
+    },
+    {
+      "action": "expect_visible",
+      "name": "wind_history",
+      "visible": false
+    },
+    {
+      "action": "screenshot",
+      "file": "wind-gusts.png"
+    },
+    {
+      "action": "tap",
+      "x": 376,
+      "y": 97
+    },
+    {
+      "action": "wait",
+      "frames": 4
+    },
+    {
+      "action": "expect_visible",
+      "name": "wind_compass",
+      "visible": false,
+      "check": "wind variant dots switch the Details wind panel: compass -> gusts -> history"
+    },
+    {
+      "action": "expect_visible",
+      "name": "wind_gusts",
+      "visible": false,
+      "check": "wind variant dots switch the Details wind panel: compass -> gusts -> history"
+    },
+    {
+      "action": "expect_visible",
+      "name": "wind_history",
+      "visible": true,
+      "check": "wind variant dots switch the Details wind panel: compass -> gusts -> history"
+    },
+    {
+      "action": "screenshot",
+      "file": "wind-history.png"
+    },
+    {
+      "action": "tap",
+      "x": 344,
+      "y": 97
+    },
+    {
+      "action": "wait",
+      "frames": 4
+    },
+    {
+      "action": "expect_visible",
+      "name": "wind_compass",
+      "visible": true,
+      "check": "wind variant dots switch the Details wind panel: compass -> gusts -> history"
+    },
+    {
+      "action": "expect_visible",
+      "name": "wind_gusts",
+      "visible": false
+    },
+    {
+      "action": "expect_visible",
+      "name": "wind_history",
+      "visible": false
+    },
+    {
+      "action": "screenshot",
+      "file": "wind-compass-back.png"
+    }
+  ]
+}
