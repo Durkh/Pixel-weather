@@ -343,31 +343,6 @@
       "text_align": "left"
     },
     {
-      "type": "container",
-      "parent": 2,
-      "x": 216,
-      "y": 418,
-      "w": 32,
-      "h": 30,
-      "bg_color": "#00283C",
-      "radius": 6,
-      "border_color": "#22D3EE",
-      "border_width": 2
-    },
-    {
-      "type": "label",
-      "parent": 24,
-      "x": 0,
-      "y": 2,
-      "w": 32,
-      "h": 24,
-      "text": "H",
-      "font_size": 15,
-      "fg_color": "#22D3EE",
-      "font": "fonts/DejaVuSans-Bold.ttf",
-      "text_align": "center"
-    },
-    {
       "type": "layer",
       "parent": 1,
       "x": 480,
@@ -378,7 +353,7 @@
     },
     {
       "type": "container",
-      "parent": 26,
+      "parent": 24,
       "x": 0,
       "y": 0,
       "w": 480,
@@ -389,7 +364,7 @@
     },
     {
       "type": "label",
-      "parent": 26,
+      "parent": 24,
       "x": 28,
       "y": 30,
       "w": 300,
@@ -402,7 +377,7 @@
     },
     {
       "type": "label",
-      "parent": 26,
+      "parent": 24,
       "x": 28,
       "y": 66,
       "w": 380,
@@ -415,7 +390,7 @@
     },
     {
       "type": "container",
-      "parent": 26,
+      "parent": 24,
       "x": 28,
       "y": 104,
       "w": 424,
@@ -426,18 +401,8 @@
       "border_width": 1
     },
     {
-      "type": "container",
-      "parent": 30,
-      "x": 24,
-      "y": 14,
-      "w": 20,
-      "h": 20,
-      "bg_color": "#38BDF8",
-      "radius": 10
-    },
-    {
       "type": "label",
-      "parent": 30,
+      "parent": 28,
       "x": 70,
       "y": 6,
       "w": 70,
@@ -451,7 +416,7 @@
     },
     {
       "type": "label",
-      "parent": 30,
+      "parent": 28,
       "x": 150,
       "y": 9,
       "w": 150,
@@ -465,7 +430,7 @@
     },
     {
       "type": "container",
-      "parent": 30,
+      "parent": 28,
       "x": 150,
       "y": 32,
       "w": 150,
@@ -475,7 +440,7 @@
     },
     {
       "type": "container",
-      "parent": 30,
+      "parent": 28,
       "x": 150,
       "y": 32,
       "w": 15,
@@ -489,7 +454,7 @@
     },
     {
       "type": "label",
-      "parent": 30,
+      "parent": 28,
       "x": 282,
       "y": 26,
       "w": 44,
@@ -503,7 +468,7 @@
     },
     {
       "type": "label",
-      "parent": 30,
+      "parent": 28,
       "x": 350,
       "y": 8,
       "w": 54,
@@ -517,7 +482,7 @@
     },
     {
       "type": "container",
-      "parent": 26,
+      "parent": 24,
       "x": 28,
       "y": 158,
       "w": 424,
@@ -528,18 +493,8 @@
       "border_width": 1
     },
     {
-      "type": "container",
-      "parent": 38,
-      "x": 24,
-      "y": 14,
-      "w": 20,
-      "h": 20,
-      "bg_color": "#38BDF8",
-      "radius": 10
-    },
-    {
       "type": "label",
-      "parent": 38,
+      "parent": 35,
       "x": 70,
       "y": 6,
       "w": 70,
@@ -553,7 +508,7 @@
     },
     {
       "type": "label",
-      "parent": 38,
+      "parent": 35,
       "x": 150,
       "y": 9,
       "w": 150,
@@ -567,7 +522,7 @@
     },
     {
       "type": "container",
-      "parent": 38,
+      "parent": 35,
       "x": 150,
       "y": 32,
       "w": 150,
@@ -577,7 +532,7 @@
     },
     {
       "type": "container",
-      "parent": 38,
+      "parent": 35,
       "x": 150,
       "y": 32,
       "w": 15,
@@ -591,7 +546,7 @@
     },
     {
       "type": "label",
-      "parent": 38,
+      "parent": 35,
       "x": 282,
       "y": 26,
       "w": 44,
@@ -605,7 +560,7 @@
     },
     {
       "type": "label",
-      "parent": 38,
+      "parent": 35,
       "x": 350,
       "y": 8,
       "w": 54,
@@ -619,7 +574,7 @@
     },
     {
       "type": "container",
-      "parent": 26,
+      "parent": 24,
       "x": 28,
       "y": 212,
       "w": 424,
@@ -630,18 +585,8 @@
       "border_width": 1
     },
     {
-      "type": "container",
-      "parent": 46,
-      "x": 24,
-      "y": 14,
-      "w": 20,
-      "h": 20,
-      "bg_color": "#38BDF8",
-      "radius": 10
-    },
-    {
       "type": "label",
-      "parent": 46,
+      "parent": 42,
       "x": 70,
       "y": 6,
       "w": 70,
@@ -655,7 +600,7 @@
     },
     {
       "type": "label",
-      "parent": 46,
+      "parent": 42,
       "x": 150,
       "y": 9,
       "w": 150,
@@ -669,7 +614,7 @@
     },
     {
       "type": "container",
-      "parent": 46,
+      "parent": 42,
       "x": 150,
       "y": 32,
       "w": 150,
@@ -679,7 +624,7 @@
     },
     {
       "type": "container",
-      "parent": 46,
+      "parent": 42,
       "x": 150,
       "y": 32,
       "w": 30,
@@ -693,7 +638,7 @@
     },
     {
       "type": "label",
-      "parent": 46,
+      "parent": 42,
       "x": 282,
       "y": 26,
       "w": 44,
@@ -707,7 +652,7 @@
     },
     {
       "type": "label",
-      "parent": 46,
+      "parent": 42,
       "x": 350,
       "y": 8,
       "w": 54,
@@ -721,7 +666,7 @@
     },
     {
       "type": "container",
-      "parent": 26,
+      "parent": 24,
       "x": 28,
       "y": 266,
       "w": 424,
@@ -732,18 +677,8 @@
       "border_width": 1
     },
     {
-      "type": "container",
-      "parent": 54,
-      "x": 24,
-      "y": 14,
-      "w": 20,
-      "h": 20,
-      "bg_color": "#38BDF8",
-      "radius": 10
-    },
-    {
       "type": "label",
-      "parent": 54,
+      "parent": 49,
       "x": 70,
       "y": 6,
       "w": 70,
@@ -757,7 +692,7 @@
     },
     {
       "type": "label",
-      "parent": 54,
+      "parent": 49,
       "x": 150,
       "y": 9,
       "w": 150,
@@ -771,7 +706,7 @@
     },
     {
       "type": "container",
-      "parent": 54,
+      "parent": 49,
       "x": 150,
       "y": 32,
       "w": 150,
@@ -781,7 +716,7 @@
     },
     {
       "type": "container",
-      "parent": 54,
+      "parent": 49,
       "x": 150,
       "y": 32,
       "w": 45,
@@ -795,7 +730,7 @@
     },
     {
       "type": "label",
-      "parent": 54,
+      "parent": 49,
       "x": 282,
       "y": 26,
       "w": 44,
@@ -809,7 +744,7 @@
     },
     {
       "type": "label",
-      "parent": 54,
+      "parent": 49,
       "x": 350,
       "y": 8,
       "w": 54,
@@ -823,7 +758,7 @@
     },
     {
       "type": "container",
-      "parent": 26,
+      "parent": 24,
       "x": 28,
       "y": 320,
       "w": 424,
@@ -834,18 +769,8 @@
       "border_width": 1
     },
     {
-      "type": "container",
-      "parent": 62,
-      "x": 24,
-      "y": 14,
-      "w": 20,
-      "h": 20,
-      "bg_color": "#38BDF8",
-      "radius": 10
-    },
-    {
       "type": "label",
-      "parent": 62,
+      "parent": 56,
       "x": 70,
       "y": 6,
       "w": 70,
@@ -859,7 +784,7 @@
     },
     {
       "type": "label",
-      "parent": 62,
+      "parent": 56,
       "x": 150,
       "y": 9,
       "w": 150,
@@ -873,7 +798,7 @@
     },
     {
       "type": "container",
-      "parent": 62,
+      "parent": 56,
       "x": 150,
       "y": 32,
       "w": 150,
@@ -883,7 +808,7 @@
     },
     {
       "type": "container",
-      "parent": 62,
+      "parent": 56,
       "x": 150,
       "y": 32,
       "w": 45,
@@ -897,7 +822,7 @@
     },
     {
       "type": "label",
-      "parent": 62,
+      "parent": 56,
       "x": 282,
       "y": 26,
       "w": 44,
@@ -911,7 +836,7 @@
     },
     {
       "type": "label",
-      "parent": 62,
+      "parent": 56,
       "x": 350,
       "y": 8,
       "w": 54,
@@ -925,7 +850,7 @@
     },
     {
       "type": "container",
-      "parent": 26,
+      "parent": 24,
       "x": 28,
       "y": 374,
       "w": 424,
@@ -936,18 +861,8 @@
       "border_width": 1
     },
     {
-      "type": "container",
-      "parent": 70,
-      "x": 24,
-      "y": 14,
-      "w": 20,
-      "h": 20,
-      "bg_color": "#38BDF8",
-      "radius": 10
-    },
-    {
       "type": "label",
-      "parent": 70,
+      "parent": 63,
       "x": 70,
       "y": 6,
       "w": 70,
@@ -961,7 +876,7 @@
     },
     {
       "type": "label",
-      "parent": 70,
+      "parent": 63,
       "x": 150,
       "y": 9,
       "w": 150,
@@ -975,7 +890,7 @@
     },
     {
       "type": "container",
-      "parent": 70,
+      "parent": 63,
       "x": 150,
       "y": 32,
       "w": 150,
@@ -985,7 +900,7 @@
     },
     {
       "type": "container",
-      "parent": 70,
+      "parent": 63,
       "x": 150,
       "y": 32,
       "w": 30,
@@ -999,7 +914,7 @@
     },
     {
       "type": "label",
-      "parent": 70,
+      "parent": 63,
       "x": 282,
       "y": 26,
       "w": 44,
@@ -1013,7 +928,7 @@
     },
     {
       "type": "label",
-      "parent": 70,
+      "parent": 63,
       "x": 350,
       "y": 8,
       "w": 54,
@@ -1026,31 +941,6 @@
       "name": "hourly_temp_5"
     },
     {
-      "type": "container",
-      "parent": 26,
-      "x": 364,
-      "y": 418,
-      "w": 60,
-      "h": 30,
-      "bg_color": "#0C0F16",
-      "radius": 6,
-      "border_color": "#2A3040",
-      "border_width": 2
-    },
-    {
-      "type": "label",
-      "parent": 78,
-      "x": 0,
-      "y": 2,
-      "w": 60,
-      "h": 24,
-      "text": "\u25b2\u25bc",
-      "font_size": 13,
-      "fg_color": "#4A5468",
-      "font": "fonts/DejaVuSans-Bold.ttf",
-      "text_align": "center"
-    },
-    {
       "type": "layer",
       "parent": 1,
       "x": 960,
@@ -1061,7 +951,7 @@
     },
     {
       "type": "container",
-      "parent": 80,
+      "parent": 70,
       "x": 0,
       "y": 0,
       "w": 480,
@@ -1072,7 +962,7 @@
     },
     {
       "type": "label",
-      "parent": 80,
+      "parent": 70,
       "x": 28,
       "y": 30,
       "w": 300,
@@ -1085,7 +975,7 @@
     },
     {
       "type": "label",
-      "parent": 80,
+      "parent": 70,
       "x": 28,
       "y": 66,
       "w": 380,
@@ -1098,7 +988,7 @@
     },
     {
       "type": "container",
-      "parent": 80,
+      "parent": 70,
       "x": 28,
       "y": 100,
       "w": 424,
@@ -1109,18 +999,8 @@
       "border_width": 1
     },
     {
-      "type": "container",
-      "parent": 84,
-      "x": 16,
-      "y": 15,
-      "w": 22,
-      "h": 22,
-      "bg_color": "#38BDF8",
-      "radius": 11
-    },
-    {
       "type": "label",
-      "parent": 84,
+      "parent": 74,
       "x": 56,
       "y": 14,
       "w": 70,
@@ -1134,7 +1014,7 @@
     },
     {
       "type": "label",
-      "parent": 84,
+      "parent": 74,
       "x": 118,
       "y": 18,
       "w": 44,
@@ -1148,7 +1028,7 @@
     },
     {
       "type": "container",
-      "parent": 84,
+      "parent": 74,
       "x": 262,
       "y": 24,
       "w": 120,
@@ -1158,7 +1038,7 @@
     },
     {
       "type": "container",
-      "parent": 84,
+      "parent": 74,
       "x": 289,
       "y": 22,
       "w": 83,
@@ -1173,7 +1053,7 @@
     },
     {
       "type": "label",
-      "parent": 84,
+      "parent": 74,
       "x": 210,
       "y": 16,
       "w": 40,
@@ -1187,7 +1067,7 @@
     },
     {
       "type": "label",
-      "parent": 84,
+      "parent": 74,
       "x": 394,
       "y": 16,
       "w": 44,
@@ -1201,7 +1081,7 @@
     },
     {
       "type": "container",
-      "parent": 80,
+      "parent": 70,
       "x": 28,
       "y": 160,
       "w": 424,
@@ -1212,18 +1092,8 @@
       "border_width": 1
     },
     {
-      "type": "container",
-      "parent": 92,
-      "x": 16,
-      "y": 15,
-      "w": 22,
-      "h": 22,
-      "bg_color": "#38BDF8",
-      "radius": 11
-    },
-    {
       "type": "label",
-      "parent": 92,
+      "parent": 81,
       "x": 56,
       "y": 14,
       "w": 70,
@@ -1237,7 +1107,7 @@
     },
     {
       "type": "label",
-      "parent": 92,
+      "parent": 81,
       "x": 118,
       "y": 18,
       "w": 44,
@@ -1251,7 +1121,7 @@
     },
     {
       "type": "container",
-      "parent": 92,
+      "parent": 81,
       "x": 262,
       "y": 24,
       "w": 120,
@@ -1261,7 +1131,7 @@
     },
     {
       "type": "container",
-      "parent": 92,
+      "parent": 81,
       "x": 298,
       "y": 22,
       "w": 84,
@@ -1276,7 +1146,7 @@
     },
     {
       "type": "label",
-      "parent": 92,
+      "parent": 81,
       "x": 210,
       "y": 16,
       "w": 40,
@@ -1290,7 +1160,7 @@
     },
     {
       "type": "label",
-      "parent": 92,
+      "parent": 81,
       "x": 394,
       "y": 16,
       "w": 44,
@@ -1304,7 +1174,7 @@
     },
     {
       "type": "container",
-      "parent": 80,
+      "parent": 70,
       "x": 28,
       "y": 220,
       "w": 424,
@@ -1315,18 +1185,8 @@
       "border_width": 1
     },
     {
-      "type": "container",
-      "parent": 100,
-      "x": 16,
-      "y": 15,
-      "w": 22,
-      "h": 22,
-      "bg_color": "#38BDF8",
-      "radius": 11
-    },
-    {
       "type": "label",
-      "parent": 100,
+      "parent": 88,
       "x": 56,
       "y": 14,
       "w": 70,
@@ -1340,7 +1200,7 @@
     },
     {
       "type": "label",
-      "parent": 100,
+      "parent": 88,
       "x": 118,
       "y": 18,
       "w": 44,
@@ -1354,7 +1214,7 @@
     },
     {
       "type": "container",
-      "parent": 100,
+      "parent": 88,
       "x": 262,
       "y": 24,
       "w": 120,
@@ -1364,7 +1224,7 @@
     },
     {
       "type": "container",
-      "parent": 100,
+      "parent": 88,
       "x": 289,
       "y": 22,
       "w": 74,
@@ -1379,7 +1239,7 @@
     },
     {
       "type": "label",
-      "parent": 100,
+      "parent": 88,
       "x": 210,
       "y": 16,
       "w": 40,
@@ -1393,7 +1253,7 @@
     },
     {
       "type": "label",
-      "parent": 100,
+      "parent": 88,
       "x": 394,
       "y": 16,
       "w": 44,
@@ -1407,7 +1267,7 @@
     },
     {
       "type": "container",
-      "parent": 80,
+      "parent": 70,
       "x": 28,
       "y": 280,
       "w": 424,
@@ -1418,18 +1278,8 @@
       "border_width": 1
     },
     {
-      "type": "container",
-      "parent": 108,
-      "x": 16,
-      "y": 15,
-      "w": 22,
-      "h": 22,
-      "bg_color": "#38BDF8",
-      "radius": 11
-    },
-    {
       "type": "label",
-      "parent": 108,
+      "parent": 95,
       "x": 56,
       "y": 14,
       "w": 70,
@@ -1443,7 +1293,7 @@
     },
     {
       "type": "label",
-      "parent": 108,
+      "parent": 95,
       "x": 118,
       "y": 18,
       "w": 44,
@@ -1457,7 +1307,7 @@
     },
     {
       "type": "container",
-      "parent": 108,
+      "parent": 95,
       "x": 262,
       "y": 24,
       "w": 120,
@@ -1467,7 +1317,7 @@
     },
     {
       "type": "container",
-      "parent": 108,
+      "parent": 95,
       "x": 280,
       "y": 22,
       "w": 65,
@@ -1482,7 +1332,7 @@
     },
     {
       "type": "label",
-      "parent": 108,
+      "parent": 95,
       "x": 210,
       "y": 16,
       "w": 40,
@@ -1496,7 +1346,7 @@
     },
     {
       "type": "label",
-      "parent": 108,
+      "parent": 95,
       "x": 394,
       "y": 16,
       "w": 44,
@@ -1510,7 +1360,7 @@
     },
     {
       "type": "container",
-      "parent": 80,
+      "parent": 70,
       "x": 28,
       "y": 340,
       "w": 424,
@@ -1521,18 +1371,8 @@
       "border_width": 1
     },
     {
-      "type": "container",
-      "parent": 116,
-      "x": 16,
-      "y": 15,
-      "w": 22,
-      "h": 22,
-      "bg_color": "#38BDF8",
-      "radius": 11
-    },
-    {
       "type": "label",
-      "parent": 116,
+      "parent": 102,
       "x": 56,
       "y": 14,
       "w": 70,
@@ -1546,7 +1386,7 @@
     },
     {
       "type": "label",
-      "parent": 116,
+      "parent": 102,
       "x": 118,
       "y": 18,
       "w": 44,
@@ -1560,7 +1400,7 @@
     },
     {
       "type": "container",
-      "parent": 116,
+      "parent": 102,
       "x": 262,
       "y": 24,
       "w": 120,
@@ -1570,7 +1410,7 @@
     },
     {
       "type": "container",
-      "parent": 116,
+      "parent": 102,
       "x": 271,
       "y": 22,
       "w": 64,
@@ -1585,7 +1425,7 @@
     },
     {
       "type": "label",
-      "parent": 116,
+      "parent": 102,
       "x": 210,
       "y": 16,
       "w": 40,
@@ -1599,7 +1439,7 @@
     },
     {
       "type": "label",
-      "parent": 116,
+      "parent": 102,
       "x": 394,
       "y": 16,
       "w": 44,
@@ -1613,7 +1453,7 @@
     },
     {
       "type": "label",
-      "parent": 80,
+      "parent": 70,
       "x": 120,
       "y": 398,
       "w": 240,
@@ -1622,31 +1462,6 @@
       "font_size": 12,
       "fg_color": "#6E788A",
       "font": "fonts/DejaVuSans.ttf",
-      "text_align": "center"
-    },
-    {
-      "type": "container",
-      "parent": 80,
-      "x": 364,
-      "y": 418,
-      "w": 60,
-      "h": 30,
-      "bg_color": "#0C0F16",
-      "radius": 6,
-      "border_color": "#2A3040",
-      "border_width": 2
-    },
-    {
-      "type": "label",
-      "parent": 125,
-      "x": 0,
-      "y": 2,
-      "w": 60,
-      "h": 24,
-      "text": "\u25b2\u25bc",
-      "font_size": 13,
-      "fg_color": "#4A5468",
-      "font": "fonts/DejaVuSans-Bold.ttf",
       "text_align": "center"
     },
     {
@@ -1664,7 +1479,7 @@
     },
     {
       "type": "container",
-      "parent": 127,
+      "parent": 110,
       "x": 0,
       "y": 0,
       "w": 480,
@@ -1675,7 +1490,7 @@
     },
     {
       "type": "label",
-      "parent": 127,
+      "parent": 110,
       "x": 28,
       "y": 30,
       "w": 300,
@@ -1688,7 +1503,7 @@
     },
     {
       "type": "container",
-      "parent": 127,
+      "parent": 110,
       "x": 28,
       "y": 76,
       "w": 208,
@@ -1700,7 +1515,7 @@
     },
     {
       "type": "label",
-      "parent": 130,
+      "parent": 113,
       "x": 14,
       "y": 12,
       "w": 80,
@@ -1713,7 +1528,7 @@
     },
     {
       "type": "label",
-      "parent": 130,
+      "parent": 113,
       "x": 108,
       "y": 12,
       "w": 86,
@@ -1727,7 +1542,7 @@
     },
     {
       "type": "container",
-      "parent": 130,
+      "parent": 113,
       "x": 23,
       "y": 137,
       "w": 6,
@@ -1737,7 +1552,7 @@
     },
     {
       "type": "container",
-      "parent": 130,
+      "parent": 113,
       "x": 28,
       "y": 115,
       "w": 6,
@@ -1747,7 +1562,7 @@
     },
     {
       "type": "container",
-      "parent": 130,
+      "parent": 113,
       "x": 42,
       "y": 95,
       "w": 6,
@@ -1757,7 +1572,7 @@
     },
     {
       "type": "container",
-      "parent": 130,
+      "parent": 113,
       "x": 62,
       "y": 80,
       "w": 6,
@@ -1767,7 +1582,7 @@
     },
     {
       "type": "container",
-      "parent": 130,
+      "parent": 113,
       "x": 88,
       "y": 73,
       "w": 6,
@@ -1777,7 +1592,7 @@
     },
     {
       "type": "container",
-      "parent": 130,
+      "parent": 113,
       "x": 114,
       "y": 73,
       "w": 6,
@@ -1787,7 +1602,7 @@
     },
     {
       "type": "container",
-      "parent": 130,
+      "parent": 113,
       "x": 139,
       "y": 80,
       "w": 6,
@@ -1797,7 +1612,7 @@
     },
     {
       "type": "container",
-      "parent": 130,
+      "parent": 113,
       "x": 160,
       "y": 95,
       "w": 6,
@@ -1807,7 +1622,7 @@
     },
     {
       "type": "container",
-      "parent": 130,
+      "parent": 113,
       "x": 174,
       "y": 115,
       "w": 6,
@@ -1817,7 +1632,7 @@
     },
     {
       "type": "container",
-      "parent": 130,
+      "parent": 113,
       "x": 179,
       "y": 137,
       "w": 6,
@@ -1827,7 +1642,7 @@
     },
     {
       "type": "container",
-      "parent": 130,
+      "parent": 113,
       "x": 123,
       "y": 71,
       "w": 14,
@@ -1842,7 +1657,7 @@
     },
     {
       "type": "container",
-      "parent": 130,
+      "parent": 113,
       "x": 14,
       "y": 142,
       "w": 180,
@@ -1852,7 +1667,7 @@
     },
     {
       "type": "label",
-      "parent": 130,
+      "parent": 113,
       "x": 14,
       "y": 156,
       "w": 80,
@@ -1866,7 +1681,7 @@
     },
     {
       "type": "label",
-      "parent": 130,
+      "parent": 113,
       "x": 14,
       "y": 178,
       "w": 80,
@@ -1879,7 +1694,7 @@
     },
     {
       "type": "label",
-      "parent": 130,
+      "parent": 113,
       "x": 110,
       "y": 156,
       "w": 84,
@@ -1893,7 +1708,7 @@
     },
     {
       "type": "label",
-      "parent": 130,
+      "parent": 113,
       "x": 110,
       "y": 178,
       "w": 84,
@@ -1906,7 +1721,7 @@
     },
     {
       "type": "container",
-      "parent": 127,
+      "parent": 110,
       "x": 248,
       "y": 76,
       "w": 204,
@@ -1918,7 +1733,7 @@
     },
     {
       "type": "label",
-      "parent": 149,
+      "parent": 132,
       "x": 14,
       "y": 12,
       "w": 80,
@@ -1931,7 +1746,7 @@
     },
     {
       "type": "button",
-      "parent": 149,
+      "parent": 132,
       "x": 96,
       "y": 16,
       "w": 10,
@@ -1946,7 +1761,7 @@
     },
     {
       "type": "button",
-      "parent": 149,
+      "parent": 132,
       "x": 112,
       "y": 16,
       "w": 10,
@@ -1961,7 +1776,7 @@
     },
     {
       "type": "button",
-      "parent": 149,
+      "parent": 132,
       "x": 128,
       "y": 16,
       "w": 10,
@@ -1976,7 +1791,7 @@
     },
     {
       "type": "container",
-      "parent": 149,
+      "parent": 132,
       "x": 0,
       "y": 0,
       "w": 204,
@@ -1989,331 +1804,101 @@
       ]
     },
     {
-      "type": "container",
-      "parent": 154,
-      "x": 152,
-      "y": 98,
-      "w": 4,
-      "h": 4,
+      "type": "arc",
+      "parent": 137,
+      "x": 50,
+      "y": 58,
+      "w": 104,
+      "h": 104,
+      "min": 0,
+      "max": 360,
+      "value": 360,
+      "start_angle": 0,
+      "sweep": 360,
+      "thickness": 3,
       "bg_color": "#5A6478",
-      "radius": 2
-    },
-    {
-      "type": "container",
-      "parent": 154,
-      "x": 151,
-      "y": 105,
-      "w": 4,
-      "h": 4,
-      "bg_color": "#5A6478",
-      "radius": 2
-    },
-    {
-      "type": "container",
-      "parent": 154,
-      "x": 149,
-      "y": 113,
-      "w": 4,
-      "h": 4,
-      "bg_color": "#5A6478",
-      "radius": 2
-    },
-    {
-      "type": "container",
-      "parent": 154,
-      "x": 146,
-      "y": 119,
-      "w": 4,
-      "h": 4,
-      "bg_color": "#5A6478",
-      "radius": 2
-    },
-    {
-      "type": "container",
-      "parent": 154,
-      "x": 141,
-      "y": 126,
-      "w": 4,
-      "h": 4,
-      "bg_color": "#5A6478",
-      "radius": 2
-    },
-    {
-      "type": "container",
-      "parent": 154,
-      "x": 136,
-      "y": 131,
-      "w": 4,
-      "h": 4,
-      "bg_color": "#5A6478",
-      "radius": 2
-    },
-    {
-      "type": "container",
-      "parent": 154,
-      "x": 130,
-      "y": 136,
-      "w": 4,
-      "h": 4,
-      "bg_color": "#5A6478",
-      "radius": 2
-    },
-    {
-      "type": "container",
-      "parent": 154,
-      "x": 123,
-      "y": 139,
-      "w": 4,
-      "h": 4,
-      "bg_color": "#5A6478",
-      "radius": 2
-    },
-    {
-      "type": "container",
-      "parent": 154,
-      "x": 101,
-      "y": 141,
-      "w": 4,
-      "h": 4,
-      "bg_color": "#5A6478",
-      "radius": 2
-    },
-    {
-      "type": "container",
-      "parent": 154,
-      "x": 93,
-      "y": 139,
-      "w": 4,
-      "h": 4,
-      "bg_color": "#5A6478",
-      "radius": 2
-    },
-    {
-      "type": "container",
-      "parent": 154,
-      "x": 87,
-      "y": 136,
-      "w": 4,
-      "h": 4,
-      "bg_color": "#5A6478",
-      "radius": 2
-    },
-    {
-      "type": "container",
-      "parent": 154,
-      "x": 80,
-      "y": 131,
-      "w": 4,
-      "h": 4,
-      "bg_color": "#5A6478",
-      "radius": 2
-    },
-    {
-      "type": "container",
-      "parent": 154,
-      "x": 75,
-      "y": 126,
-      "w": 4,
-      "h": 4,
-      "bg_color": "#5A6478",
-      "radius": 2
-    },
-    {
-      "type": "container",
-      "parent": 154,
-      "x": 70,
-      "y": 119,
-      "w": 4,
-      "h": 4,
-      "bg_color": "#5A6478",
-      "radius": 2
-    },
-    {
-      "type": "container",
-      "parent": 154,
-      "x": 67,
-      "y": 113,
-      "w": 4,
-      "h": 4,
-      "bg_color": "#5A6478",
-      "radius": 2
-    },
-    {
-      "type": "container",
-      "parent": 154,
-      "x": 65,
-      "y": 91,
-      "w": 4,
-      "h": 4,
-      "bg_color": "#5A6478",
-      "radius": 2
-    },
-    {
-      "type": "container",
-      "parent": 154,
-      "x": 67,
-      "y": 83,
-      "w": 4,
-      "h": 4,
-      "bg_color": "#5A6478",
-      "radius": 2
-    },
-    {
-      "type": "container",
-      "parent": 154,
-      "x": 70,
-      "y": 76,
-      "w": 4,
-      "h": 4,
-      "bg_color": "#5A6478",
-      "radius": 2
-    },
-    {
-      "type": "container",
-      "parent": 154,
-      "x": 75,
-      "y": 70,
-      "w": 4,
-      "h": 4,
-      "bg_color": "#5A6478",
-      "radius": 2
-    },
-    {
-      "type": "container",
-      "parent": 154,
-      "x": 80,
-      "y": 65,
-      "w": 4,
-      "h": 4,
-      "bg_color": "#5A6478",
-      "radius": 2
-    },
-    {
-      "type": "container",
-      "parent": 154,
-      "x": 86,
-      "y": 60,
-      "w": 4,
-      "h": 4,
-      "bg_color": "#5A6478",
-      "radius": 2
-    },
-    {
-      "type": "container",
-      "parent": 154,
-      "x": 93,
-      "y": 57,
-      "w": 4,
-      "h": 4,
-      "bg_color": "#5A6478",
-      "radius": 2
-    },
-    {
-      "type": "container",
-      "parent": 154,
-      "x": 115,
-      "y": 55,
-      "w": 4,
-      "h": 4,
-      "bg_color": "#5A6478",
-      "radius": 2
-    },
-    {
-      "type": "container",
-      "parent": 154,
-      "x": 123,
-      "y": 57,
-      "w": 4,
-      "h": 4,
-      "bg_color": "#5A6478",
-      "radius": 2
-    },
-    {
-      "type": "container",
-      "parent": 154,
-      "x": 130,
-      "y": 60,
-      "w": 4,
-      "h": 4,
-      "bg_color": "#5A6478",
-      "radius": 2
-    },
-    {
-      "type": "container",
-      "parent": 154,
-      "x": 136,
-      "y": 65,
-      "w": 4,
-      "h": 4,
-      "bg_color": "#5A6478",
-      "radius": 2
-    },
-    {
-      "type": "container",
-      "parent": 154,
-      "x": 141,
-      "y": 70,
-      "w": 4,
-      "h": 4,
-      "bg_color": "#5A6478",
-      "radius": 2
-    },
-    {
-      "type": "container",
-      "parent": 154,
-      "x": 146,
-      "y": 76,
-      "w": 4,
-      "h": 4,
-      "bg_color": "#5A6478",
-      "radius": 2
-    },
-    {
-      "type": "container",
-      "parent": 154,
-      "x": 149,
-      "y": 83,
-      "w": 4,
-      "h": 4,
-      "bg_color": "#5A6478",
-      "radius": 2
-    },
-    {
-      "type": "container",
-      "parent": 154,
-      "x": 85,
-      "y": 100,
-      "w": 25,
-      "h": 25,
-      "bg_color": "#22D3EE",
-      "radius": 2
-    },
-    {
-      "type": "container",
-      "parent": 154,
-      "x": 104,
-      "y": 94,
-      "w": 12,
-      "h": 12,
-      "bg_color": "#FFFFFF",
-      "radius": 6
+      "fg_color": "#5A6478",
+      "interactive": false,
+      "name": "wind_ring"
     },
     {
       "type": "label",
-      "parent": 154,
-      "x": 14,
-      "y": 118,
-      "w": 40,
+      "parent": 137,
+      "x": 92,
+      "y": 32,
+      "w": 20,
       "h": 18,
       "text": "N",
-      "font_size": 12,
+      "font_size": 13,
       "fg_color": "#8A93A6",
-      "font": "fonts/DejaVuSans.ttf",
+      "font": "fonts/DejaVuSans-Bold.ttf",
       "text_align": "center"
     },
     {
       "type": "label",
-      "parent": 154,
+      "parent": 137,
+      "x": 92,
+      "y": 168,
+      "w": 20,
+      "h": 18,
+      "text": "S",
+      "font_size": 13,
+      "fg_color": "#8A93A6",
+      "font": "fonts/DejaVuSans-Bold.ttf",
+      "text_align": "center"
+    },
+    {
+      "type": "label",
+      "parent": 137,
+      "x": 162,
+      "y": 101,
+      "w": 20,
+      "h": 18,
+      "text": "E",
+      "font_size": 13,
+      "fg_color": "#8A93A6",
+      "font": "fonts/DejaVuSans-Bold.ttf",
+      "text_align": "center"
+    },
+    {
+      "type": "label",
+      "parent": 137,
+      "x": 22,
+      "y": 101,
+      "w": 20,
+      "h": 18,
+      "text": "W",
+      "font_size": 13,
+      "fg_color": "#8A93A6",
+      "font": "fonts/DejaVuSans-Bold.ttf",
+      "text_align": "center"
+    },
+    {
+      "type": "needle",
+      "parent": 137,
+      "x": 50,
+      "y": 58,
+      "w": 104,
+      "h": 104,
+      "angle": 135,
+      "thickness": 4,
+      "tail_length": 14,
+      "fg_color": "#22D3EE",
+      "name": "wind_needle"
+    },
+    {
+      "type": "container",
+      "parent": 137,
+      "x": 97,
+      "y": 105,
+      "w": 10,
+      "h": 10,
+      "bg_color": "#FFFFFF",
+      "radius": 5
+    },
+    {
+      "type": "label",
+      "parent": 137,
       "x": 176,
       "y": 118,
       "w": 40,
@@ -2322,11 +1907,12 @@
       "font_size": 12,
       "fg_color": "#8A93A6",
       "font": "fonts/DejaVuSans.ttf",
-      "text_align": "center"
+      "text_align": "center",
+      "hidden": true
     },
     {
       "type": "container",
-      "parent": 149,
+      "parent": 132,
       "x": 0,
       "y": 0,
       "w": 204,
@@ -2341,7 +1927,7 @@
     },
     {
       "type": "label",
-      "parent": 188,
+      "parent": 139,
       "x": 14,
       "y": 44,
       "w": 90,
@@ -2354,7 +1940,7 @@
     },
     {
       "type": "container",
-      "parent": 188,
+      "parent": 139,
       "x": 52,
       "y": 48,
       "w": 130,
@@ -2364,7 +1950,7 @@
     },
     {
       "type": "container",
-      "parent": 188,
+      "parent": 139,
       "x": 52,
       "y": 48,
       "w": 120,
@@ -2375,7 +1961,7 @@
     },
     {
       "type": "label",
-      "parent": 188,
+      "parent": 139,
       "x": 52,
       "y": 60,
       "w": 130,
@@ -2389,7 +1975,7 @@
     },
     {
       "type": "label",
-      "parent": 188,
+      "parent": 139,
       "x": 14,
       "y": 84,
       "w": 90,
@@ -2402,7 +1988,7 @@
     },
     {
       "type": "container",
-      "parent": 188,
+      "parent": 139,
       "x": 52,
       "y": 88,
       "w": 130,
@@ -2412,7 +1998,7 @@
     },
     {
       "type": "container",
-      "parent": 188,
+      "parent": 139,
       "x": 52,
       "y": 88,
       "w": 98,
@@ -2423,7 +2009,7 @@
     },
     {
       "type": "label",
-      "parent": 188,
+      "parent": 139,
       "x": 52,
       "y": 100,
       "w": 130,
@@ -2437,7 +2023,7 @@
     },
     {
       "type": "label",
-      "parent": 188,
+      "parent": 139,
       "x": 14,
       "y": 124,
       "w": 90,
@@ -2450,7 +2036,7 @@
     },
     {
       "type": "container",
-      "parent": 188,
+      "parent": 139,
       "x": 52,
       "y": 128,
       "w": 130,
@@ -2460,7 +2046,7 @@
     },
     {
       "type": "container",
-      "parent": 188,
+      "parent": 139,
       "x": 52,
       "y": 128,
       "w": 76,
@@ -2471,7 +2057,7 @@
     },
     {
       "type": "label",
-      "parent": 188,
+      "parent": 139,
       "x": 52,
       "y": 140,
       "w": 130,
@@ -2485,7 +2071,7 @@
     },
     {
       "type": "container",
-      "parent": 149,
+      "parent": 132,
       "x": 0,
       "y": 0,
       "w": 204,
@@ -2500,7 +2086,7 @@
     },
     {
       "type": "container",
-      "parent": 201,
+      "parent": 152,
       "x": 20,
       "y": 100,
       "w": 14,
@@ -2511,7 +2097,7 @@
     },
     {
       "type": "container",
-      "parent": 201,
+      "parent": 152,
       "x": 42,
       "y": 86,
       "w": 14,
@@ -2522,7 +2108,7 @@
     },
     {
       "type": "container",
-      "parent": 201,
+      "parent": 152,
       "x": 64,
       "y": 104,
       "w": 14,
@@ -2533,7 +2119,7 @@
     },
     {
       "type": "container",
-      "parent": 201,
+      "parent": 152,
       "x": 86,
       "y": 78,
       "w": 14,
@@ -2544,7 +2130,7 @@
     },
     {
       "type": "container",
-      "parent": 201,
+      "parent": 152,
       "x": 108,
       "y": 92,
       "w": 14,
@@ -2555,7 +2141,7 @@
     },
     {
       "type": "container",
-      "parent": 201,
+      "parent": 152,
       "x": 130,
       "y": 70,
       "w": 14,
@@ -2566,7 +2152,7 @@
     },
     {
       "type": "container",
-      "parent": 201,
+      "parent": 152,
       "x": 152,
       "y": 96,
       "w": 14,
@@ -2577,7 +2163,7 @@
     },
     {
       "type": "container",
-      "parent": 201,
+      "parent": 152,
       "x": 174,
       "y": 82,
       "w": 14,
@@ -2588,7 +2174,7 @@
     },
     {
       "type": "label",
-      "parent": 201,
+      "parent": 152,
       "x": 14,
       "y": 138,
       "w": 180,
@@ -2601,7 +2187,7 @@
     },
     {
       "type": "label",
-      "parent": 149,
+      "parent": 132,
       "x": 14,
       "y": 152,
       "w": 120,
@@ -2617,7 +2203,7 @@
     },
     {
       "type": "label",
-      "parent": 149,
+      "parent": 132,
       "x": 120,
       "y": 154,
       "w": 60,
@@ -2633,7 +2219,7 @@
     },
     {
       "type": "container",
-      "parent": 127,
+      "parent": 110,
       "x": 28,
       "y": 300,
       "w": 130,
@@ -2645,7 +2231,7 @@
     },
     {
       "type": "label",
-      "parent": 213,
+      "parent": 164,
       "x": 12,
       "y": 8,
       "w": 110,
@@ -2658,7 +2244,7 @@
     },
     {
       "type": "label",
-      "parent": 213,
+      "parent": 164,
       "x": 12,
       "y": 26,
       "w": 110,
@@ -2672,7 +2258,7 @@
     },
     {
       "type": "container",
-      "parent": 127,
+      "parent": 110,
       "x": 176,
       "y": 300,
       "w": 110,
@@ -2684,7 +2270,7 @@
     },
     {
       "type": "label",
-      "parent": 216,
+      "parent": 167,
       "x": 12,
       "y": 8,
       "w": 90,
@@ -2697,7 +2283,7 @@
     },
     {
       "type": "label",
-      "parent": 216,
+      "parent": 167,
       "x": 12,
       "y": 26,
       "w": 90,
@@ -2711,7 +2297,7 @@
     },
     {
       "type": "container",
-      "parent": 127,
+      "parent": 110,
       "x": 304,
       "y": 300,
       "w": 148,
@@ -2723,7 +2309,7 @@
     },
     {
       "type": "label",
-      "parent": 219,
+      "parent": 170,
       "x": 12,
       "y": 8,
       "w": 128,
@@ -2736,7 +2322,7 @@
     },
     {
       "type": "label",
-      "parent": 219,
+      "parent": 170,
       "x": 12,
       "y": 26,
       "w": 128,
@@ -2747,19 +2333,6 @@
       "font": "fonts/DejaVuSans-Bold.ttf",
       "text_align": "left",
       "name": "details_precip"
-    },
-    {
-      "type": "label",
-      "parent": 127,
-      "x": 28,
-      "y": 424,
-      "w": 240,
-      "h": 20,
-      "text": "\u25b2 Home    \u25bc System",
-      "font_size": 12,
-      "fg_color": "#6E788A",
-      "font": "fonts/DejaVuSans.ttf",
-      "text_align": "left"
     },
     {
       "type": "layer",
@@ -2777,7 +2350,7 @@
     },
     {
       "type": "label",
-      "parent": 223,
+      "parent": 180,
       "x": 28,
       "y": 30,
       "w": 300,
@@ -2789,20 +2362,21 @@
       "text_align": "left"
     },
     {
-      "type": "container",
-      "parent": 223,
+      "type": "button",
+      "parent": 180,
       "x": 28,
       "y": 80,
       "w": 424,
       "h": 76,
       "bg_color": "#0A0F1A",
       "radius": 10,
+      "callback": "open_wifi",
       "border_color": "#1A2436",
       "border_width": 1
     },
     {
       "type": "container",
-      "parent": 225,
+      "parent": 182,
       "x": 16,
       "y": 20,
       "w": 26,
@@ -2812,7 +2386,7 @@
     },
     {
       "type": "label",
-      "parent": 225,
+      "parent": 182,
       "x": 60,
       "y": 14,
       "w": 200,
@@ -2825,7 +2399,7 @@
     },
     {
       "type": "label",
-      "parent": 225,
+      "parent": 182,
       "x": 60,
       "y": 42,
       "w": 260,
@@ -2841,7 +2415,7 @@
     },
     {
       "type": "label",
-      "parent": 225,
+      "parent": 182,
       "x": 328,
       "y": 26,
       "w": 64,
@@ -2854,30 +2428,20 @@
     },
     {
       "type": "button",
-      "parent": 223,
-      "x": 28,
-      "y": 80,
-      "w": 424,
-      "h": 76,
-      "bg_color": "#0A0F1A",
-      "radius": 10,
-      "callback": "open_wifi"
-    },
-    {
-      "type": "container",
-      "parent": 223,
+      "parent": 180,
       "x": 28,
       "y": 168,
       "w": 424,
       "h": 76,
       "bg_color": "#0A0F1A",
       "radius": 10,
+      "callback": "open_city",
       "border_color": "#1A2436",
       "border_width": 1
     },
     {
       "type": "container",
-      "parent": 231,
+      "parent": 187,
       "x": 16,
       "y": 20,
       "w": 26,
@@ -2887,7 +2451,7 @@
     },
     {
       "type": "label",
-      "parent": 231,
+      "parent": 187,
       "x": 60,
       "y": 14,
       "w": 200,
@@ -2900,7 +2464,7 @@
     },
     {
       "type": "label",
-      "parent": 231,
+      "parent": 187,
       "x": 60,
       "y": 42,
       "w": 300,
@@ -2916,7 +2480,7 @@
     },
     {
       "type": "label",
-      "parent": 231,
+      "parent": 187,
       "x": 312,
       "y": 26,
       "w": 80,
@@ -2928,19 +2492,8 @@
       "text_align": "right"
     },
     {
-      "type": "button",
-      "parent": 223,
-      "x": 28,
-      "y": 168,
-      "w": 424,
-      "h": 76,
-      "bg_color": "#0A0F1A",
-      "radius": 10,
-      "callback": "open_city"
-    },
-    {
       "type": "container",
-      "parent": 223,
+      "parent": 180,
       "x": 28,
       "y": 256,
       "w": 424,
@@ -2952,7 +2505,7 @@
     },
     {
       "type": "label",
-      "parent": 223,
+      "parent": 180,
       "x": 46,
       "y": 268,
       "w": 200,
@@ -2965,7 +2518,7 @@
     },
     {
       "type": "label",
-      "parent": 223,
+      "parent": 180,
       "x": 362,
       "y": 268,
       "w": 72,
@@ -2981,7 +2534,7 @@
     },
     {
       "type": "container",
-      "parent": 223,
+      "parent": 180,
       "x": 46,
       "y": 306,
       "w": 388,
@@ -2991,7 +2544,7 @@
     },
     {
       "type": "slider",
-      "parent": 223,
+      "parent": 180,
       "name": "system_brightness_slider",
       "bind": "system_brightness_slider",
       "bind_target": "value",
@@ -3011,7 +2564,7 @@
     },
     {
       "type": "container",
-      "parent": 223,
+      "parent": 180,
       "x": 28,
       "y": 352,
       "w": 424,
@@ -3023,7 +2576,7 @@
     },
     {
       "type": "label",
-      "parent": 223,
+      "parent": 180,
       "x": 46,
       "y": 362,
       "w": 300,
@@ -3036,7 +2589,7 @@
     },
     {
       "type": "label",
-      "parent": 223,
+      "parent": 180,
       "x": 46,
       "y": 390,
       "w": 200,
@@ -3049,7 +2602,7 @@
     },
     {
       "type": "toggle",
-      "parent": 223,
+      "parent": 180,
       "name": "autodim_toggle_widget",
       "x": 374,
       "y": 368,
@@ -3065,7 +2618,7 @@
     },
     {
       "type": "label",
-      "parent": 245,
+      "parent": 200,
       "x": 12,
       "y": 8,
       "w": 20,
@@ -3078,19 +2631,6 @@
       "name": "autodim_label",
       "bind": "autodim_label",
       "bind_target": "text"
-    },
-    {
-      "type": "label",
-      "parent": 223,
-      "x": 28,
-      "y": 424,
-      "w": 240,
-      "h": 20,
-      "text": "\u25b2 Details",
-      "font_size": 12,
-      "fg_color": "#6E788A",
-      "font": "fonts/DejaVuSans.ttf",
-      "text_align": "left"
     },
     {
       "type": "layer",
@@ -3111,7 +2651,7 @@
     },
     {
       "type": "label",
-      "parent": 248,
+      "parent": 202,
       "x": 28,
       "y": 26,
       "w": 280,
@@ -3124,7 +2664,7 @@
     },
     {
       "type": "button",
-      "parent": 248,
+      "parent": 202,
       "x": 356,
       "y": 26,
       "w": 96,
@@ -3135,7 +2675,7 @@
     },
     {
       "type": "label",
-      "parent": 250,
+      "parent": 204,
       "x": 0,
       "y": 6,
       "w": 96,
@@ -3148,7 +2688,7 @@
     },
     {
       "type": "label",
-      "parent": 248,
+      "parent": 202,
       "x": 28,
       "y": 60,
       "w": 420,
@@ -3161,7 +2701,7 @@
     },
     {
       "type": "list",
-      "parent": 248,
+      "parent": 202,
       "x": 28,
       "y": 88,
       "w": 424,
@@ -3192,7 +2732,7 @@
     },
     {
       "type": "container",
-      "parent": 248,
+      "parent": 202,
       "x": 28,
       "y": 188,
       "w": 424,
@@ -3209,7 +2749,7 @@
     },
     {
       "type": "label",
-      "parent": 254,
+      "parent": 208,
       "x": 12,
       "y": 12,
       "w": 130,
@@ -3223,7 +2763,7 @@
     },
     {
       "type": "label",
-      "parent": 254,
+      "parent": 208,
       "x": 96,
       "y": 8,
       "w": 200,
@@ -3240,7 +2780,7 @@
     },
     {
       "type": "button",
-      "parent": 254,
+      "parent": 208,
       "x": 306,
       "y": 7,
       "w": 84,
@@ -3251,7 +2791,7 @@
     },
     {
       "type": "label",
-      "parent": 257,
+      "parent": 211,
       "x": 0,
       "y": 5,
       "w": 84,
@@ -3264,7 +2804,7 @@
     },
     {
       "type": "button",
-      "parent": 248,
+      "parent": 202,
       "x": 332,
       "y": 430,
       "w": 120,
@@ -3275,7 +2815,7 @@
     },
     {
       "type": "label",
-      "parent": 259,
+      "parent": 213,
       "x": 0,
       "y": 7,
       "w": 120,
@@ -3288,7 +2828,7 @@
     },
     {
       "type": "label",
-      "parent": 248,
+      "parent": 202,
       "x": 28,
       "y": 438,
       "w": 260,
@@ -3317,7 +2857,7 @@
     },
     {
       "type": "label",
-      "parent": 262,
+      "parent": 216,
       "x": 28,
       "y": 26,
       "w": 200,
@@ -3330,7 +2870,7 @@
     },
     {
       "type": "button",
-      "parent": 262,
+      "parent": 216,
       "x": 356,
       "y": 26,
       "w": 96,
@@ -3341,7 +2881,7 @@
     },
     {
       "type": "label",
-      "parent": 264,
+      "parent": 218,
       "x": 0,
       "y": 6,
       "w": 96,
@@ -3354,7 +2894,7 @@
     },
     {
       "type": "label",
-      "parent": 262,
+      "parent": 216,
       "x": 28,
       "y": 62,
       "w": 424,
@@ -3367,7 +2907,7 @@
     },
     {
       "type": "label",
-      "parent": 262,
+      "parent": 216,
       "x": 28,
       "y": 82,
       "w": 424,
@@ -3380,7 +2920,7 @@
     },
     {
       "type": "container",
-      "parent": 262,
+      "parent": 216,
       "x": 28,
       "y": 112,
       "w": 424,
@@ -3392,7 +2932,7 @@
     },
     {
       "type": "label",
-      "parent": 268,
+      "parent": 222,
       "x": 16,
       "y": 11,
       "w": 392,
@@ -3409,7 +2949,7 @@
     },
     {
       "type": "label",
-      "parent": 262,
+      "parent": 216,
       "x": 28,
       "y": 172,
       "w": 424,
@@ -3422,7 +2962,7 @@
     },
     {
       "type": "button",
-      "parent": 262,
+      "parent": 216,
       "x": 28,
       "y": 198,
       "w": 120,
@@ -3433,7 +2973,7 @@
     },
     {
       "type": "label",
-      "parent": 271,
+      "parent": 225,
       "x": 0,
       "y": 7,
       "w": 120,
@@ -3446,7 +2986,7 @@
     },
     {
       "type": "label",
-      "parent": 262,
+      "parent": 216,
       "x": 168,
       "y": 206,
       "w": 280,
@@ -3472,7 +3012,7 @@
     },
     {
       "type": "keyboard",
-      "parent": 274,
+      "parent": 228,
       "x": 0,
       "y": 0,
       "w": 480,
@@ -3494,7 +3034,7 @@
     },
     {
       "type": "label",
-      "parent": 248,
+      "parent": 202,
       "x": 190,
       "y": 34,
       "w": 160,

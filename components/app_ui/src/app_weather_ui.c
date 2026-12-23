@@ -579,7 +579,10 @@ static void vertical_swipe_nav(struct app_weather_ui *app, int32_t dy, int32_t d
     if (abs(dy) < PW_SWIPE_MIN_PX || abs(dy) * 2 < abs(dx) * 3) {
         return;
     }
-    const bool up = dy < 0;
+    /* Device-observed: the pointer Y axis runs opposite to physical up here, so
+     * a physical up-swipe yields dy > 0. Invert to keep the intended mapping
+     * (up -> Details, down -> System). Re-verify across screen rotations. */
+    const bool up = dy > 0;
     switch (app->overlay) {
     case OVERLAY_NONE: {
         /* PageFlow page changes emit no event, so the cached app->page goes
@@ -979,6 +982,36 @@ esp_gsp_err_t app_weather_ui_destroy(app_weather_ui_handle_t *handle)
     return ESP_GSP_OK;
 }
 
+/* Normalize an angle in degrees into [0, 360). Plain arithmetic (no libm) so
+ * the same source links in both the ESP-IDF firmware and the sim native
+ * backend, which does not link libm. */
+static float normalize_deg(float deg)
+{
+    while (deg >= 360.0f) {
+        deg -= 360.0f;
+    }
+    while (deg < 0.0f) {
+        deg += 360.0f;
+    }
+    return deg;
+}
+
+/* 8-point compass abbreviation for a meteorological (FROM) direction in
+ * degrees. Returns NULL for NaN so callers can skip the update. */
+static const char *wind_direction_label(float deg)
+{
+    static const char *const kPoints[] = {"N", "NE", "E", "SE",
+                                          "S", "SW", "W", "NW"};
+    if (isnan(deg)) {
+        return NULL;
+    }
+    int idx = (int)(normalize_deg(deg + 22.5f) / 45.0f);
+    if (idx >= 8) {
+        idx = 0; /* Rounding edge at exactly 360°. */
+    }
+    return kPoints[idx];
+}
+
 void app_weather_ui_on_scheduler_state(app_weather_ui_handle_t handle,
                                        pw_sched_state_t state, bool has_error,
                                        int64_t retry_delay_ms)
@@ -1035,6 +1068,22 @@ void app_weather_ui_on_scheduler_state(app_weather_ui_handle_t handle,
         remember_error(app, gsp_weather_home_humidity_set_text(app->ui, buf));
         snprintf(buf, sizeof(buf), "Wind %.0f km/h", (double)s->wind_speed_kmh);
         remember_error(app, gsp_weather_home_wind_set_text(app->ui, buf));
+        /* Details compass: the needle points downwind (where the wind blows
+         * TO); wind_direction_deg is meteorological (FROM), so add 180°. */
+        if (!isnan(s->wind_direction_deg)) {
+            float downwind = normalize_deg(s->wind_direction_deg + 180.0f);
+            remember_error(app, gsp_weather_wind_needle_set_angle(
+                                  app->ui, (int32_t)(downwind + 0.5f)));
+            const char *dir = wind_direction_label(s->wind_direction_deg);
+            if (dir != NULL) {
+                remember_error(app, gsp_weather_details_wind_dir_set_text(
+                                     app->ui, dir));
+            }
+        }
+        if (!isnan(s->wind_speed_kmh)) {
+            snprintf(buf, sizeof(buf), "%.0f km/h", (double)s->wind_speed_kmh);
+            remember_error(app, gsp_weather_details_wind_set_text(app->ui, buf));
+        }
         snprintf(buf, sizeof(buf), "%.0f hPa", (double)s->pressure_hpa);
         remember_error(app, gsp_weather_home_pressure_set_text(app->ui, buf));
         snprintf(buf, sizeof(buf), "%s", pub.city);
