@@ -1,0 +1,444 @@
+{
+  "schema_version": 1,
+  "status": "fail",
+  "scenario": {
+    "schema_version": 1,
+    "timeout_seconds": 120,
+    "checks": [
+      "swipe up opens Details from Home; swipe down closes it",
+      "swipe down opens System from Home",
+      "System swipe up opens Details; Details swipe down returns Home",
+      "Wi-Fi overlay opens from the System row; CANCEL returns Home (row-select tap: known sim gap, pending device validation)",
+      "City overlay opens from the System row; CANCEL returns Home",
+      "System swipe down closes back to Home",
+      "horizontal swipe warps to the hourly page",
+      "vertical swipe on the hourly page is inert (no overlay, still hourly)"
+    ],
+    "steps": [
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "screenshot",
+        "file": "01-home.png"
+      },
+      {
+        "action": "drag",
+        "x1": 240,
+        "y1": 340,
+        "x2": 240,
+        "y2": 140
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "details",
+        "visible": true,
+        "check": "swipe up opens Details from Home; swipe down closes it"
+      },
+      {
+        "action": "screenshot",
+        "file": "02-details.png"
+      },
+      {
+        "action": "drag",
+        "x1": 240,
+        "y1": 140,
+        "x2": 240,
+        "y2": 340
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "details",
+        "visible": false,
+        "check": "swipe up opens Details from Home; swipe down closes it"
+      },
+      {
+        "action": "drag",
+        "x1": 240,
+        "y1": 140,
+        "x2": 240,
+        "y2": 340
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "system",
+        "visible": true,
+        "check": "swipe down opens System from Home"
+      },
+      {
+        "action": "screenshot",
+        "file": "03-system.png"
+      },
+      {
+        "action": "drag",
+        "x1": 240,
+        "y1": 340,
+        "x2": 240,
+        "y2": 140
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "system",
+        "visible": false,
+        "check": "System swipe up opens Details; Details swipe down returns Home"
+      },
+      {
+        "action": "expect_visible",
+        "name": "details",
+        "visible": true,
+        "check": "System swipe up opens Details; Details swipe down returns Home"
+      },
+      {
+        "action": "screenshot",
+        "file": "04-system-to-details.png"
+      },
+      {
+        "action": "drag",
+        "x1": 240,
+        "y1": 140,
+        "x2": 240,
+        "y2": 340
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "details",
+        "visible": false,
+        "check": "System swipe up opens Details; Details swipe down returns Home"
+      },
+      {
+        "action": "drag",
+        "x1": 240,
+        "y1": 140,
+        "x2": 240,
+        "y2": 340
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "system",
+        "visible": true,
+        "check": "swipe down opens System from Home"
+      },
+      {
+        "action": "tap",
+        "x": 240,
+        "y": 118,
+        "callbacks": [
+          "open_wifi"
+        ]
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "wifi_overlay",
+        "visible": true,
+        "check": "Wi-Fi overlay opens from the System row; CANCEL returns Home (row-select tap: known sim gap, pending device validation)"
+      },
+      {
+        "action": "screenshot",
+        "file": "05-wifi-scan.png"
+      },
+      {
+        "action": "tap",
+        "x": 404,
+        "y": 43,
+        "callbacks": [
+          "wifi_cancel"
+        ]
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "wifi_overlay",
+        "visible": false,
+        "check": "Wi-Fi overlay opens from the System row; CANCEL returns Home (row-select tap: known sim gap, pending device validation)"
+      },
+      {
+        "action": "drag",
+        "x1": 240,
+        "y1": 140,
+        "x2": 240,
+        "y2": 340
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "system",
+        "visible": true,
+        "check": "swipe down opens System from Home"
+      },
+      {
+        "action": "tap",
+        "x": 240,
+        "y": 206,
+        "callbacks": [
+          "open_city"
+        ]
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "city_overlay",
+        "visible": true,
+        "check": "City overlay opens from the System row; CANCEL returns Home"
+      },
+      {
+        "action": "screenshot",
+        "file": "06-city.png"
+      },
+      {
+        "action": "tap",
+        "x": 404,
+        "y": 43,
+        "callbacks": [
+          "city_cancel"
+        ]
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "city_overlay",
+        "visible": false,
+        "check": "City overlay opens from the System row; CANCEL returns Home"
+      },
+      {
+        "action": "drag",
+        "x1": 240,
+        "y1": 140,
+        "x2": 240,
+        "y2": 340
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "system",
+        "visible": true,
+        "check": "swipe down opens System from Home"
+      },
+      {
+        "action": "drag",
+        "x1": 240,
+        "y1": 140,
+        "x2": 240,
+        "y2": 340
+      },
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "expect_visible",
+        "name": "system",
+        "visible": false,
+        "check": "System swipe down closes back to Home"
+      },
+      {
+        "action": "drag",
+        "x1": 400,
+        "y1": 240,
+        "x2": 80,
+        "y2": 240
+      },
+      {
+        "action": "wait",
+        "frames": 10
+      },
+      {
+        "action": "expect_visible",
+        "name": "hourly_page",
+        "visible": true,
+        "check": "horizontal swipe warps to the hourly page"
+      },
+      {
+        "action": "screenshot",
+        "file": "07-hourly.png"
+      },
+      {
+        "action": "drag",
+        "x1": 240,
+        "y1": 340,
+        "x2": 240,
+        "y2": 140
+      },
+      {
+        "action": "wait",
+        "frames": 6
+      },
+      {
+        "action": "expect_visible",
+        "name": "hourly_page",
+        "visible": true,
+        "check": "vertical swipe on the hourly page is inert (no overlay, still hourly)"
+      },
+      {
+        "action": "expect_visible",
+        "name": "details",
+        "visible": false,
+        "check": "vertical swipe on the hourly page is inert (no overlay, still hourly)"
+      },
+      {
+        "action": "expect_visible",
+        "name": "system",
+        "visible": false,
+        "check": "vertical swipe on the hourly page is inert (no overlay, still hourly)"
+      },
+      {
+        "action": "screenshot",
+        "file": "08-hourly-vertical-inert.png"
+      }
+    ]
+  },
+  "steps": [],
+  "error": "Command '['/home/ekank/.espressif/tools/cmake/4.0.3/bin/cmake', '--build', '/home/ekank/Documents/mosaico/weather/projects/pixel_weather/build-sim', '--config', 'Release', '--target', 'weather_backend', 'weather_backend_module', '--parallel']' returned non-zero exit status 2.",
+  "elapsed_seconds": 1.934,
+  "evidence_scope": "scenario did not start; no runtime observations were collected",
+  "tool_contract": {
+    "component_version": "1.12.1",
+    "simulator": {
+      "abi_version": 1,
+      "bridge_input_interceptor_version": 0,
+      "capabilities": 255,
+      "component_event_cursor_version": 1,
+      "component_events_version": 1,
+      "component_motion_version": 1,
+      "dropdown_option_text_version": 1,
+      "dynamic_backend_abi_version": 1,
+      "dynamic_backend_loader_supported": false,
+      "font_catalog_version": 1,
+      "font_outline_drivers": [
+        "truetype",
+        "cff"
+      ],
+      "keyboard_text_version": 1,
+      "resource_memory_version": 1,
+      "runtime_input_query_version": 1,
+      "runtime_version": "1.12.1",
+      "wait_component_version": 1
+    },
+    "version_match": true
+  },
+  "check_coverage": {
+    "scope": "declared assertions only; not complete product coverage",
+    "complete": false,
+    "checks": [
+      {
+        "name": "swipe up opens Details from Home; swipe down closes it",
+        "status": "not_run",
+        "steps": [
+          5,
+          9
+        ]
+      },
+      {
+        "name": "swipe down opens System from Home",
+        "status": "not_run",
+        "steps": [
+          12,
+          24,
+          34,
+          44
+        ]
+      },
+      {
+        "name": "System swipe up opens Details; Details swipe down returns Home",
+        "status": "not_run",
+        "steps": [
+          16,
+          17,
+          21
+        ]
+      },
+      {
+        "name": "Wi-Fi overlay opens from the System row; CANCEL returns Home (row-select tap: known sim gap, pending device validation)",
+        "status": "not_run",
+        "steps": [
+          27,
+          31
+        ]
+      },
+      {
+        "name": "City overlay opens from the System row; CANCEL returns Home",
+        "status": "not_run",
+        "steps": [
+          37,
+          41
+        ]
+      },
+      {
+        "name": "System swipe down closes back to Home",
+        "status": "not_run",
+        "steps": [
+          47
+        ]
+      },
+      {
+        "name": "horizontal swipe warps to the hourly page",
+        "status": "not_run",
+        "steps": [
+          50
+        ]
+      },
+      {
+        "name": "vertical swipe on the hourly page is inert (no overlay, still hourly)",
+        "status": "not_run",
+        "steps": [
+          54,
+          55,
+          56
+        ]
+      }
+    ],
+    "unverified": [
+      "swipe up opens Details from Home; swipe down closes it",
+      "swipe down opens System from Home",
+      "System swipe up opens Details; Details swipe down returns Home",
+      "Wi-Fi overlay opens from the System row; CANCEL returns Home (row-select tap: known sim gap, pending device validation)",
+      "City overlay opens from the System row; CANCEL returns Home",
+      "System swipe down closes back to Home",
+      "horizontal swipe warps to the hourly page",
+      "vertical swipe on the hourly page is inert (no overlay, still hourly)"
+    ]
+  }
+}
