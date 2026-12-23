@@ -210,19 +210,26 @@ def build_home(flow_idx):
           bold=True, name="home_stale", bind="home_stale", parent=home,
           hidden=True)
 
-    # Metric row (tappable -> Details)
+    # Metric row (tappable -> Details). The three metric icons are real
+    # pixel-art image slots (icons.bin entries 10/11/12: drop/wind/gauge,
+    # round-6 — the old plain colored containers read as "broken" once the
+    # value-only labels removed the word prefixes). Authored before the
+    # labels so they paint on top (GSP paint order = array order).
     metrics = button(SAFE, 356, W - 2 * SAFE, 56, "nav_details",
                      name="metrics_row", parent=home, color="#060A12",
                      radius=10)
-    container(8, 14, 16, 26, color=SKY, radius=8, parent=metrics)
+    image(8, 16, 24, 24, "../assets/icons/icon_drop.png",
+          name="home_icon_humidity", parent=metrics)
     label(34, 6, 90, 26, "55%", size=18, bold=True,
           name="home_humidity", bind="home_humidity", parent=metrics)
     label(34, 32, 90, 18, "Humidity", size=12, color=DIM, parent=metrics)
-    container(152, 16, 26, 6, color=SKY, radius=3, parent=metrics)
+    image(152, 16, 24, 24, "../assets/icons/icon_wind.png",
+          name="home_icon_wind", parent=metrics)
     label(188, 6, 130, 26, "12 km/h NW", size=18, bold=True,
           name="home_wind", bind="home_wind", parent=metrics)
     label(188, 32, 130, 18, "Wind", size=12, color=DIM, parent=metrics)
-    container(332, 14, 22, 22, color=SKY, radius=11, parent=metrics)
+    image(332, 16, 24, 24, "../assets/icons/icon_gauge.png",
+          name="home_icon_pressure", parent=metrics)
     label(364, 6, 100, 26, "1014 hPa", size=18, bold=True,
           name="home_pressure", bind="home_pressure", parent=metrics)
     label(364, 32, 100, 18, "Pressure", size=12, color=DIM, parent=metrics)
@@ -436,7 +443,12 @@ def build_system():
                    dynamic=["visible"])
     label(SAFE, 30, 300, 34, "SYSTEM", size=26, bold=True, parent=system)
 
-    # Wi-Fi row (tap -> Wi-Fi overlay)
+    # Wi-Fi row (tap -> Wi-Fi overlay). Paint order: the opaque button is
+    # authored BEFORE its labels so the labels paint on top (GSP paint order
+    # = objects array order; a button authored after its labels covers them —
+    # round-6 regression).
+    wifi_btn = button(SAFE, 80, W - 2 * SAFE, 76, "open_wifi", name="wifi_btn",
+                      parent=system, color=PANEL, radius=10)
     wifi_row = panel(SAFE, 80, W - 2 * SAFE, 76, parent=system)
     container(16, 20, 26, 26, color=GREEN, radius=13, parent=wifi_row)
     label(60, 14, 200, 26, "Wi-Fi", size=20, bold=True, parent=wifi_row)
@@ -444,10 +456,10 @@ def build_system():
           name="system_wifi", bind="system_wifi", parent=wifi_row)
     label(W - 2 * SAFE - 80 - 16, 26, 64, 26, "OPEN", size=16, color=CYAN,
           bold=True, align="right", parent=wifi_row)
-    button(SAFE, 80, W - 2 * SAFE, 76, "open_wifi", name="wifi_btn",
-           parent=system, color=PANEL, radius=10)
 
     # City row (tap -> city overlay; battery panel removed per user decision)
+    city_btn = button(SAFE, 168, W - 2 * SAFE, 76, "open_city", name="city_btn",
+                      parent=system, color=PANEL, radius=10)
     city_row = panel(SAFE, 168, W - 2 * SAFE, 76, parent=system)
     container(16, 20, 26, 26, color=ORANGE, radius=13, parent=city_row)
     label(60, 14, 200, 26, "City", size=20, bold=True, parent=city_row)
@@ -455,8 +467,6 @@ def build_system():
           color=DIM, name="system_city", bind="system_city", parent=city_row)
     label(W - 2 * SAFE - 96 - 16, 26, 80, 26, "CHANGE", size=16, color=CYAN,
           bold=True, align="right", parent=city_row)
-    button(SAFE, 168, W - 2 * SAFE, 76, "open_city", name="city_btn",
-           parent=system, color=PANEL, radius=10)
 
     # Brightness panel. The slider widget owns the track position and
     # delivers the authored value (10..100) in the event arg on
@@ -611,9 +621,15 @@ def build_keyboard():
 def main():
     skyline()
 
+    # `enabled: true` opts the flow into the runtime enabled property so the
+    # controller can disable paging while Details is open (round-6: a
+    # horizontal swipe on Details cycled the wind variant but also paged the
+    # flow behind it). The controller toggles it via
+    # esp_gsp_component_set_enabled(GSP_WEATHER_OBJ_KEY_FLOW, ...).
     flow = add({"type": "page_flow", "parent": -1, "x": 0, "y": 0, "w": W,
                 "h": H, "name": "flow", "page_count": 3, "selected": 0,
                 "axis": "horizontal", "cyclic": True, "bar_height": 0,
+                "enabled": True,
                 "pages": ["home_page", "hourly_page", "multiday_page"]})
     build_home(flow)
     build_hourly(flow)

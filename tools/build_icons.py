@@ -27,7 +27,9 @@ Blob layout (little-endian):
 Icon order (fixed; the controller maps WMO codes onto it):
     0 sun    1 cloud    2 rain    3 snow    4 storm
     5 sun_alt    6 cloud_alt    7 rain_alt    8 snow_alt    9 storm_alt
-(alt variants use the row accent: sun/cloud/rain/snow/storm accents above)
+    (alt variants use the row accent: sun/cloud/rain/snow/storm accents above)
+    10 drop    11 wind    12 gauge   (Home metric-row icons, round-6;
+     accent-only #38BDF8 glyphs, appended last to keep 0-9 stable)
 
 Usage:
     python3 tools/build_icons.py           # generate + pack + self-verify
@@ -124,7 +126,51 @@ GRIDS = {
         "...##.......",
         "............",
     ],
-}
+    # Home metric-row icons (round-6): the mockup's drop/wind/gauge grids,
+    # accent-only ('o' cells) so they read as colored glyphs on the metric
+    # row's dark panel. Rendered at the same 2 px/cell as the forecast icons.
+    "drop": [
+        "............",
+        "............",
+        "....##......",
+        "...####.....",
+        "...####.....",
+        "..######....",
+        "..######....",
+        ".########...",
+        ".########...",
+        "..######....",
+        "............",
+        "............",
+    ],
+    "wind": [
+        "............",
+        "............",
+        "............",
+        "########....",
+        "............",
+        "..######....",
+        "........##..",
+        "########....",
+        "............",
+        "...####.....",
+        "............",
+        "............",
+    ],
+    "gauge": [
+        "............",
+        "...####.....",
+        "..#....#....",
+        ".#..oo..#...",
+        "#...oo...#..",
+        "#...oo...#..",
+        "#..oooo..#..",
+        ".#..oo..#...",
+        "..#....#....",
+        "...####.....",
+        "............",
+        "............",
+    ],}
 
 # (name, accent) pairs in blob order: the five white-accent icons first,
 # then the five row-accent variants used by the hourly/multi-day rows.
@@ -139,6 +185,11 @@ VARIANTS = [
     ("rain", (34, 211, 238)),     # #22D3EE (row accent)
     ("snow", (255, 255, 255)),    # #FFFFFF
     ("storm", (251, 146, 60)),    # #FB923C
+    # Home metric-row icons (round-6), accent-only glyphs in the mockup's
+    # metric blue. Appended last so forecast indices 0-9 stay stable.
+    ("drop", (56, 189, 248)),     # #38BDF8
+    ("wind", (56, 189, 248)),     # #38BDF8
+    ("gauge", (56, 189, 248)),    # #38BDF8
 ]
 
 

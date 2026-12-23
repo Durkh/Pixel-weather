@@ -45,6 +45,7 @@
 #include "esp_attr.h"
 #include "esp_log.h"
 #include "esp_gsp.h"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include <time.h>
@@ -76,7 +77,7 @@ extern const uint8_t _binary_icons_bin_end[] asm("_binary_icons_bin_end");
 #define PWIC_MAGIC 0x43495750u
 #define PWIC_HEADER_SIZE 12u
 #define PWIC_ENTRY_SIZE 8u
-#define PWIC_COUNT 10u
+#define PWIC_COUNT 13u
 /* Blob order: 0-4 white-accent (sun, cloud, rain, snow, storm),
  * 5-9 row-accent variants of the same five. */
 #define PWIC_SUN 0u
@@ -144,6 +145,18 @@ struct app_weather_ui {
      * last submitted row per page, so a 2 Hz tick only re-submits on change. */
     uint8_t hourly_icon_slot;  /* Last hourly row submitted (0xFF = none). */
     uint8_t daily_icon_slot;   /* Last multi-day row submitted (0xFF = none). */
+    /* Clock keep-alive (round-6): the device clock can be frozen when SNTP
+     * never syncs (time(NULL) stuck below PW_SCHED_CLOCK_MIN_EPOCH) or stops
+     * advancing. The 2 Hz skyline tick measures monotonic elapsed time and,
+     * when time(NULL) has not moved for >= 1 s, advances the last shown time
+     * by the elapsed delta so the clock keeps ticking. `clock_anchor_*` is
+     * the wall-clock time at the last anchor; `clock_frozen_ms` how long
+     * time(NULL) has been stuck (resets as soon as it moves again). */
+    uint64_t clock_anchor_ms;    /* esp_timer_get_time() at the last anchor. */
+    time_t clock_anchor_epoch;   /* time(NULL) at the last anchor. */
+    int year, month, day, hour, minute; /* Last shown wall-clock components. */
+    uint32_t clock_frozen_ms;    /* How long time(NULL) has been stationary. */
+    bool clock_valid;            /* A wall-clock time has been shown at least once. */
     esp_gsp_err_t last_error;
 };
 
@@ -528,8 +541,24 @@ static void clock_tick(struct app_weather_ui *app)
     ui_published_t pub;
     publish_read(&pub);
 
-    int year, month, day, hour, minute, wday;
+    /* Round-6 keep-alive: measure monotonic elapsed time every tick. When
+     * time(NULL) is stationary for >= 1 s (SNTP never synced, or the clock
+     * stopped advancing), advance the last shown wall-clock time by the
+     * elapsed delta so the clock keeps ticking. A real time(NULL) jump (NTP
+     * sync) resets the anchor and wins. */
+    const uint64_t now_ms = (uint64_t)esp_timer_get_time() / 1000;
     const time_t now = time(NULL);
+    if (!app->clock_valid || now != app->clock_anchor_epoch ||
+        app->clock_frozen_ms == 0) {
+        app->clock_anchor_epoch = now;
+        app->clock_frozen_ms = 0;
+        app->clock_anchor_ms = now_ms;
+    } else {
+        app->clock_frozen_ms += (uint32_t)(now_ms - app->clock_anchor_ms);
+        app->clock_anchor_ms = now_ms;
+    }
+
+    int year, month, day, hour, minute, wday;
     const bool synced = now >= PW_SCHED_CLOCK_MIN_EPOCH;
     struct tm tm_local;
     bool have_time = false;
@@ -540,6 +569,35 @@ static void clock_tick(struct app_weather_ui *app)
         hour = tm_local.tm_hour;
         minute = tm_local.tm_min;
         wday = tm_local.tm_wday; /* Sunday-indexed; the table below matches. */
+        have_time = true;
+    } else if (app->clock_valid && app->clock_frozen_ms >= 1000) {
+        /* Frozen clock: advance the last shown time by the elapsed delta
+         * (integer calendar math, no tz database). */
+        int64_t epoch = pw_days_from_civil(app->year, app->month, app->day) *
+                        86400 + app->hour * 3600 + app->minute * 60;
+        epoch += (int64_t)(app->clock_frozen_ms / 1000);
+        int64_t days = epoch / 86400;
+        int64_t rem = epoch % 86400;
+        if (rem < 0) {
+            rem += 86400;
+            days -= 1;
+        }
+        /* Civil-from-days inverse (Hinnant). */
+        days += 719468;
+        const int64_t era = (days >= 0 ? days : days - 146096) / 146097;
+        const int64_t doe = days - era * 146097;
+        const int64_t yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+        const int64_t y = yoe + era * 400;
+        const int64_t doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+        const int64_t mp = (5 * doy + 2) / 153;
+        const int64_t d = doy - (153 * mp + 2) / 5 + 1;
+        const int64_t m = mp + (mp < 10 ? 3 : -9);
+        year = (int)(y + (m <= 2 ? 1 : 0));
+        month = (int)m;
+        day = (int)d;
+        hour = (int)(rem / 3600);
+        minute = (int)((rem % 3600) / 60);
+        wday = (int)((pw_days_from_civil(year, month, day) + 3) % 7);
         have_time = true;
     } else if (pub.has_snapshot) {
         /* Unsynced clock: fall back to the snapshot's city-local
@@ -557,6 +615,13 @@ static void clock_tick(struct app_weather_ui *app)
     if (!have_time) {
         return; /* No time source yet: keep the scene defaults. */
     }
+    /* Remember the shown time as the keep-alive anchor. */
+    app->year = year;
+    app->month = month;
+    app->day = day;
+    app->hour = hour;
+    app->minute = minute;
+    app->clock_valid = true;
 
     char buf[64];
     snprintf(buf, sizeof(buf), "%02d:%02d", hour, minute);
@@ -635,6 +700,9 @@ static void skyline_tick(esp_gsp_handle_t ui, void *user_ctx)
 #define OVERLAY_DETAILS 3
 #define OVERLAY_SYSTEM 4
 
+/* Defined below (page-flow paging toggle used by overlay_open/close). */
+static void flow_set_paging(struct app_weather_ui *app, bool enabled);
+
 /* Show or hide the shared on-screen keyboard. The keyboard composite itself
  * carries no runtime visibility property (gspc rejects dynamic visible for
  * keyboards), so it lives inside the kb_layer container, which is toggled
@@ -656,6 +724,8 @@ static void overlay_close(struct app_weather_ui *app)
         break;
     case OVERLAY_DETAILS:
         remember_error(app, gsp_weather_details_set_visible(app->ui, false));
+        /* Details closed: hand horizontal swipes back to the page_flow. */
+        flow_set_paging(app, true);
         break;
     case OVERLAY_SYSTEM:
         remember_error(app, gsp_weather_system_set_visible(app->ui, false));
@@ -767,6 +837,17 @@ static void connect_tick(esp_gsp_handle_t ui, void *user_ctx)
     }
 }
 
+/* Page-flow paging is disabled while Details is open so a horizontal swipe
+ * there cycles the wind variant without also paging the flow behind it
+ * (round-6). The flow authors `enabled: true` (gen_scene.py), which exposes
+ * the runtime enabled property esp_gsp_component_set_enabled toggles. */
+static void flow_set_paging(struct app_weather_ui *app, bool enabled)
+{
+    remember_error(app, esp_gsp_component_set_enabled(app->ui,
+                                                       GSP_WEATHER_OBJ_KEY_FLOW,
+                                                       enabled));
+}
+
 static void overlay_open(struct app_weather_ui *app, uint8_t overlay)
 {
     overlay_close(app);
@@ -798,6 +879,9 @@ static void overlay_open(struct app_weather_ui *app, uint8_t overlay)
         break;
     case OVERLAY_DETAILS:
         remember_error(app, gsp_weather_details_set_visible(app->ui, true));
+        /* Details owns horizontal swipes (wind-variant cycle); stop the
+         * page_flow behind it from paging too (round-6). */
+        flow_set_paging(app, false);
         break;
     case OVERLAY_SYSTEM:
         remember_error(app, gsp_weather_system_set_visible(app->ui, true));
