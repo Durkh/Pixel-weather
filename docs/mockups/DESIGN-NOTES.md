@@ -56,16 +56,18 @@ panel treatment as Hourly for consistency.
 Two panels: **sun arc** (pixel-dot semicircle, horizon line, sun marker at
 the current day fraction, sunrise/sunset times, daylight duration) and
 **wind compass** (pixel ring, N/E/S/W, needle pointing downwind, speed +
-direction). Bottom row: visibility / UV / precipitation-today chips. The
-spec's "compass variants" are left open — see question 3.
+direction) with the three **variant dots** (16 px, enlarged from the
+original 12 px after round-5 feedback about tappable targets) cycling
+compass → gusts → direction history in place. Bottom row: visibility /
+UV / precipitation-today chips.
 
 ### 05 System
 Pure black (no art — settings, not ambience). Stacked panels: **Wi-Fi row**
 (status + `OPEN` → Wi-Fi overlay), **City row** (resolved city + `CHANGE` →
 city fallback overlay; battery panel removed per user rework), brightness
 slider (10–100 %, chunky white knob, live % readout), and the **Auto Dim at
-Night (23:00–07:00)** toggle (pixel ON/OFF switch, green when on). Swipe up
-returns to Details.
+Night (23:00–07:00)** toggle (pixel ON/OFF switch, green when on). Any vertical swipe returns to
+Home (user ruling 2026-12-23).
 
 ### 06 Wi-Fi setup
 Full-screen panel over a dimmed *night* skyline (first-boot context). Rows:
@@ -108,18 +110,22 @@ effect. Page swiping is locked during setup (noted on-screen).
 
 ## Navigation model (user rework, 2026-12-21 — supersedes the original 5-page swipe)
 
-Two-axis navigation, no warping on the vertical axis:
+Two-axis navigation, no warping on the vertical axis. **Gesture-only**
+(user ruling 2026-12-22, round-1 feedback): the ▲/▼ axis chips, the `H`
+chip and the `V` page-direction chip were all removed from the scene —
+navigation is swipes only, with no on-screen indicators.
 
 - **Horizontal swipe (warps):** Home ↔ Hourly ↔ Multi-Day. Swiping past the
-  ends wraps back to Home (the 3-dot indicator shows position; an `H` chip
-  bottom-center marks the horizontal axis).
-- **Swipe up → Details** (from Home). Details has **no horizontal paging**;
-  swipe **down → System**. System swipe **up → Home** (user ruling
+  ends wraps back to Home.
+- **Swipe up → Details** (from Home). Details has **no horizontal paging**
+  but a **horizontal swipe cycles the wind variants in place** (compass →
+  gusts → direction history; left-swipe = next, right-swipe = previous,
+  matching the three dot buttons). A **vertical** swipe on Details (either
+  direction) dismisses it. System swipe **up → Home** (user ruling
   2026-12-23, supersedes the 2026-12-21 "System swipe up → Details": the
   user reported the System screen felt stateless — swiping up from System
   must return to the screen the user came from, Home; Details is reachable
-  from Home only). The vertical exits are disabled on Hourly and Multi-Day
-  (a `V` chip shows the available vertical direction per page).
+  from Home only). The vertical exits are disabled on Hourly and Multi-Day.
 - **System page:** battery panel **removed**; a **City** row added (shows the
   resolved city + "set from host config"). Tapping the **Wi-Fi** row opens
   the Wi-Fi setup overlay; tapping **City** opens the city fallback entry
@@ -154,6 +160,44 @@ Two-axis navigation, no warping on the vertical axis:
    `shared/city_code` NVS entry written from the host (Vibe Settings >
    Shared information, or the app's `set_city` RPC). Mockup 07 now states
    this on-screen.
+
+## Round-5 production decisions (2026-12-23, device feedback)
+
+- **Metric labels carry no category prefix.** Home humidity/wind/pressure
+  show the value only (`"73%"`, `"10 km/h"`, `"1013 hPa"`); the chunky
+  pixel icons on the metric row are the legend (user feedback: repeating
+  "Wind"/"Humidity" next to the icon is redundant). Same rule applies to
+  any future stat row.
+- **Clock source is dual, not static.** The clock/date use the NTP-synced
+  device clock once it is past `PW_SCHED_CLOCK_MIN_EPOCH` (1600000000,
+  2020-09-13); before sync they fall back to the snapshot's city-local
+  observation time (Open-Meteo `timezone=auto` → local wall time), so the
+  clock is live on first fetch even with SNTP not yet locked. The date
+  line reads `WD, MON DD  ·  CITY` — the city is part of the date line
+  and refreshes with the resolved city on every scheduler state (the
+  round-4 scene-default "São Paulo" could never be overwritten when the
+  city name was empty; it is now bound to live data).
+- **Wi-Fi scan-unavailable UX.** The ESP-IDF Wi-Fi driver cannot scan
+  while the station is associated, so the System page Wi-Fi row shows the
+  real associated SSID (`pw_net_ssid_get`, display-only, never logged),
+  and the Wi-Fi overlay shows `Connected — scan needs disconnect` instead
+  of a silently empty scan list. Disconnecting the station re-enables
+  scanning.
+- **Wind-variant dots are 16×16 px** (enlarged from 12 px after round-5
+  feedback that the cycle affordance was hard to hit), and a horizontal
+  swipe on Details cycles the same variants in place (see navigation
+  model above).
+- **Scene generator is the single source of truth.** `tools/gen_scene.py`
+  regenerates `components/app_ui/ui/main.json`; hand edits to main.json
+  are overwritten. The generator now also emits every button's `name`
+  into the compiled API (round-5 fix — the button-name field was dropped
+  by the helper), so scenarios and tooling can address objects by name.
+- **Sim scenario drags must follow the device-observed pointer mapping.**
+  The device pointer Y axis runs inverted (physical up-swipe yields
+  dy > 0; round-2 flip, not rotation-aware). Scenarios authored before
+  the flip (8, 10) used the old drag direction and had to be corrected
+  (System opens on a 340→140 drag, Details on 140→340); scenario-1-probe
+  is the reference for swipe directions.
 
 ## Original open questions (resolved above)
 
