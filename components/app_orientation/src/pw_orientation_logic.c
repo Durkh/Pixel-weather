@@ -12,11 +12,12 @@
  * The UI stays upright when the panel's up-edge faces the sky:
  *   sky = +y (portrait, top edge up)    ->   0
  *   sky = -y (portrait, upside down)    -> 180
- *   sky = +x (right edge up)            -> 270
- *   sky = -x (left edge up)             ->  90
- * The 90/270 pair encodes the MADCTL rotation direction. If the panel turns out
- * to counter-rotate on hardware, swap those two constants — it is the only
- * change the mapping needs; the hysteresis/dwell logic below is unaffected. */
+ *   sky = +x (right edge up)            ->  90
+ *   sky = -x (left edge up)             -> 270
+ * The 90/270 pair encodes the MADCTL rotation direction. Verified on hardware
+ * 2026-12-22: 180° rendered correctly but 90° showed the opposite orientation,
+ * so the two constants are swapped from the original assumption; the
+ * hysteresis/dwell logic below is unaffected. */
 int pw_orientation_suggest_deg(float ax, float ay, float az)
 {
     const float ax_abs = fabsf(ax);
@@ -32,7 +33,7 @@ int pw_orientation_suggest_deg(float ax, float ay, float az)
     if (ay_abs >= ax_abs) {
         return ay >= 0.0f ? PW_ROTATE_0 : PW_ROTATE_180;
     }
-    return ax >= 0.0f ? PW_ROTATE_270 : PW_ROTATE_90;
+    return ax >= 0.0f ? PW_ROTATE_90 : PW_ROTATE_270;
 }
 
 void pw_orientation_state_init(pw_orientation_state_t *state, pw_rotation_deg_t initial)
