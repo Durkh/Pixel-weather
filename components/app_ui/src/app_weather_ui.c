@@ -145,18 +145,18 @@ struct app_weather_ui {
      * last submitted row per page, so a 2 Hz tick only re-submits on change. */
     uint8_t hourly_icon_slot;  /* Last hourly row submitted (0xFF = none). */
     uint8_t daily_icon_slot;   /* Last multi-day row submitted (0xFF = none). */
-    /* Clock keep-alive (round-6): the device clock can be frozen when SNTP
-     * never syncs (time(NULL) stuck below PW_SCHED_CLOCK_MIN_EPOCH) or stops
-     * advancing. The 2 Hz skyline tick measures monotonic elapsed time and,
-     * when time(NULL) has not moved for >= 1 s, advances the last shown time
-     * by the elapsed delta so the clock keeps ticking. `clock_anchor_*` is
-     * the wall-clock time at the last anchor; `clock_frozen_ms` how long
-     * time(NULL) has been stuck (resets as soon as it moves again). */
-    uint64_t clock_anchor_ms;    /* esp_timer_get_time() at the last anchor. */
-    time_t clock_anchor_epoch;   /* time(NULL) at the last anchor. */
+    /* Clock keep-alive (round-7): on ESP-IDF an unsynced time(NULL) still
+     * advances with uptime, so the round-6 "time(NULL) stationary" detection
+     * never fired on the device. The displayed time is now driven by the
+     * last anchored wall time plus monotonic elapsed whenever the device
+     * clock is unsynced. `clock_anchor_ms` is the esp_timer_get_time() at
+     * the last anchor; `clock_anchor_epoch_ms` the wall-clock epoch (ms)
+     * at that anchor; `clock_frozen_ms` the elapsed ms since the anchor. */
+    uint64_t clock_anchor_ms;        /* esp_timer_get_time() at the last anchor. */
+    int64_t clock_anchor_epoch_ms;   /* Wall-clock epoch (ms) at the last anchor. */
     int year, month, day, hour, minute; /* Last shown wall-clock components. */
-    uint32_t clock_frozen_ms;    /* How long time(NULL) has been stationary. */
-    bool clock_valid;            /* A wall-clock time has been shown at least once. */
+    uint32_t clock_frozen_ms;        /* Elapsed ms since the last anchor. */
+    bool clock_valid;                /* A wall-clock time has been shown at least once. */
     esp_gsp_err_t last_error;
 };
 
@@ -541,25 +541,16 @@ static void clock_tick(struct app_weather_ui *app)
     ui_published_t pub;
     publish_read(&pub);
 
-    /* Round-6 keep-alive: measure monotonic elapsed time every tick. When
-     * time(NULL) is stationary for >= 1 s (SNTP never synced, or the clock
-     * stopped advancing), advance the last shown wall-clock time by the
-     * elapsed delta so the clock keeps ticking. A real time(NULL) jump (NTP
-     * sync) resets the anchor and wins. */
+    /* Round-7 keep-alive: on ESP-IDF an unsynced time(NULL) still advances
+     * with uptime, so the display is driven by the last anchored wall time
+     * plus monotonic elapsed whenever the device clock is unsynced. A real
+     * NTP sync (time(NULL) past PW_SCHED_CLOCK_MIN_EPOCH) re-anchors and
+     * wins. */
     const uint64_t now_ms = (uint64_t)esp_timer_get_time() / 1000;
     const time_t now = time(NULL);
-    if (!app->clock_valid || now != app->clock_anchor_epoch ||
-        app->clock_frozen_ms == 0) {
-        app->clock_anchor_epoch = now;
-        app->clock_frozen_ms = 0;
-        app->clock_anchor_ms = now_ms;
-    } else {
-        app->clock_frozen_ms += (uint32_t)(now_ms - app->clock_anchor_ms);
-        app->clock_anchor_ms = now_ms;
-    }
+    const bool synced = now >= PW_SCHED_CLOCK_MIN_EPOCH;
 
     int year, month, day, hour, minute, wday;
-    const bool synced = now >= PW_SCHED_CLOCK_MIN_EPOCH;
     struct tm tm_local;
     bool have_time = false;
     if (synced && localtime_r(&now, &tm_local) != NULL) {
@@ -570,12 +561,19 @@ static void clock_tick(struct app_weather_ui *app)
         minute = tm_local.tm_min;
         wday = tm_local.tm_wday; /* Sunday-indexed; the table below matches. */
         have_time = true;
-    } else if (app->clock_valid && app->clock_frozen_ms >= 1000) {
-        /* Frozen clock: advance the last shown time by the elapsed delta
-         * (integer calendar math, no tz database). */
-        int64_t epoch = pw_days_from_civil(app->year, app->month, app->day) *
-                        86400 + app->hour * 3600 + app->minute * 60;
-        epoch += (int64_t)(app->clock_frozen_ms / 1000);
+        /* Synced clock: keep the anchor aligned with the real wall clock so
+         * a later loss of sync continues from the true time. */
+        app->clock_anchor_ms = now_ms;
+        app->clock_anchor_epoch_ms = (int64_t)now * 1000;
+        app->clock_frozen_ms = 0;
+    } else if (app->clock_valid) {
+        /* Unsynced: advance the last anchored wall time by the monotonic
+         * elapsed delta since that anchor (integer calendar math, no tz
+         * database). */
+        app->clock_frozen_ms += (uint32_t)(now_ms - app->clock_anchor_ms);
+        app->clock_anchor_ms = now_ms;
+        int64_t epoch = app->clock_anchor_epoch_ms / 1000 +
+                        (int64_t)(app->clock_frozen_ms / 1000);
         int64_t days = epoch / 86400;
         int64_t rem = epoch % 86400;
         if (rem < 0) {
@@ -615,12 +613,21 @@ static void clock_tick(struct app_weather_ui *app)
     if (!have_time) {
         return; /* No time source yet: keep the scene defaults. */
     }
-    /* Remember the shown time as the keep-alive anchor. */
+    /* Remember the shown time as the keep-alive anchor. The synced branch
+     * above already anchored; the snapshot path anchors the shown
+     * city-local time so the unsynced keep-alive advances from it. */
     app->year = year;
     app->month = month;
     app->day = day;
     app->hour = hour;
     app->minute = minute;
+    if (!synced && !app->clock_valid) {
+        app->clock_anchor_ms = now_ms;
+        app->clock_anchor_epoch_ms =
+            (int64_t)pw_days_from_civil(year, month, day) * 86400000 +
+            (int64_t)hour * 3600000 + (int64_t)minute * 60000;
+        app->clock_frozen_ms = 0;
+    }
     app->clock_valid = true;
 
     char buf[64];
@@ -658,7 +665,11 @@ static void clock_tick(struct app_weather_ui *app)
             remember_error(app, gsp_weather_home_updated_set_text(app->ui, buf));
         }
     } else if (pub.has_snapshot) {
-        snprintf(buf, sizeof(buf), "Updated %02d:%02d", hour, minute);
+        /* The snapshot's own observation stamp (city-local), NOT the live
+         * shown time: "Updated" must stay at the fetch time while the clock
+         * keeps ticking past it. */
+        snprintf(buf, sizeof(buf), "Updated %02d:%02d", pub.snapshot.hour,
+                 pub.snapshot.minute);
         remember_error(app, gsp_weather_home_updated_set_text(app->ui, buf));
     }
 }
@@ -1479,11 +1490,19 @@ void app_weather_ui_on_scheduler_state(app_weather_ui_handle_t handle,
             remember_error(app, gsp_weather_home_wind_set_text(app->ui, buf));
         }
         /* Details compass: the needle points downwind (where the wind blows
-         * TO); wind_direction_deg is meteorological (FROM), so add 180°. */
+         * TO); wind_direction_deg is meteorological (FROM), so add 180°.
+         * Round-7: the needle is a raster-line image rotated around the ring
+         * center (image rotation property, 0 deg = up/north, clockwise,
+         * range [-180, 180]); the native needle widget did not align with
+         * the ring on the device. */
         if (!isnan(s->wind_direction_deg)) {
             float downwind = normalize_deg(s->wind_direction_deg + 180.0f);
-            remember_error(app, gsp_weather_wind_needle_set_angle(
-                                  app->ui, (int32_t)(downwind + 0.5f)));
+            int32_t rot = (int32_t)(downwind + 0.5f);
+            if (rot > 180) {
+                rot -= 360;
+            }
+            remember_error(app, gsp_weather_wind_needle_set_rotation(
+                                  app->ui, rot));
             const char *dir = wind_direction_label(s->wind_direction_deg);
             if (dir != NULL) {
                 remember_error(app, gsp_weather_details_wind_dir_set_text(

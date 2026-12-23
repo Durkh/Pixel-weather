@@ -332,8 +332,10 @@ def build_details():
     scrim(0, 0, W, H, 189, parent=details)  # art dimmed to ~26%
     label(SAFE, 30, 300, 34, "DETAILS", size=26, bold=True, parent=details)
 
-    # --- Sun arc panel ---
-    sun_panel = panel(SAFE, 76, 208, 200, parent=details)
+    # --- Sun arc panel (round-7: panels moved up 12 px so the wind
+    # compass/histogram/bars sit higher; the static wind speed/direction
+    # readout moved down with them, below the variant area) ---
+    sun_panel = panel(SAFE, 64, 208, 200, parent=details)
     label(14, 12, 80, 22, "SUN", size=15, color=CYAN, bold=True,
           parent=sun_panel)
     label(108, 12, 86, 22, "11h 36m", size=14, color=DIM, align="right",
@@ -362,8 +364,68 @@ def build_details():
     # --- Wind panel (variants cycle in-place: compass -> gusts -> history;
     # the dots are buttons with dynamic colors for the active indicator.
     # Round-5: 10 px targets were too small to tap reliably on the device —
-    # 16 px dots on a 24 px pitch, right-aligned in the panel header.) ---
-    wind_panel = panel(248, 76, W - SAFE - 248, 200, parent=details)
+    # 16 px dots on a 24 px pitch, right-aligned in the panel header.
+    # Round-7: opaque variant containers are authored BEFORE the header so
+    # the WIND label and dots paint on top (GSP paint order = objects array
+    # order; the containers used to cover them). The native needle widget
+    # was replaced by a raster-line image rotated at runtime: the device
+    # needle did not align with the ring, and the image rotation property
+    # gives exact center-to-edge geometry (user suggestion, round 7).) ---
+    wind_panel = panel(248, 64, W - SAFE - 248, 200, parent=details)
+
+    # Variant 0: compass (visible by default). Ring center at panel-local
+    # (102, 88); the needle image is a raster line cast from the pivot to
+    # the ring edge (assets/icons/needle.png, 88x88) rotated around its
+    # bounding-box center by the controller (0 deg = up/north, clockwise).
+    compass = container(0, 0, 204, 200, parent=wind_panel, name="wind_compass",
+                        dynamic=["visible"])
+    add({"type": "arc", "parent": compass, "x": 58, "y": 44, "w": 88, "h": 88,
+         "min": 0, "max": 360, "value": 360, "start_angle": 0, "sweep": 360,
+         "thickness": 3, "bg_color": "#5A6478", "fg_color": "#5A6478",
+         "interactive": False, "name": "wind_ring"})
+    # Needle toward SE (wind FROM NW); the controller overrides the rotation.
+    add({"type": "image", "parent": compass, "x": 58, "y": 44, "w": 88, "h": 88,
+         "image": "../assets/icons/needle.png", "fit": "native",
+         "name": "wind_needle",
+         "rotation": {"default": 135, "min": -180, "max": 180}})
+    # Pivot dot exactly at the ring center: 96+6 = 102, 82+6 = 88.
+    container(96, 82, 12, 12, color=WHITE, radius=6, parent=compass)
+    # NSEW labels deterministically outside the ring (ring spans x 58..146,
+    # y 44..132 around center 102, 88): N above, S below, W left, E right.
+    label(94, 18, 16, 16, "N", size=12, color=DIM, align="center",
+          parent=compass)
+    label(94, 138, 16, 16, "S", size=12, color=DIM, align="center",
+          parent=compass)
+    label(32, 82, 16, 16, "W", size=12, color=DIM, align="center",
+          parent=compass)
+    label(156, 82, 16, 16, "E", size=12, color=DIM, align="center",
+          parent=compass)
+
+    # Variant 1: gusts (hidden)
+    gusts = container(0, 0, 204, 200, parent=wind_panel, name="wind_gusts",
+                      hidden=True, dynamic=["visible"])
+    for i, (gust, width) in enumerate([("34 km/h", 120), ("28 km/h", 98),
+                                       ("22 km/h", 76)]):
+        label(14, 36 + i * 40, 90, 20, f"G{i + 1}", size=13, color=DIM,
+              parent=gusts)
+        container(52, 40 + i * 40, 130, 10, color="#1C2434", radius=5,
+                  parent=gusts)
+        container(52, 40 + i * 40, width, 10, color=CYAN, radius=5,
+                  name=f"gust_bar_{i}", parent=gusts)
+        label(52, 52 + i * 40, 130, 18, gust, size=13, color=WHITE,
+              name=f"gust_label_{i}", parent=gusts)
+
+    # Variant 2: direction history (hidden)
+    history = container(0, 0, 204, 200, parent=wind_panel, name="wind_history",
+                        hidden=True, dynamic=["visible"])
+    for i, hgt in enumerate([30, 44, 26, 52, 38, 60, 34, 48]):
+        container(20 + i * 22, 122 - hgt, 14, hgt, color=SKY, radius=3,
+                  name=f"hist_bar_{i}", parent=history)
+    label(14, 130, 180, 18, "last 8 hours · direction", size=12, color=DIM,
+          parent=history)
+
+    # Panel header LAST so it paints on top of the opaque variant containers
+    # (round-7 paint-order fix; same rule as the System rows).
     label(14, 12, 80, 22, "WIND", size=15, color=CYAN, bold=True,
           parent=wind_panel)
     for i in range(3):
@@ -372,52 +434,11 @@ def build_details():
              "radius": 8, "callback": f"wind_v{i}", "name": f"wind_dot_{i}",
              "dynamic": ["bg_color"]})
 
-    # Variant 0: compass (visible by default). The ring and needle are the
-    # framework's native arc/needle widgets: the controller rotates the
-    # needle with gsp_weather_wind_needle_set_angle() (downwind direction).
-    compass = container(0, 0, 204, 200, parent=wind_panel, name="wind_compass",
-                        dynamic=["visible"])
-    add({"type": "arc", "parent": compass, "x": 66, "y": 48, "w": 88, "h": 88,
-         "min": 0, "max": 360, "value": 360, "start_angle": 0, "sweep": 360,
-         "thickness": 3, "bg_color": "#5A6478", "fg_color": "#5A6478",
-         "interactive": False, "name": "wind_ring"})
-    # Needle toward SE (wind FROM NW); the controller overrides the angle.
-    add({"type": "needle", "parent": compass, "x": 66, "y": 48, "w": 88,
-         "h": 88, "angle": 135, "thickness": 4, "tail_length": 14,
-         "fg_color": CYAN, "name": "wind_needle"})
-    container(104, 94, 12, 12, color=WHITE, radius=6, parent=compass)
-    label(14, 118, 40, 18, "N", size=12, color=DIM, align="center",
-          parent=compass)
-    label(176, 118, 40, 18, "S", size=12, color=DIM, align="center",
-          parent=compass)
-
-    # Variant 1: gusts (hidden)
-    gusts = container(0, 0, 204, 200, parent=wind_panel, name="wind_gusts",
-                      hidden=True, dynamic=["visible"])
-    for i, (gust, width) in enumerate([("34 km/h", 120), ("28 km/h", 98),
-                                       ("22 km/h", 76)]):
-        label(14, 44 + i * 40, 90, 20, f"G{i + 1}", size=13, color=DIM,
-              parent=gusts)
-        container(52, 48 + i * 40, 130, 10, color="#1C2434", radius=5,
-                  parent=gusts)
-        container(52, 48 + i * 40, width, 10, color=CYAN, radius=5,
-                  name=f"gust_bar_{i}", parent=gusts)
-        label(52, 60 + i * 40, 130, 18, gust, size=13, color=WHITE,
-              name=f"gust_label_{i}", parent=gusts)
-
-    # Variant 2: direction history (hidden)
-    history = container(0, 0, 204, 200, parent=wind_panel, name="wind_history",
-                        hidden=True, dynamic=["visible"])
-    for i, hgt in enumerate([30, 44, 26, 52, 38, 60, 34, 48]):
-        container(20 + i * 22, 130 - hgt, 14, hgt, color=SKY, radius=3,
-                  name=f"hist_bar_{i}", parent=history)
-    label(14, 138, 180, 18, "last 8 hours · direction", size=12, color=DIM,
-          parent=history)
-
-    # Speed/direction readouts (shared by all variants)
-    label(14, 152, 120, 24, "12 km/h", size=18, bold=True,
+    # Speed/direction readouts (shared by all variants): moved DOWN below
+    # the variant area (user round-7: static text down, graphics up).
+    label(14, 168, 120, 24, "12 km/h", size=18, bold=True,
           name="details_wind", bind="details_wind", parent=wind_panel)
-    label(120, 154, 60, 20, "NW", size=14, color=CYAN, bold=True,
+    label(120, 170, 60, 20, "NW", size=14, color=CYAN, bold=True,
           name="details_wind_dir", bind="details_wind_dir", parent=wind_panel)
 
     # --- Bottom chips: visibility / UV / precip today (mockup caption +

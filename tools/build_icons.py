@@ -31,6 +31,11 @@ Icon order (fixed; the controller maps WMO codes onto it):
     10 drop    11 wind    12 gauge   (Home metric-row icons, round-6;
      accent-only #38BDF8 glyphs, appended last to keep 0-9 stable)
 
+Scene placeholder PNGs (assets/icons/icon_*.png) are emitted from the same
+grids for the scene's static image slots; the compass needle (needle.png,
+round-7) is a full-canvas raster line cast from the pivot to the ring edge,
+rotated at runtime by the controller (image rotation property).
+
 Usage:
     python3 tools/build_icons.py           # generate + pack + self-verify
     python3 tools/build_icons.py --check   # verify committed blob only
@@ -49,6 +54,7 @@ OUT = ASSETS / "icons.bin"
 MAGIC = 0x43495750  # "PWIC" as little-endian u32
 VERSION = 1
 PX = 2              # pixels per grid cell (12x12 grid -> 24x24 icon)
+NEEDLE_PX = 88      # compass needle canvas (matches the wind ring size)
 WHITE = (255, 255, 255, 255)
 ENTRY = struct.Struct("<IHH")
 HEADER_FMT = "<IHHI"
@@ -211,6 +217,34 @@ def render(grid_name: str, accent) -> bytes:
     return buf.getvalue()
 
 
+NEEDLE_COLOR = (34, 211, 238)  # #22D3EE cyan, matches the old needle fg
+
+
+def render_needle(size: int) -> bytes:
+    """Compass needle (round-7): a raster line cast from the pivot (canvas
+    center) to the ring edge, plus a short tail behind the pivot, in the
+    pixel-art style of the icon grids. The controller rotates the image at
+    runtime (image rotation property); 0 deg points up (north)."""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    px = img.load()
+    cx = cy = size // 2
+    r_out = size // 2 - 1   # tip stops 1 px inside the canvas edge
+    r_tail = size // 6      # short tail behind the pivot
+    half_w = 1              # 3 px wide line (px = -1..1)
+    for y in range(size):
+        for x in range(size):
+            dx, dy = x - cx, y - cy
+            # Along the needle axis (up = -y): t in [-r_tail, r_out].
+            t = -dy
+            # Perpendicular distance from the axis.
+            perp = abs(dx)
+            if perp <= half_w and -r_tail <= t <= r_out:
+                px[x, y] = (*NEEDLE_COLOR, 255)
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
+
+
 def build() -> bytes:
     payload = bytearray()
     index = []
@@ -255,6 +289,14 @@ def main() -> int:
         ASSETS.mkdir(parents=True, exist_ok=True)
         blob = build()
         OUT.write_bytes(blob)
+        # Scene placeholder PNGs from the same grids (static image slots in
+        # main.json reference these files directly).
+        for grid_name in ("sun", "cloud", "rain", "snow", "storm",
+                          "drop", "wind", "gauge"):
+            (ASSETS / f"icon_{grid_name}.png").write_bytes(
+                render(grid_name, (255, 255, 255)))
+        # Compass needle (round-7): full-canvas raster line.
+        (ASSETS / "needle.png").write_bytes(render_needle(NEEDLE_PX))
     verify(blob)
     print(f"icons.bin OK: {len(blob)} bytes, {len(VARIANTS)} PNG icons")
     return 0
