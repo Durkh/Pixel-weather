@@ -28,6 +28,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include "sdk.h"
 #include "app_weather.h"
@@ -911,6 +912,43 @@ static void test_json_allocation_failure_is_no_mem(void)
     pw_json_free(dom);
 }
 
+/* Round-5 regression: the daily weekday formula was wrong for EVERY date
+ * (bad epoch constant + missing leap-year shift). Anchor the shared helper
+ * on known weekdays and on the C library for a spread of dates. */
+static void test_time_weekday_and_epoch(void)
+{
+    /* Known weekdays, MON-indexed (0 = Monday). */
+    assert(pw_weekday_mon0(1970, 1, 1) == 3);  /* Thursday */
+    assert(pw_weekday_mon0(2024, 1, 1) == 0);  /* Monday */
+    assert(pw_weekday_mon0(2026, 12, 23) == 2); /* Wednesday (round-5 report) */
+    assert(pw_weekday_mon0(2024, 2, 29) == 3); /* Leap day: Thursday */
+    /* Cross-check against gmtime over a wide spread (epoch-day rounding). */
+    for (int y = 1998; y <= 2031; y++) {
+        for (int m = 1; m <= 12; m++) {
+            for (int d = 1; d <= 28; d++) { /* 28 keeps every month valid. */
+                const time_t t = (time_t)pw_days_from_civil(y, m, d) * 86400;
+                const struct tm *tm_utc = gmtime(&t);
+                assert(tm_utc != NULL);
+                const int glibc_mon0 = (tm_utc->tm_wday + 6) % 7;
+                assert(pw_weekday_mon0(y, m, d) == glibc_mon0);
+            }
+        }
+    }
+    /* Epoch estimate: city-local wall time minus the UTC offset. */
+    pw_weather_snapshot_t snap = {0};
+    snap.year = 2026;
+    snap.month = 12;
+    snap.day = 23;
+    snap.hour = 14;
+    snap.minute = 32;
+    snap.utc_offset_seconds = -3 * 3600; /* America/Sao_Paulo */
+    assert(pw_snapshot_local_epoch(&snap) == pw_days_from_civil(2026, 12, 23) * 86400 +
+                                            14 * 3600 + 32 * 60 + 3 * 3600);
+    snap.year = 1969; /* Unusable date: reported as 0, never a negative epoch. */
+    assert(pw_snapshot_local_epoch(&snap) == 0);
+    assert(pw_snapshot_local_epoch(NULL) == 0);
+}
+
 int main(int argc, char **argv)
 {
     if (argc < 2) {
@@ -938,6 +976,7 @@ int main(int argc, char **argv)
         {"geo_cache_contract", test_geo_cache_contract},
         {"json_dom_peak_allocation", test_json_dom_peak_allocation},
         {"json_allocation_failure_is_no_mem", test_json_allocation_failure_is_no_mem},
+        {"time_weekday_and_epoch", test_time_weekday_and_epoch},
     };
     for (size_t i = 0; i < sizeof(tests) / sizeof(tests[0]); ++i) {
         fake_reset();

@@ -30,6 +30,14 @@ static bool s_initialized;
 static volatile bool s_connected;
 static bool s_sntp_started;
 
+/* SSID of the associated network (System page Wi-Fi row, round-5 fix).
+ * Written on the connect request and on GOT_IP; cleared on disconnect.
+ * Guarded by s_ssid_lock: readers may race the event-handler task. The
+ * password copy in wifi_config_t is cleared right after set_config, so only
+ * the SSID is ever retained here (header: RAM-only, never logged). */
+static char s_ssid[PW_NET_SSID_MAX];
+static portMUX_TYPE s_ssid_lock = portMUX_INITIALIZER_UNLOCKED;
+
 /* Latest scan results (Task 7 Wi-Fi overlay). The scan-done callback fills
  * s_scan_*; pw_net_scan_copy() publishes them to the UI task under
  * s_scan_lock. s_scan_count == 0 means "no scan completed yet". */
@@ -107,6 +115,9 @@ static void wifi_event_handler(void *arg, esp_event_base_t base, int32_t event_i
     (void)data;
     if (base == WIFI_EVENT && event_id == WIFI_EVENT_STA_DISCONNECTED) {
         s_connected = false;
+        taskENTER_CRITICAL(&s_ssid_lock);
+        s_ssid[0] = '\0';
+        taskEXIT_CRITICAL(&s_ssid_lock);
         ESP_LOGI(TAG, "station disconnected");
     } else if (base == IP_EVENT && event_id == IP_EVENT_STA_GOT_IP) {
         s_connected = true;
@@ -204,6 +215,10 @@ esp_err_t pw_net_connect(const char *ssid, const char *password)
     if (err != ESP_OK) {
         return err;
     }
+    /* Remember the requested SSID for the System page row (display only). */
+    taskENTER_CRITICAL(&s_ssid_lock);
+    strlcpy(s_ssid, ssid, sizeof(s_ssid));
+    taskEXIT_CRITICAL(&s_ssid_lock);
     /* Clear the password copy as soon as the driver holds it. */
     memset(&config, 0, sizeof(config));
     return esp_wifi_connect();
@@ -212,6 +227,16 @@ esp_err_t pw_net_connect(const char *ssid, const char *password)
 bool pw_net_is_connected(void)
 {
     return s_connected;
+}
+
+void pw_net_ssid_get(char *out, size_t cap)
+{
+    if (out == NULL || cap == 0) {
+        return;
+    }
+    taskENTER_CRITICAL(&s_ssid_lock);
+    strlcpy(out, s_ssid, cap);
+    taskEXIT_CRITICAL(&s_ssid_lock);
 }
 
 esp_err_t pw_net_connect_blocking(const char *ssid, const char *password)

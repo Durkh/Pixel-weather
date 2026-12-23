@@ -503,21 +503,63 @@ static const char *state_condition(pw_state_id_t state, bool is_day)
 /* skyline tick                                                        */
 /* ------------------------------------------------------------------ */
 
-/* Refresh the Home clock/date/updated labels from the system wall clock.
- * SNTP (app_network) sets the device clock once an IP exists; before the
- * first sync the clock reads 1970 and the date is left as the scene default
- * rather than showing a wrong year. The 2 Hz skyline tick is the only clock
- * available in the controller, so this runs there. */
+/* ASCII-uppercase a copied string into `out` (size `cap`). The date line's
+ * city suffix follows the scene's uppercase style; non-ASCII bytes (e.g.
+ * "ã") pass through so UTF-8 names stay renderable by the font charset. */
+static void str_upper_ascii(char *out, const char *in, size_t cap)
+{
+    size_t i = 0;
+    for (; in[i] != '\0' && i + 1 < cap; i++) {
+        out[i] = (char)((in[i] >= 'a' && in[i] <= 'z') ? in[i] - 32 : in[i]);
+    }
+    out[i] = '\0';
+}
+
+/* Refresh the Home clock/date/updated labels. Time source (round-5 fix):
+ * the NTP-synced device clock when it is past PW_SCHED_CLOCK_MIN_EPOCH,
+ * otherwise the snapshot's city-local observation time (timezone=auto, so
+ * the API timestamps are local wall time). Before ANY snapshot exists the
+ * labels keep their scene defaults instead of showing a wrong date. The
+ * date line carries the resolved city, so a city change updates it (the
+ * old code only ever wrote the date from the frozen default). The 2 Hz
+ * skyline tick is the only clock available in the controller. */
 static void clock_tick(struct app_weather_ui *app)
 {
+    ui_published_t pub;
+    publish_read(&pub);
+
+    int year, month, day, hour, minute, wday;
     const time_t now = time(NULL);
+    const bool synced = now >= PW_SCHED_CLOCK_MIN_EPOCH;
     struct tm tm_local;
-    if (now < 1704067200LL /* 2024-01-01: before this the clock is unsynced */ ||
-        localtime_r(&now, &tm_local) == NULL) {
-        return;
+    bool have_time = false;
+    if (synced && localtime_r(&now, &tm_local) != NULL) {
+        year = tm_local.tm_year + 1900;
+        month = tm_local.tm_mon + 1;
+        day = tm_local.tm_mday;
+        hour = tm_local.tm_hour;
+        minute = tm_local.tm_min;
+        wday = tm_local.tm_wday; /* Sunday-indexed; the table below matches. */
+        have_time = true;
+    } else if (pub.has_snapshot) {
+        /* Unsynced clock: fall back to the snapshot's city-local
+         * observation time (timezone=auto) and derive the weekday with the
+         * shared helper (Monday-indexed). */
+        year = pub.snapshot.year;
+        month = pub.snapshot.month;
+        day = pub.snapshot.day;
+        hour = pub.snapshot.hour;
+        minute = pub.snapshot.minute;
+        static const int mon0_to_sun[] = {1, 2, 3, 4, 5, 6, 0};
+        wday = mon0_to_sun[pw_weekday_mon0(year, month, day)];
+        have_time = year >= 1970;
     }
-    char buf[24];
-    snprintf(buf, sizeof(buf), "%02d:%02d", tm_local.tm_hour, tm_local.tm_min);
+    if (!have_time) {
+        return; /* No time source yet: keep the scene defaults. */
+    }
+
+    char buf[64];
+    snprintf(buf, sizeof(buf), "%02d:%02d", hour, minute);
     remember_error(app, gsp_weather_home_clock_set_text(app->ui, buf));
 
     static const char *const wdays[] = {"SUN", "MON", "TUE", "WED", "THU",
@@ -525,21 +567,34 @@ static void clock_tick(struct app_weather_ui *app)
     static const char *const months[] = {"JAN", "FEB", "MAR", "APR", "MAY",
                                          "JUN", "JUL", "AUG", "SEP", "OCT",
                                          "NOV", "DEC"};
-    if (tm_local.tm_year + 1900 >= 2024) {
-        snprintf(buf, sizeof(buf), "%s, %s %02d", wdays[tm_local.tm_wday],
-                 months[tm_local.tm_mon], tm_local.tm_mday);
+    if (pub.city[0] != '\0') {
+        /* Date line buffer: 3+2+3+1+2+2+3 (fixed) + city (<= 63) + NUL. */
+        char date[96];
+        char city_up[PW_LOCATION_NAME_MAX];
+        str_upper_ascii(city_up, pub.city, sizeof(city_up));
+        snprintf(date, sizeof(date), "%s, %s %02d  ·  %s", wdays[wday],
+                 months[(month - 1) % 12], day, city_up);
+        remember_error(app, gsp_weather_home_date_set_text(app->ui, date));
+    } else {
+        snprintf(buf, sizeof(buf), "%s, %s %02d", wdays[wday],
+                 months[(month - 1) % 12], day);
         remember_error(app, gsp_weather_home_date_set_text(app->ui, buf));
     }
 
-    ui_published_t pub;
-    publish_read(&pub);
-    if (pub.has_snapshot && pub.snapshot.fetched_at > 0) {
+    /* "Updated": prefer the wall-clock fetch stamp (meaningful only once
+     * the device clock is synced), else the snapshot's own observation
+     * time. The snapshot path needs no timezone math: its fields are
+     * already city-local (same values as the clock/date above). */
+    if (pub.has_snapshot && pub.snapshot.fetched_at >= PW_SCHED_CLOCK_MIN_EPOCH) {
         struct tm tm_fetched;
         if (localtime_r(&pub.snapshot.fetched_at, &tm_fetched) != NULL) {
             snprintf(buf, sizeof(buf), "Updated %02d:%02d", tm_fetched.tm_hour,
                      tm_fetched.tm_min);
             remember_error(app, gsp_weather_home_updated_set_text(app->ui, buf));
         }
+    } else if (pub.has_snapshot) {
+        snprintf(buf, sizeof(buf), "Updated %02d:%02d", hour, minute);
+        remember_error(app, gsp_weather_home_updated_set_text(app->ui, buf));
     }
 }
 
@@ -719,10 +774,16 @@ static void overlay_open(struct app_weather_ui *app, uint8_t overlay)
     case OVERLAY_WIFI:
         remember_error(app, gsp_weather_wifi_overlay_set_visible(app->ui, true));
         /* Clear any status left by a previous attempt; reflect an attempt
-         * that is still in flight from a previous overlay session. */
-        wifi_status_set(app, pw_wifi_connect_state() == PW_WIFI_CONN_IDLE
-                                ? ""
-                                : "Connecting...");
+         * that is still in flight from a previous overlay session. While
+         * the station is associated no scan can run (driver limitation),
+         * so say so instead of showing a silently empty list (round-5). */
+        if (pw_wifi_connect_state() != PW_WIFI_CONN_IDLE) {
+            wifi_status_set(app, "Connecting...");
+        } else if (pw_net_is_connected()) {
+            wifi_status_set(app, "Connected — scan needs disconnect");
+        } else {
+            wifi_status_set(app, "");
+        }
         wifi_scan_refresh(app);   /* Show any cached results immediately. */
         wifi_scan_kick(app);      /* Start a fresh scan; poll refreshes it. */
         break;
@@ -755,14 +816,31 @@ static void overlay_open(struct app_weather_ui *app, uint8_t overlay)
 /* vertical swipe navigation (pointer observer)                        */
 /* ------------------------------------------------------------------ */
 
+/* Defined below (wind panel section); the Details swipe cycle calls it. */
+static void wind_variant_set(struct app_weather_ui *app, uint8_t variant);
+
 /* A vertical gesture must travel at least a fifth of the screen and clearly
  * dominate the horizontal axis, so taps, slider drags and page_flow swipes
  * never trigger a page exit. */
 #define PW_SWIPE_MIN_PX 96
+/* Horizontal gesture minimum on Details (wind-variant cycling). The Details
+ * layer blocks scene swipes (gen_scene.py), so a horizontal-dominant
+ * release there can only mean the wind panel cycle (DESIGN-NOTES decision
+ * 2: compass -> gusts -> history, in place). Direction mapping is assumed
+ * left-swipe = next; verify on device (round-5). */
+#define PW_SWIPE_H_MIN_PX 64
 
 /* Release evaluation for a tracked pointer sequence (render task). */
 static void vertical_swipe_nav(struct app_weather_ui *app, int32_t dy, int32_t dx)
 {
+    /* Details: a horizontal-dominant swipe cycles the wind variants. The
+     * vertical rules below still dismiss the page (unchanged behavior). */
+    if (app->overlay == OVERLAY_DETAILS && abs(dx) >= PW_SWIPE_H_MIN_PX &&
+        abs(dx) * 2 >= abs(dy) * 3) {
+        const uint8_t next = (uint8_t)((app->wind_variant + (dx > 0 ? 1u : 2u)) % 3);
+        wind_variant_set(app, next);
+        return;
+    }
     if (abs(dy) < PW_SWIPE_MIN_PX || abs(dy) * 2 < abs(dx) * 3) {
         return;
     }
@@ -909,7 +987,14 @@ static void event_call(struct app_weather_ui *app, const esp_gsp_event_t *event)
         overlay_open(app, OVERLAY_DETAILS);
         break;
     case GSP_WEATHER_ACT_ID_WIFI_RESCAN:
-        wifi_scan_kick(app);
+        /* A scan cannot run while associated; mirror the overlay-open
+         * status so RESCAN is never a silent no-op (round-5). */
+        if (pw_net_is_connected() &&
+            pw_wifi_connect_state() == PW_WIFI_CONN_IDLE) {
+            wifi_status_set(app, "Connected — scan needs disconnect");
+        } else {
+            wifi_scan_kick(app);
+        }
         break;
     case GSP_WEATHER_ACT_ID_WIFI_CANCEL:
         overlay_close(app);
@@ -1268,14 +1353,15 @@ void app_weather_ui_on_scheduler_state(app_weather_ui_handle_t handle,
                                                snap->visibility_m);
         snprintf(pub.condition, sizeof(pub.condition), "%s",
                  state_condition(pub.state, pub.is_day));
-        char code[PW_LOCATION_NAME_MAX]; /* 64 = city_code size. */
-        city_code_read(app, code, sizeof(code));
-        snprintf(pub.city, sizeof(pub.city), "%s", code);
-        if (code[0] == '\0') {
-            char name[PW_LOCATION_NAME_MAX];
-            pw_scheduler_city_name_get(sch, name, sizeof(name));
-            snprintf(pub.city, sizeof(pub.city), "%s", name);
+        /* Display city (round-5 fix): prefer the RESOLVED location name so
+         * the home date line and System row follow a city change; the raw
+         * code (e.g. "lat,lng") is only a fallback while resolving. */
+        char name[PW_LOCATION_NAME_MAX]; /* 64 = city_code size. */
+        pw_scheduler_city_name_get(sch, name, sizeof(name));
+        if (name[0] == '\0') {
+            city_code_read(app, name, sizeof(name));
         }
+        snprintf(pub.city, sizeof(pub.city), "%s", name);
         pub.snapshot = *snap;
     }
     publish(app, &pub);
@@ -1291,13 +1377,23 @@ void app_weather_ui_on_scheduler_state(app_weather_ui_handle_t handle,
         }
         snprintf(buf, sizeof(buf), "%s", pub.condition);
         remember_error(app, gsp_weather_home_condition_set_text(app->ui, buf));
-        snprintf(buf, sizeof(buf), "Feels like %.0f°",
-                 (double)s->feels_like_c);
-        remember_error(app, gsp_weather_home_feels_set_text(app->ui, buf));
-        snprintf(buf, sizeof(buf), "Humidity %.0f%%", (double)s->humidity_pct);
-        remember_error(app, gsp_weather_home_humidity_set_text(app->ui, buf));
-        snprintf(buf, sizeof(buf), "Wind %.0f km/h", (double)s->wind_speed_kmh);
-        remember_error(app, gsp_weather_home_wind_set_text(app->ui, buf));
+        if (!isnan(s->feels_like_c)) {
+            snprintf(buf, sizeof(buf), "Feels like %.0f°",
+                     (double)s->feels_like_c);
+            remember_error(app, gsp_weather_home_feels_set_text(app->ui, buf));
+        }
+        /* User ruling 2026-12-23: the metric row carries a legend label
+         * under each value, so the value never repeats the metric name
+         * ("Wind 10 km/h" -> "10 km/h"); the humidity cell is 90 px wide
+         * and clipped with the prefix. NaN keeps the scene default. */
+        if (!isnan(s->humidity_pct)) {
+            snprintf(buf, sizeof(buf), "%.0f%%", (double)s->humidity_pct);
+            remember_error(app, gsp_weather_home_humidity_set_text(app->ui, buf));
+        }
+        if (!isnan(s->wind_speed_kmh)) {
+            snprintf(buf, sizeof(buf), "%.0f km/h", (double)s->wind_speed_kmh);
+            remember_error(app, gsp_weather_home_wind_set_text(app->ui, buf));
+        }
         /* Details compass: the needle points downwind (where the wind blows
          * TO); wind_direction_deg is meteorological (FROM), so add 180°. */
         if (!isnan(s->wind_direction_deg)) {
@@ -1314,8 +1410,24 @@ void app_weather_ui_on_scheduler_state(app_weather_ui_handle_t handle,
             snprintf(buf, sizeof(buf), "%.0f km/h", (double)s->wind_speed_kmh);
             remember_error(app, gsp_weather_details_wind_set_text(app->ui, buf));
         }
-        snprintf(buf, sizeof(buf), "%.0f hPa", (double)s->pressure_hpa);
-        remember_error(app, gsp_weather_home_pressure_set_text(app->ui, buf));
+        if (!isnan(s->pressure_hpa)) {
+            snprintf(buf, sizeof(buf), "%.0f hPa", (double)s->pressure_hpa);
+            remember_error(app, gsp_weather_home_pressure_set_text(app->ui, buf));
+        }
+        /* Live Wi-Fi state for the System row (round-5 fix: the scene's
+         * dummy "Connected · MosaicoNet" string was never replaced). */
+        if (pw_net_is_connected()) {
+            char ssid[PW_NET_SSID_MAX];
+            pw_net_ssid_get(ssid, sizeof(ssid));
+            if (ssid[0] != '\0') {
+                snprintf(buf, sizeof(buf), "Connected · %s", ssid);
+            } else {
+                snprintf(buf, sizeof(buf), "Connected");
+            }
+        } else {
+            snprintf(buf, sizeof(buf), "Disconnected");
+        }
+        remember_error(app, gsp_weather_system_wifi_set_text(app->ui, buf));
         snprintf(buf, sizeof(buf), "%s", pub.city);
         remember_error(app, gsp_weather_system_city_set_text(app->ui, buf));
         if (s->aqi_valid && s->aqi_european >= 0) {
@@ -1362,9 +1474,9 @@ void app_weather_ui_on_scheduler_state(app_weather_ui_handle_t handle,
             }
         }
         /* Multi-Day rows: weekday / precip% / week-range bar / min-max labels.
-         * daily_count starts today (app_weather.h). The weekday is derived
-         * from a proleptic-Gregorian day number anchored on 2024-01-01 (a
-         * Monday); no timegm/timezone dependency, host- and firmware-safe. */
+         * daily_count starts today (app_weather.h). Weekdays come from the
+         * shared pw_time.c helper (MON-indexed table); no timegm/timezone
+         * dependency, host- and firmware-safe. */
         {
             static const char *const wdays[] = {"MON", "TUE", "WED", "THU",
                                                 "FRI", "SAT", "SUN"};
@@ -1409,16 +1521,10 @@ void app_weather_ui_on_scheduler_state(app_weather_ui_handle_t handle,
                                    : 1.0f;
             for (size_t i = 0; i < n; i++) {
                 const pw_daily_point_t *dp = &s->daily[i];
-                /* Days since 2024-01-01 (proleptic Gregorian). */
-                const int y = dp->year;
-                const int era = (y >= 0 ? y : y - 399) / 400;
-                const int yoe = y - era * 400;
-                const int doy = (153 * (dp->month + (dp->month > 2 ? -3 : 9)) + 2) / 5 +
-                                dp->day - 1;
-                const int doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-                const int days = era * 146097 + doe - 730 * 657; /* days since 1970-01-01 */
-                /* 1970-01-01 was a Thursday (wday 4 in MON-indexed wdays). */
-                const int wday = ((days + 4) % 7 + 7) % 7;
+                /* Shared proleptic-Gregorian weekday helper (pw_time.c;
+                 * round-5 fix: the inlined formula here was wrong for
+                 * every date — bad epoch constant, missing leap shift). */
+                const int wday = pw_weekday_mon0(dp->year, dp->month, dp->day);
                 snprintf(buf, sizeof(buf), "%s", wdays[wday]);
                 remember_error(app, esp_gsp_set_text(app->ui, d_day[i], buf));
                 /* Precipitation: sum mm/day -> a coarse 0-100% label. The

@@ -45,6 +45,12 @@ esp_err_t pw_net_connect(const char *ssid, const char *password);
  * IP. Safe to call from any task. */
 bool pw_net_is_connected(void);
 
+/* SSID of the network the station is associated with, copied into `out`
+ * (NUL-terminated, at most `cap` bytes). Empty string when disconnected or
+ * no connection was attempted. Display-only (the System page Wi-Fi row);
+ * never logs the value. Safe to call from any task. */
+void pw_net_ssid_get(char *out, size_t cap);
+
 /* pw_net_connect plus a bounded wait for the IP event (100 ms poll steps,
  * PW_NET_CONNECT_TIMEOUT_MS cap). On timeout the pending connection attempt
  * is cancelled and ESP_ERR_TIMEOUT is returned. Task context only (blocks).

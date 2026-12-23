@@ -187,6 +187,25 @@ typedef struct {
     int64_t fetched_at;
 } pw_weather_snapshot_t;
 
+/* ---------------------------------------------------------------------------
+ * Calendar helpers (pw_time.c)
+ *
+ * Integer-only proleptic-Gregorian math shared by the UI clock and the
+ * Multi-Day weekday labels; host- and firmware-safe (no timegm/timezone).
+ * ------------------------------------------------------------------------ */
+
+/* Days since 1970-01-01 (proleptic Gregorian; Hinnant's civil-from-days). */
+int64_t pw_days_from_civil(int year, int month, int day);
+
+/* Weekday of a calendar date, 0 = Monday .. 6 = Sunday. */
+int pw_weekday_mon0(int year, int month, int day);
+
+/* Unix epoch estimate for the snapshot's city-local observation time
+ * (year/month/day/hour/minute + utc_offset_seconds, timezone=auto). Lets
+ * the UI show a clock/date before the device clock has NTP sync.
+ * 0 when the snapshot or its date fields are unusable (year < 1970). */
+int64_t pw_snapshot_local_epoch(const pw_weather_snapshot_t *snap);
+
 /* Fetch current + hourly + daily + air quality for `loc` into `out` in one
  * snapshot (two HTTPS requests: the forecast API and the air-quality API).
  * The AQI request is best effort: its failure leaves `aqi_valid` false and

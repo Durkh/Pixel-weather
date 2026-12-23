@@ -10,8 +10,11 @@ Design baseline: docs/mockups/DESIGN-NOTES.md (user-approved v4).
 Architecture (ledger, Task 7b native):
 - One scene 'weather'; scene-level swipe disabled.
 - Horizontal paging: page_flow 'flow' over Home/Hourly/Multi-Day (cyclic
-  warp at the ends). Vertical exits: controller-driven page changes fired
-  by the ▲/▼ axis-chip buttons (nav_up / nav_down callbacks).
+  warp at the ends). Vertical exits are controller-driven (pointer
+  observer), NOT chips: Home swipe-up opens Details, swipe-down opens
+  System; any vertical swipe on Details or System returns Home (user
+  ruling 2026-12-23). The original ▲/▼ axis-chip buttons were removed
+  (round-1 user feedback: gesture-only navigation, no indicators).
 - Details and System are full-screen root layers outside the flow.
 - Wi-Fi and City setup are full-screen overlay layers with
   block_scene_swipe; CANCEL commits nothing.
@@ -71,7 +74,10 @@ def label(x, y, w, h, text, size=16, color=WHITE, bold=False, align="left",
         o["name"] = name
     if bind:
         o["bind"] = bind
-        o["bind_target"] = "text"
+        # Image binds (forecast icons) carry no bind_target; the controller
+        # submits PNGs through esp_gsp_set_image(). Text binds default here.
+        if o["type"] != "image":
+            o["bind_target"] = "text"
     if dynamic:
         o["dynamic"] = dynamic
     if hidden:
@@ -102,11 +108,27 @@ def scrim(x, y, w, h, opacity, parent=-1):
     return container(x, y, w, h, color=BLACK, parent=parent, bg_opacity=opacity)
 
 
+def image(x, y, w, h, image_path, name=None, bind=None, parent=-1):
+    """Runtime-submitted image slot (forecast icons). The controller swaps
+    the PNG via esp_gsp_set_image() on `bind`; the authored image is only
+    the placeholder shown before the first submit."""
+    o = {"type": "image", "parent": parent, "x": x, "y": y, "w": w, "h": h,
+         "image": image_path, "fit": "native"}
+    if name:
+        o["name"] = name
+    if bind:
+        o["bind"] = bind
+    return add(o)
+
+
 def button(x, y, w, h, callback, name=None, parent=-1, color=PANEL_BORDER,
            radius=8):
-    return add({"type": "button", "parent": parent, "x": x, "y": y, "w": w,
-                "h": h, "bg_color": color, "radius": radius,
-                "callback": callback})
+    o = {"type": "button", "parent": parent, "x": x, "y": y, "w": w,
+         "h": h, "bg_color": color, "radius": radius,
+         "callback": callback}
+    if name:
+        o["name"] = name
+    return add(o)
 
 
 def panel(x, y, w, h, parent=-1, name=None, hidden=False):
@@ -205,24 +227,11 @@ def build_home(flow_idx):
           name="home_pressure", bind="home_pressure", parent=metrics)
     label(364, 32, 100, 18, "Pressure", size=12, color=DIM, parent=metrics)
 
-    # Axis row: page dots + H indicator + vertical nav buttons
-    for i in range(3):
-        container(150 + i * 24, 428, 12, 12,
-                  color=CYAN if i == 0 else "#3A4458", radius=6,
-                  name=f"home_dot_{i}", parent=home,
-                  dynamic=["bg_color", "visible"])
-    axis_h = container(216, 418, 32, 30, color="#00283C", radius=6, parent=home,
-                       border_color=CYAN, border_width=2)
-    label(0, 2, 32, 24, "H", size=15, color=CYAN, bold=True, align="center",
-          parent=axis_h)
-    up = button(264, 418, 44, 30, "nav_up", name="nav_up_btn", parent=home,
-                color="#121620", radius=6)
-    label(0, 2, 44, 24, "▲", size=15, color="#9AA4B8", bold=True,
-          align="center", parent=up)
-    down = button(316, 418, 44, 30, "nav_down", name="nav_down_btn",
-                  parent=home, color="#121620", radius=6)
-    label(0, 2, 44, 24, "▼", size=15, color="#9AA4B8", bold=True,
-          align="center", parent=down)
+    # No axis row on Home (committed-scene ruling): vertical navigation is
+    # gesture-only (swipe up -> Details, swipe down -> System) and the
+    # page_flow draws its own bar (bar_height 0 hides it).
+    # (Hourly/Multi-Day keep the dimmed ▲▼ chips marking these exits as
+    # unavailable on those pages.)
     return home
 
 
@@ -239,25 +248,29 @@ def build_hourly(flow_idx):
              ("17:00", "23°", "20%"), ("18:00", "22°", "30%"),
              ("19:00", "21°", "30%"), ("20:00", "20°", "20%")]):
         row = panel(SAFE, y, W - 2 * SAFE, 48, parent=hourly)
-        # Mockup geometry (generate_mockups.py hourly()): icon at 24, time at
-        # 70, condition over the 150-wide precip bar at 150, pop % after the
-        # bar, temp right-aligned at row-local 404.
-        container(24, 14, 20, 20, color=SKY, radius=10, parent=row)
+        # Mockup geometry (generate_mockups.py hourly()): icon slot at 14,
+        # time at 70, condition over the 150-wide precip bar at 150, pop %
+        # after the bar, temp right-aligned at row-local 404. The icon slot
+        # is a runtime image bind (tools/build_icons.py -> icons.bin); the
+        # controller submits one PNG per row on its 2 Hz tick.
+        image(14, 12, 24, 24, "../assets/icons/icon_sun.png",
+              name=f"hourly_icon_{i}", bind=f"hourly_icon_{i}", parent=row)
         label(70, 6, 70, 26, hour, size=20, bold=True,
-              name=f"hourly_time_{i}", parent=row)
+              name=f"hourly_time_{i}", bind=f"hourly_time_{i}", parent=row)
         label(150, 9, 150, 20, "Clear", size=16, color=DIM,
-              name=f"hourly_cond_{i}", parent=row)
+              name=f"hourly_cond_{i}", bind=f"hourly_cond_{i}", parent=row)
         container(150, 32, 150, 6, color="#1C2434", radius=3, parent=row)
         pct = max(4, int(pop.rstrip("%")) * 150 // 100)
         container(150, 32, pct, 6, color=CYAN, radius=3,
                   name=f"hourly_popbar_{i}", parent=row, dynamic=["w"])
         label(282, 26, 44, 18, pop, size=14, color=CYAN,
-              name=f"hourly_pop_{i}", parent=row)
+              name=f"hourly_pop_{i}", bind=f"hourly_pop_{i}", parent=row)
         label(350, 8, 54, 32, temp, size=24, bold=True,
-              align="right", name=f"hourly_temp_{i}", parent=row)
+              align="right", name=f"hourly_temp_{i}", bind=f"hourly_temp_{i}",
+              parent=row)
         y += 54
-    # Vertical exits disabled on Hourly (dimmed chips, no callback)
-    dim_chips(hourly)
+    # No vertical-exit chips on Hourly (committed-scene ruling: gesture-only
+    # navigation; the dimmed chips were removed with the Home axis row).
     return hourly
 
 
@@ -276,12 +289,14 @@ def build_multiday(flow_idx):
              ("WED", 18, 26, "60%"), ("THU", 17, 24, "80%"),
              ("FRI", 16, 23, "40%")]):
         row = panel(SAFE, y, W - 2 * SAFE, 54, parent=multiday)
-        container(16, 15, 22, 22, color=SKY, radius=11, parent=row)
+        # Runtime icon slot (see hourly rows); placeholder = icon_sun.
+        image(16, 15, 24, 24, "../assets/icons/icon_sun.png",
+              name=f"daily_icon_{i}", bind=f"daily_icon_{i}", parent=row)
         label(56, 14, 70, 26, day, size=20, bold=True,
-              name=f"daily_day_{i}", parent=row)
+              name=f"daily_day_{i}", bind=f"daily_day_{i}", parent=row)
         label(118, 18, 44, 22, pop, size=15,
               color=CYAN if pop != "0%" else DIM,
-              name=f"daily_pop_{i}", parent=row)
+              name=f"daily_pop_{i}", bind=f"daily_pop_{i}", parent=row)
         track_x0, track_w = 262, 120
         tx0 = track_x0 + (lo - 15) * track_w // 13
         tx1 = track_x0 + (hi - 15) * track_w // 13
@@ -290,28 +305,23 @@ def build_multiday(flow_idx):
         container(tx0, 22, max(tx1 - tx0, 8), 10, color=ORANGE, radius=4,
                   name=f"daily_range_{i}", parent=row, dynamic=["x", "w"])
         label(210, 16, 40, 22, f"{lo}°", size=17, color=DIM, align="right",
-              name=f"daily_lo_{i}", parent=row)
+              name=f"daily_lo_{i}", bind=f"daily_lo_{i}", parent=row)
         label(394, 16, 44, 22, f"{hi}°", size=17, bold=True,
-              name=f"daily_hi_{i}", parent=row)
+              name=f"daily_hi_{i}", bind=f"daily_hi_{i}", parent=row)
         y += 60
     label(120, 398, 240, 20, "MIN  ·  WEEK RANGE  ·  MAX", size=12,
           color="#6E788A", align="center", parent=multiday)
-    dim_chips(multiday)
+    # No vertical-exit chips on Multi-Day (committed-scene ruling, see
+    # build_hourly).
     return multiday
-
-
-def dim_chips(page):
-    """Dimmed ▲▼ chips marking vertical exits as unavailable on this page."""
-    c = container(364, 418, 60, 30, color="#0C0F16", radius=6, parent=page,
-                  border_color="#2A3040", border_width=2)
-    label(0, 2, 60, 24, "▲▼", size=13, color="#4A5468", bold=True,
-          align="center", parent=c)
 
 
 # ============================================================ DETAILS PAGE
 def build_details():
+    # block_scene_swipe: horizontal swipes on Details cycle the wind variants
+    # (controller gesture); they must never leak to the page_flow behind.
     details = layer(0, 0, W, H, name="details", hidden=True,
-                    dynamic=["visible"])
+                    block_scene_swipe=True, dynamic=["visible"])
     scrim(0, 0, W, H, 189, parent=details)  # art dimmed to ~26%
     label(SAFE, 30, 300, 34, "DETAILS", size=26, bold=True, parent=details)
 
@@ -343,33 +353,32 @@ def build_details():
     label(110, 178, 84, 18, "sunset", size=12, color=DIM, parent=sun_panel)
 
     # --- Wind panel (variants cycle in-place: compass -> gusts -> history;
-    # the dots are buttons with dynamic colors for the active indicator) ---
+    # the dots are buttons with dynamic colors for the active indicator.
+    # Round-5: 10 px targets were too small to tap reliably on the device —
+    # 16 px dots on a 24 px pitch, right-aligned in the panel header.) ---
     wind_panel = panel(248, 76, W - SAFE - 248, 200, parent=details)
     label(14, 12, 80, 22, "WIND", size=15, color=CYAN, bold=True,
           parent=wind_panel)
     for i in range(3):
-        add({"type": "button", "parent": wind_panel, "x": 96 + i * 16,
-             "y": 16, "w": 10, "h": 10, "bg_color": CYAN if i == 0 else "#465060",
-             "radius": 5, "callback": f"wind_v{i}", "name": f"wind_dot_{i}",
+        add({"type": "button", "parent": wind_panel, "x": 140 + i * 24,
+             "y": 9, "w": 16, "h": 16, "bg_color": CYAN if i == 0 else "#465060",
+             "radius": 8, "callback": f"wind_v{i}", "name": f"wind_dot_{i}",
              "dynamic": ["bg_color"]})
 
-    # Variant 0: compass (visible by default)
+    # Variant 0: compass (visible by default). The ring and needle are the
+    # framework's native arc/needle widgets: the controller rotates the
+    # needle with gsp_weather_wind_needle_set_angle() (downwind direction).
     compass = container(0, 0, 204, 200, parent=wind_panel, name="wind_compass",
                         dynamic=["visible"])
-    ccx, ccy, crad = 110, 100, 44
-    for a0, a1 in [(0, 80), (100, 170), (190, 260), (280, 350)]:
-        for deg in range(a0, a1, 10):
-            rad = math.radians(deg)
-            px = ccx + int(crad * math.cos(rad))
-            py = ccy + int(crad * math.sin(rad))
-            container(px - 2, py - 2, 4, 4, color="#5A6478", radius=2,
-                      parent=compass)
-    # needle toward SE (wind FROM NW)
-    nx = ccx + int((crad - 8) * math.cos(math.radians(135)))
-    ny = ccy + int((crad - 8) * math.sin(math.radians(135)))
-    container(min(ccx, nx), min(ccy, ny), abs(nx - ccx) or 4, abs(ny - ccy) or 4,
-              color=CYAN, radius=2, parent=compass)
-    container(ccx - 6, ccy - 6, 12, 12, color=WHITE, radius=6, parent=compass)
+    add({"type": "arc", "parent": compass, "x": 66, "y": 48, "w": 88, "h": 88,
+         "min": 0, "max": 360, "value": 360, "start_angle": 0, "sweep": 360,
+         "thickness": 3, "bg_color": "#5A6478", "fg_color": "#5A6478",
+         "interactive": False, "name": "wind_ring"})
+    # Needle toward SE (wind FROM NW); the controller overrides the angle.
+    add({"type": "needle", "parent": compass, "x": 66, "y": 48, "w": 88,
+         "h": 88, "angle": 135, "thickness": 4, "tail_length": 14,
+         "fg_color": CYAN, "name": "wind_needle"})
+    container(104, 94, 12, 12, color=WHITE, radius=6, parent=compass)
     label(14, 118, 40, 18, "N", size=12, color=DIM, align="center",
           parent=compass)
     label(176, 118, 40, 18, "S", size=12, color=DIM, align="center",
@@ -415,17 +424,9 @@ def build_details():
         label(12, 26, cw - 20, 22, val, size=17, bold=True, name=vname,
               parent=chip)
 
-    # --- Nav: ▲ back to flow (Home), ▼ to System ---
-    label(SAFE, 424, 240, 20, "▲ Home    ▼ System", size=12, color="#6E788A",
-          parent=details)
-    up = button(300, 416, 52, 32, "nav_up", parent=details, color="#121620",
-                radius=6)
-    label(0, 4, 52, 24, "▲", size=15, color="#9AA4B8", bold=True,
-          align="center", parent=up)
-    down = button(364, 416, 52, 32, "nav_down", parent=details,
-                  color="#121620", radius=6)
-    label(0, 4, 52, 24, "▼", size=15, color="#9AA4B8", bold=True,
-          align="center", parent=down)
+    # No nav chips (committed-scene ruling): Details dismisses on any
+    # vertical swipe (either direction); horizontal swipes cycle the wind
+    # variants (see pointer_sample in app_weather_ui.c).
     return details
 
 
@@ -457,8 +458,11 @@ def build_system():
     button(SAFE, 168, W - 2 * SAFE, 76, "open_city", name="city_btn",
            parent=system, color=PANEL, radius=10)
 
-    # Brightness panel. Vibe `vibe_prefs/brightness` is read-only (plan), so
-    # the readout mirrors the configured value; tap on the panel re-reads it.
+    # Brightness panel. The slider widget owns the track position and
+    # delivers the authored value (10..100) in the event arg on
+    # brightness_touch; the controller clamps/applies and mirrors the
+    # percent into the system_brightness label (session value prefilled
+    # from vibe_prefs/brightness).
     panel(SAFE, 256, W - 2 * SAFE, 84, parent=system)
     label(SAFE + 18, 268, 200, 26, "Brightness", size=18, bold=True,
           parent=system)
@@ -466,39 +470,36 @@ def build_system():
           align="right", name="system_brightness", bind="system_brightness",
           parent=system)
     track_w = W - 2 * SAFE - 36
-    container(SAFE + 18, 306, track_w, 10, color="#1C2434", radius=5,
-              parent=system)
-    container(SAFE + 18, 306, int(track_w * 0.556), 10, color=CYAN, radius=5,
-              name="brightness_fill", parent=system, dynamic=["x", "w"])
-    container(SAFE + 18 + int(track_w * 0.556) - 8, 298, 16, 26, color=WHITE,
-              radius=8, name="brightness_knob", parent=system, dynamic=["x"])
-    button(SAFE + 18, 292, track_w, 38, "brightness_touch",
-           parent=system, color=PANEL, radius=8)
+    add({"type": "slider", "parent": system,
+         "name": "system_brightness_slider",
+         "bind": "system_brightness_slider", "bind_target": "value",
+         "x": SAFE + 18, "y": 292, "w": track_w, "h": 38,
+         "min": 10, "max": 100, "value": 80, "track_size": 10, "radius": 8,
+         "bg_color": "#1C2434", "fg_color": CYAN, "knob_color": WHITE,
+         "callback": "brightness_touch"})
 
-    # Auto-dim toggle panel (visual state only: the panel backlight driver is
-    # not owned by this app yet; see ledger).
+    # Auto-dim toggle panel. The native toggle widget owns the checked
+    # state (the framework flips it on click; the controller reads it back
+    # through gsp_weather_autodim_toggle_widget_get_checked) and fires the
+    # autodim_toggle callback. The ON/OFF label is a separate system label
+    # (the widget carries no text; button policy). The panel backlight
+    # driver is not owned by this app yet (session-only dim; see ledger).
     panel(SAFE, 352, W - 2 * SAFE, 68, parent=system)
     label(SAFE + 18, 362, 300, 26, "Auto Dim at Night", size=18, bold=True,
           parent=system)
     label(SAFE + 18, 390, 200, 20, "23:00 – 07:00", size=14, color=DIM,
           parent=system)
-    tg = container(W - SAFE - 78, 368, 60, 32, color="#003C1E", radius=16,
-                   parent=system, border_color=GREEN, border_width=2,
-                   name="autodim_track", dynamic=["bg_color"])
-    container(34, 4, 22, 24, color=GREEN, radius=12, name="autodim_knob",
-              parent=tg, dynamic=["x"])
-    label(12, 8, 20, 16, "ON", size=12, color=GREEN, bold=True, align="center",
-          name="autodim_label", bind="autodim_label", parent=tg)
-    button(W - SAFE - 78, 368, 60, 32, "autodim_toggle",
-           parent=system, color=PANEL, radius=16)
-
-    # Nav: ▲ back to Details
-    label(SAFE, 424, 240, 20, "▲ Details", size=12, color="#6E788A",
+    add({"type": "toggle", "parent": system, "name": "autodim_toggle_widget",
+         "x": W - SAFE - 78, "y": 368, "w": 60, "h": 32, "checked": False,
+         "track_size": 32, "radius": 16, "bg_color": "#003C1E",
+         "fg_color": GREEN, "knob_color": WHITE,
+         "callback": "autodim_toggle"})
+    label(W - SAFE - 66, 376, 20, 16, "ON", size=12, color=GREEN, bold=True,
+          align="center", name="autodim_label", bind="autodim_label",
           parent=system)
-    up = button(364, 416, 52, 32, "nav_up", parent=system, color="#121620",
-                radius=6)
-    label(0, 4, 52, 24, "▲", size=15, color="#9AA4B8", bold=True,
-          align="center", parent=up)
+
+    # No nav chip (committed-scene ruling): a swipe down on System returns
+    # Home (user ruling 2026-12-23; Details is reached from Home only).
     return system
 
 
@@ -508,20 +509,21 @@ def build_wifi_overlay():
                opacity=128, block_scene_swipe=True, clip_children=True,
                dynamic=["visible"])
     label(SAFE, 26, 280, 30, "WI-FI SETUP", size=24, bold=True, parent=ov)
-    cancel = button(356, 26, 96, 34, "wifi_cancel", parent=ov,
-                    color="#1A2436", radius=8)
+    cancel = button(356, 26, 96, 34, "wifi_cancel", name="wifi_cancel",
+                    parent=ov, color="#1A2436", radius=8)
     label(0, 6, 96, 22, "CANCEL", size=14, color=DIM, bold=True,
           align="center", parent=cancel)
     label(SAFE, 60, 420, 20, "Tap a network, then type the password",
           size=12, color=DIM, parent=ov)
 
     # Scan list (controller binds runtime scan results; a row tap fires the
-    # wifi_select CALL event carrying the item index). The two "..." rows are
-    # only the authored row template / initial count: the controller binds a
-    # real row binder (esp_gsp_list_bind_component + esp_gsp_row_text) and
-    # resizes with esp_gsp_list_set_total once a scan completes.
+    # wifi_select CALL event carrying the item index). The authored item
+    # count is the row template: the controller binds a real row binder
+    # (esp_gsp_list_bind_component + esp_gsp_row_text) and resizes with
+    # esp_gsp_list_set_total once a scan completes. 12 = PW_NET_SCAN_MAX.
     add({"type": "list", "parent": ov, "x": SAFE, "y": 88, "w": W - 2 * SAFE,
-         "h": 92, "item_height": 44, "items": ["...", "..."],
+         "h": 92, "item_height": 44,
+         "items": [f"Network {i + 1:02d}" for i in range(12)],
          "name": "wifi_scan", "callback": "wifi_select", "font_size": 16,
          "bg_color": PANEL, "fg_color": WHITE, "border_color": PANEL_BORDER,
          "border_width": 1, "radius": 10})
@@ -534,18 +536,23 @@ def build_wifi_overlay():
           parent=pbox)
     label(96, 8, 200, 30, "Password", size=17, color="#5A6478",
           name="wifi_pass_input", bind="wifi_pass", parent=pbox, input=True)
-    go = button(306, 7, 84, 32, "wifi_connect", parent=pbox, color="#00522E",
-                radius=8)
+    go = button(306, 7, 84, 32, "wifi_connect", name="wifi_connect",
+                parent=pbox, color="#00522E", radius=8)
     label(0, 5, 84, 22, "CONNECT", size=13, color=GREEN, bold=True,
           align="center", parent=go)
 
     # Footer: RESCAN right (v4), hint left
-    rescan = button(332, 430, 120, 36, "wifi_rescan", parent=ov,
-                    color="#1A2436", radius=8)
+    rescan = button(332, 430, 120, 36, "wifi_rescan", name="wifi_rescan",
+                    parent=ov, color="#1A2436", radius=8)
     label(0, 7, 120, 22, "RESCAN", size=14, color=CYAN, bold=True,
           align="center", parent=rescan)
     label(SAFE, 438, 260, 20, "Credentials stay on this device", size=12,
           color="#6E788A", parent=ov)
+    # Status line beside the title ("Connecting...", "Connect failed",
+    # scan-unavailable notices); the controller keeps it visible while the
+    # keyboard is shown. Added last so it stays on top of the list rows.
+    label(190, 34, 160, 20, "", size=13, color=DIM, align="right",
+          name="wifi_status", bind="wifi_status", parent=ov)
     return ov
 
 
@@ -554,8 +561,8 @@ def build_city_overlay():
     ov = layer(0, 0, W, H, name="city_overlay", hidden=True, color=BLACK,
                block_scene_swipe=True, clip_children=True, dynamic=["visible"])
     label(SAFE, 26, 200, 30, "CITY", size=24, bold=True, parent=ov)
-    cancel = button(356, 26, 96, 34, "city_cancel", parent=ov,
-                    color="#1A2436", radius=8)
+    cancel = button(356, 26, 96, 34, "city_cancel", name="city_cancel",
+                    parent=ov, color="#1A2436", radius=8)
     label(0, 6, 96, 22, "CANCEL", size=14, color=DIM, bold=True,
           align="center", parent=cancel)
     label(SAFE, 62, 424, 20, "Fallback entry — primary setup is host config:",
@@ -572,8 +579,8 @@ def build_city_overlay():
 
     label(SAFE, 172, 424, 20, "3448439  ·  -23.55,-46.63  ·  São Paulo",
           size=13, color=DIM, parent=ov)
-    save = button(SAFE, 198, 120, 36, "city_save", parent=ov, color="#00522E",
-                  radius=8)
+    save = button(SAFE, 198, 120, 36, "city_save", name="city_save",
+                  parent=ov, color="#00522E", radius=8)
     label(0, 7, 120, 22, "SAVE", size=14, color=GREEN, bold=True,
           align="center", parent=save)
     label(SAFE + 140, 206, 280, 20, "Swiping is locked during setup",
@@ -583,16 +590,22 @@ def build_city_overlay():
 
 # ================================================================= KEYBOARD
 def build_keyboard():
-    """Shared composite keyboard; drawn last so it stays on top. The
-    controller attaches it to the active input bind when an overlay opens."""
-    return add({"type": "keyboard", "parent": -1, "x": 0, "y": 242, "w": W,
-                "h": 238, "hidden": True, "name": "onscreen_keyboard",
-                "font_size": 12, "bg_color": "#05070C", "fg_color": WHITE,
-                "key_color": "#1A2436", "function_color": "#0E3A4A",
-                "ok_color": "#00522E", "key_radius": 6,
-                "ok_label": "DONE", "delete_label": "DEL",
-                "space_label": "space", "shift_label": "shift",
-                "symbols_label": "123", "letters_label": "ABC"})
+    """Shared composite keyboard inside a toggleable container layer; drawn
+    last so it stays on top. The keyboard composite itself carries no
+    runtime visibility property (gspc rejects dynamic visible for
+    keyboards), so the controller toggles kb_layer and attaches the
+    keyboard to the active input bind when an overlay opens."""
+    kb_layer = layer(0, 242, W, 238, name="kb_layer", hidden=True,
+                     dynamic=["visible"])
+    add({"type": "keyboard", "parent": kb_layer, "x": 0, "y": 0, "w": W,
+         "h": 238, "name": "onscreen_keyboard",
+         "font_size": 12, "bg_color": "#05070C", "fg_color": WHITE,
+         "key_color": "#1A2436", "function_color": "#0E3A4A",
+         "ok_color": "#00522E", "key_radius": 6,
+         "ok_label": "DONE", "delete_label": "DEL",
+         "space_label": "space", "shift_label": "shift",
+         "symbols_label": "123", "letters_label": "ABC"})
+    return kb_layer
 
 
 def main():

@@ -166,6 +166,22 @@ static const pw_net_scan_result_t FAKE_SCAN[] = {
 static uint32_t s_scan_gen = 1; /* One "scan" already completed at boot. */
 static bool s_scan_valid = true;
 static bool s_connected;
+/* Preview is always "connected to the sample network" so the System page
+ * Wi-Fi row renders its connected state, like the device after boot. */
+static char s_ssid[PW_NET_SSID_MAX] = "Mosaico-Lab";
+
+bool pw_net_is_connected(void)
+{
+    return true; /* The preview always shows the connected System state. */
+}
+
+void pw_net_ssid_get(char *out, size_t cap)
+{
+    if (out == NULL || cap == 0) {
+        return;
+    }
+    snprintf(out, cap, "%s", s_ssid);
+}
 
 uint32_t pw_net_scan_generation(void)
 {
@@ -204,6 +220,7 @@ esp_err_t pw_net_connect_blocking(const char *ssid, const char *password)
     }
     fprintf(stderr, "weather_backend: connected to '%s' (preview)\n", ssid);
     s_connected = true;
+    snprintf(s_ssid, sizeof(s_ssid), "%s", ssid);
     s_scan_valid = false; /* Same as the device: a connection stales the cache. */
     return ESP_OK;
 }

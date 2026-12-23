@@ -44,6 +44,7 @@ gsp_add_backend(weather_backend
         ../src/app_weather_ui.c
         ../../app_weather/src/pw_scheduler.c
         ../../app_weather/src/pw_state.c
+        ../../app_weather/src/pw_time.c
         platform_pc.c
         "${CMAKE_CURRENT_BINARY_DIR}/frames_bin.S"
         "${CMAKE_CURRENT_BINARY_DIR}/icons_bin.S"

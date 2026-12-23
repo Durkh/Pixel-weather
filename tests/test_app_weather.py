@@ -33,6 +33,7 @@ COMPONENT_SOURCES = [
         "pw_json.c",
         "pw_parse.c",
         "pw_state.c",
+        "pw_time.c",
     )
 ]
 
