@@ -9,3 +9,7 @@ mosaico_gsp_add_ui_bundle(${COMPONENT_LIB} "ui/main.json")
 # The skyline frame blob is embedded in app firmware rodata (target_add_binary_data);
 # the controller copies each frame into GSP through esp_gsp_set_image().
 target_add_binary_data(${COMPONENT_LIB} "assets/skyline/frames.bin" TEXT)
+
+# The forecast icon blob (tools/build_icons.py) follows the same pattern: one
+# 24x24 PNG per hourly/multi-day row image bind, submitted by the controller.
+target_add_binary_data(${COMPONENT_LIB} "assets/icons/icons.bin" TEXT)

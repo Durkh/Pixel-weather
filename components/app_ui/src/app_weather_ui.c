@@ -47,6 +47,7 @@
 #include "esp_gsp.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
+#include <time.h>
 
 #define GSP_BUNDLE_ENABLE_RAW_IDS
 #include "bundle_gsp.h"
@@ -65,6 +66,25 @@ extern const uint8_t _binary_frames_bin_end[] asm("_binary_frames_bin_end");
 #define PWSF_ENTRY_SIZE 8u
 #define PWSF_VARIANTS 2u
 #define PWSF_FRAMES 8u
+
+/* Forecast icon blob (tools/build_icons.py): five 12x12 mockup grids at
+ * 2 px/cell (24x24 RGBA PNG), white-accent set first, row-accent set after.
+ * The controller submits one PNG per hourly/multi-day row image bind. */
+extern const uint8_t _binary_icons_bin_start[] asm("_binary_icons_bin_start");
+extern const uint8_t _binary_icons_bin_end[] asm("_binary_icons_bin_end");
+
+#define PWIC_MAGIC 0x43495750u
+#define PWIC_HEADER_SIZE 12u
+#define PWIC_ENTRY_SIZE 8u
+#define PWIC_COUNT 10u
+/* Blob order: 0-4 white-accent (sun, cloud, rain, snow, storm),
+ * 5-9 row-accent variants of the same five. */
+#define PWIC_SUN 0u
+#define PWIC_CLOUD 1u
+#define PWIC_RAIN 2u
+#define PWIC_SNOW 3u
+#define PWIC_STORM 4u
+#define PWIC_ROW_BASE 5u
 
 /* UI-owned published state (copied in the notify callback; read by the UI
  * task and the skyline timer). A single mutex guards the small structs;
@@ -120,6 +140,10 @@ struct app_weather_ui {
     uint32_t scan_gen_shown; /* Last scan generation rendered into the list. */
     uint8_t scan_poll_ticks; /* Poll budget before giving up on a scan. */
     char city_code[64];     /* City code most recently applied. */
+    /* Forecast icon submission cache (render task): the icon slot of the
+     * last submitted row per page, so a 2 Hz tick only re-submits on change. */
+    uint8_t hourly_icon_slot;  /* Last hourly row submitted (0xFF = none). */
+    uint8_t daily_icon_slot;   /* Last multi-day row submitted (0xFF = none). */
     esp_gsp_err_t last_error;
 };
 
@@ -277,6 +301,127 @@ static void skyline_submit(struct app_weather_ui *ui, pw_state_id_t state,
     }
 }
 
+/* ------------------------------------------------------------------ */
+/* forecast icons                                                      */
+/* ------------------------------------------------------------------ */
+
+static const uint8_t *icons_blob(void)
+{
+    const uint8_t *blob = _binary_icons_bin_start;
+    if (pwsf_u32(blob) != PWIC_MAGIC || blob[4] != 1 ||
+        pwsf_u16(blob + 6) != PWIC_COUNT) {
+        return NULL;
+    }
+    return blob;
+}
+
+/* Copy icon `idx` out of the blob. Returns false when the blob is malformed
+ * or the index is out of range. */
+static bool icon_copy(uint32_t idx, uint8_t *out, size_t cap, size_t *out_size)
+{
+    const uint8_t *blob = icons_blob();
+    if (blob == NULL || idx >= PWIC_COUNT) {
+        return false;
+    }
+    const uint32_t base = PWIC_HEADER_SIZE + idx * PWIC_ENTRY_SIZE;
+    const uint32_t offset = pwsf_u32(blob + base);
+    const uint16_t size = pwsf_u16(blob + base + 4);
+    if (offset + size > (uint32_t)(_binary_icons_bin_end - _binary_icons_bin_start)) {
+        return false;
+    }
+    if (size > cap) {
+        return false;
+    }
+    memcpy(out, blob + offset, size);
+    *out_size = size;
+    return true;
+}
+
+/* Map a WMO weather code onto the icon set. The five mockup families cover
+ * the WMO groups used by the forecast client (see state_condition());
+ * -1/unknown falls back to cloud. */
+static uint32_t wmo_to_icon(int16_t code)
+{
+    if (code <= 0) {
+        return PWIC_CLOUD;
+    }
+    if (code <= 3) {
+        return PWIC_SUN;      /* clear / mainly clear */
+    }
+    if (code <= 48) {
+        return PWIC_CLOUD;    /* overcast, fog, haze, drizzle */
+    }
+    if (code <= 67) {
+        return PWIC_RAIN;     /* rain, freezing rain */
+    }
+    if (code <= 77) {
+        return PWIC_SNOW;     /* snow, snow grains */
+    }
+    if (code <= 82) {
+        return PWIC_RAIN;     /* rain showers */
+    }
+    if (code <= 86) {
+        return PWIC_SNOW;     /* snow showers */
+    }
+    return PWIC_STORM;        /* thunder */
+}
+
+/* Submit one icon PNG to a row image bind. `bind` is the generated
+ * GSP_WEATHER_BIND_<name> id of the slot. */
+static void icon_submit(struct app_weather_ui *app, uint16_t bind, uint32_t icon)
+{
+    static EXT_RAM_BSS_ATTR uint8_t png[512];
+    size_t size = 0;
+    if (!icon_copy(icon, png, sizeof(png), &size)) {
+        return;
+    }
+    remember_error(app, esp_gsp_set_image(app->ui, bind, png, size));
+}
+
+static void publish_read(ui_published_t *out);
+
+/* Refresh the six hourly and five multi-day row icons from the published
+ * snapshot. Called from the 2 Hz tick; only the row whose icon changed is
+ * re-submitted (a row keeps one image bind per slot). */
+static void forecast_icons_tick(struct app_weather_ui *app)
+{
+    ui_published_t pub;
+    publish_read(&pub);
+    if (!pub.has_snapshot) {
+        return;
+    }
+    const size_t hn = pub.snapshot.hourly_count;
+    const uint8_t hslot = (uint8_t)(hn > 0 ? hn - 1 : 0);
+    if (hslot != app->hourly_icon_slot) {
+        app->hourly_icon_slot = hslot;
+        static const uint16_t binds[6] = {
+            GSP_WEATHER_BIND_HOURLY_ICON_0, GSP_WEATHER_BIND_HOURLY_ICON_1, GSP_WEATHER_BIND_HOURLY_ICON_2,
+            GSP_WEATHER_BIND_HOURLY_ICON_3, GSP_WEATHER_BIND_HOURLY_ICON_4, GSP_WEATHER_BIND_HOURLY_ICON_5,
+        };
+        for (uint8_t i = 0; i < 6; i++) {
+            const uint32_t icon = i < hn
+                                      ? wmo_to_icon(pub.snapshot.hourly[i].weather_code) + PWIC_ROW_BASE
+                                      : PWIC_CLOUD + PWIC_ROW_BASE;
+            icon_submit(app, binds[i], icon);
+        }
+    }
+    const size_t dn = pub.snapshot.daily_count;
+    const uint8_t dslot = (uint8_t)(dn > 0 ? dn - 1 : 0);
+    if (dslot != app->daily_icon_slot) {
+        app->daily_icon_slot = dslot;
+        static const uint16_t binds[5] = {
+            GSP_WEATHER_BIND_DAILY_ICON_0, GSP_WEATHER_BIND_DAILY_ICON_1, GSP_WEATHER_BIND_DAILY_ICON_2,
+            GSP_WEATHER_BIND_DAILY_ICON_3, GSP_WEATHER_BIND_DAILY_ICON_4,
+        };
+        for (uint8_t i = 0; i < 5; i++) {
+            const uint32_t icon = i < dn
+                                      ? wmo_to_icon(pub.snapshot.daily[i].weather_code) + PWIC_ROW_BASE
+                                      : PWIC_CLOUD + PWIC_ROW_BASE;
+            icon_submit(app, binds[i], icon);
+        }
+    }
+}
+
 /* Publish the published copy under the lock (notify-callback context). */
 static void publish(struct app_weather_ui *ui, const ui_published_t *next)
 {
@@ -358,11 +503,53 @@ static const char *state_condition(pw_state_id_t state, bool is_day)
 /* skyline tick                                                        */
 /* ------------------------------------------------------------------ */
 
+/* Refresh the Home clock/date/updated labels from the system wall clock.
+ * SNTP (app_network) sets the device clock once an IP exists; before the
+ * first sync the clock reads 1970 and the date is left as the scene default
+ * rather than showing a wrong year. The 2 Hz skyline tick is the only clock
+ * available in the controller, so this runs there. */
+static void clock_tick(struct app_weather_ui *app)
+{
+    const time_t now = time(NULL);
+    struct tm tm_local;
+    if (now < 1704067200LL /* 2024-01-01: before this the clock is unsynced */ ||
+        localtime_r(&now, &tm_local) == NULL) {
+        return;
+    }
+    char buf[24];
+    snprintf(buf, sizeof(buf), "%02d:%02d", tm_local.tm_hour, tm_local.tm_min);
+    remember_error(app, gsp_weather_home_clock_set_text(app->ui, buf));
+
+    static const char *const wdays[] = {"SUN", "MON", "TUE", "WED", "THU",
+                                        "FRI", "SAT"};
+    static const char *const months[] = {"JAN", "FEB", "MAR", "APR", "MAY",
+                                         "JUN", "JUL", "AUG", "SEP", "OCT",
+                                         "NOV", "DEC"};
+    if (tm_local.tm_year + 1900 >= 2024) {
+        snprintf(buf, sizeof(buf), "%s, %s %02d", wdays[tm_local.tm_wday],
+                 months[tm_local.tm_mon], tm_local.tm_mday);
+        remember_error(app, gsp_weather_home_date_set_text(app->ui, buf));
+    }
+
+    ui_published_t pub;
+    publish_read(&pub);
+    if (pub.has_snapshot && pub.snapshot.fetched_at > 0) {
+        struct tm tm_fetched;
+        if (localtime_r(&pub.snapshot.fetched_at, &tm_fetched) != NULL) {
+            snprintf(buf, sizeof(buf), "Updated %02d:%02d", tm_fetched.tm_hour,
+                     tm_fetched.tm_min);
+            remember_error(app, gsp_weather_home_updated_set_text(app->ui, buf));
+        }
+    }
+}
+
 static void skyline_tick(esp_gsp_handle_t ui, void *user_ctx)
 {
     struct app_weather_ui *app = user_ctx;
     ui_published_t pub;
     publish_read(&pub);
+    clock_tick(app);
+    forecast_icons_tick(app);
     if (!pub.has_snapshot) {
         return;
     }
@@ -608,11 +795,10 @@ static void vertical_swipe_nav(struct app_weather_ui *app, int32_t dy, int32_t d
         overlay_close(app); /* Either direction dismisses, as the old chips did. */
         break;
     case OVERLAY_SYSTEM:
-        if (up) {
-            overlay_open(app, OVERLAY_DETAILS); /* System swipe up -> Details. */
-        } else {
-            overlay_close(app);
-        }
+        /* User ruling 2026-12-23 (supersedes the 2026-12-21 design note
+         * "System swipe up -> Details"): both vertical swipes on System
+         * return Home; Details is reached from Home only. */
+        overlay_close(app);
         break;
     default:
         break; /* Wi-Fi/City: the overlay and keyboard own the gesture. */
@@ -823,6 +1009,8 @@ esp_gsp_err_t app_weather_ui_create(esp_gsp_handle_t ui,
     }
     app->ui = ui;
     app->last_state = 0xFF;
+    app->hourly_icon_slot = 0xFF; /* force the first forecast_icons_tick submit */
+    app->daily_icon_slot = 0xFF;
     /* Brightness: session value prefilled from the Vibe preference (fallback
      * 80); the Auto Dim toggle restores its persisted state. The panel sink
      * is registered by the composition root (main.c) after display init. */
@@ -1012,6 +1200,48 @@ static const char *wind_direction_label(float deg)
     return kPoints[idx];
 }
 
+/* Short condition text for a forecast point's WMO code (Hourly/Multi-Day
+ * rows). Mirrors the WMO grouping of wmo_to_icon(); "" for absent codes. */
+static const char *wmo_condition(int16_t code)
+{
+    if (code <= 0) {
+        return "";
+    }
+    if (code <= 3) {
+        return "Sunny";
+    }
+    if (code <= 48) {
+        return "Cloudy";
+    }
+    if (code <= 67) {
+        return "Rain";
+    }
+    if (code <= 77) {
+        return "Snow";
+    }
+    if (code <= 82) {
+        return "Showers";
+    }
+    if (code <= 86) {
+        return "Snow showers";
+    }
+    return "Storm";
+}
+
+/* 0-100 precipitation probability from a mm/hour rate (Hourly rows): the
+ * mockup shows chunky precip bars, so a light 0.1 mm/h rate maps to ~10%. */
+static int precip_pop_percent(float mm_per_hour)
+{
+    if (isnan(mm_per_hour) || mm_per_hour <= 0.0f) {
+        return 0;
+    }
+    int pct = (int)(mm_per_hour * 100.0f);
+    if (pct > 100) {
+        pct = 100;
+    }
+    return pct;
+}
+
 void app_weather_ui_on_scheduler_state(app_weather_ui_handle_t handle,
                                        pw_sched_state_t state, bool has_error,
                                        int64_t retry_delay_ms)
@@ -1091,6 +1321,146 @@ void app_weather_ui_on_scheduler_state(app_weather_ui_handle_t handle,
         if (s->aqi_valid && s->aqi_european >= 0) {
             snprintf(buf, sizeof(buf), "AQI %d", (int)s->aqi_european);
             remember_error(app, gsp_weather_home_aqi_set_text(app->ui, buf));
+        }
+        /* Hourly rows: time / condition / precip bar+% / temp. hourly_count
+         * starts at the current hour and runs forward (app_weather.h). */
+        {
+            static const uint16_t h_time[6] = {
+                GSP_WEATHER_BIND_HOURLY_TIME_0, GSP_WEATHER_BIND_HOURLY_TIME_1, GSP_WEATHER_BIND_HOURLY_TIME_2,
+                GSP_WEATHER_BIND_HOURLY_TIME_3, GSP_WEATHER_BIND_HOURLY_TIME_4, GSP_WEATHER_BIND_HOURLY_TIME_5};
+            static const uint16_t h_cond[6] = {
+                GSP_WEATHER_BIND_HOURLY_COND_0, GSP_WEATHER_BIND_HOURLY_COND_1, GSP_WEATHER_BIND_HOURLY_COND_2,
+                GSP_WEATHER_BIND_HOURLY_COND_3, GSP_WEATHER_BIND_HOURLY_COND_4, GSP_WEATHER_BIND_HOURLY_COND_5};
+            static const uint16_t h_pop[6] = {
+                GSP_WEATHER_BIND_HOURLY_POP_0, GSP_WEATHER_BIND_HOURLY_POP_1, GSP_WEATHER_BIND_HOURLY_POP_2,
+                GSP_WEATHER_BIND_HOURLY_POP_3, GSP_WEATHER_BIND_HOURLY_POP_4, GSP_WEATHER_BIND_HOURLY_POP_5};
+            static const uint16_t h_temp[6] = {
+                GSP_WEATHER_BIND_HOURLY_TEMP_0, GSP_WEATHER_BIND_HOURLY_TEMP_1, GSP_WEATHER_BIND_HOURLY_TEMP_2,
+                GSP_WEATHER_BIND_HOURLY_TEMP_3, GSP_WEATHER_BIND_HOURLY_TEMP_4, GSP_WEATHER_BIND_HOURLY_TEMP_5};
+            static esp_err_t (*const h_bar_set_w[6])(
+                esp_gsp_handle_t, int32_t) = {
+                gsp_weather_hourly_popbar_0_set_w, gsp_weather_hourly_popbar_1_set_w,
+                gsp_weather_hourly_popbar_2_set_w, gsp_weather_hourly_popbar_3_set_w,
+                gsp_weather_hourly_popbar_4_set_w, gsp_weather_hourly_popbar_5_set_w};
+            const size_t n = s->hourly_count > 6 ? 6 : s->hourly_count;
+            for (size_t i = 0; i < n; i++) {
+                const pw_hourly_point_t *hp = &s->hourly[i];
+                snprintf(buf, sizeof(buf), "%02d:00", (int)hp->hour);
+                remember_error(app, esp_gsp_set_text(app->ui, h_time[i], buf));
+                snprintf(buf, sizeof(buf), "%s", wmo_condition(hp->weather_code));
+                remember_error(app, esp_gsp_set_text(app->ui, h_cond[i], buf));
+                const int pct = precip_pop_percent(hp->precipitation_mm);
+                snprintf(buf, sizeof(buf), "%d%%", pct);
+                remember_error(app, esp_gsp_set_text(app->ui, h_pop[i], buf));
+                if (!isnan(hp->temperature_c)) {
+                    snprintf(buf, sizeof(buf), "%.0f°", (double)hp->temperature_c);
+                    remember_error(app, esp_gsp_set_text(app->ui, h_temp[i], buf));
+                }
+                if (!isnan(hp->precipitation_mm)) {
+                    remember_error(app, h_bar_set_w[i](app->ui, 150 * pct / 100));
+                }
+            }
+        }
+        /* Multi-Day rows: weekday / precip% / week-range bar / min-max labels.
+         * daily_count starts today (app_weather.h). The weekday is derived
+         * from a proleptic-Gregorian day number anchored on 2024-01-01 (a
+         * Monday); no timegm/timezone dependency, host- and firmware-safe. */
+        {
+            static const char *const wdays[] = {"MON", "TUE", "WED", "THU",
+                                                "FRI", "SAT", "SUN"};
+            static const uint16_t d_day[5] = {
+                GSP_WEATHER_BIND_DAILY_DAY_0, GSP_WEATHER_BIND_DAILY_DAY_1, GSP_WEATHER_BIND_DAILY_DAY_2,
+                GSP_WEATHER_BIND_DAILY_DAY_3, GSP_WEATHER_BIND_DAILY_DAY_4};
+            static const uint16_t d_pop[5] = {
+                GSP_WEATHER_BIND_DAILY_POP_0, GSP_WEATHER_BIND_DAILY_POP_1, GSP_WEATHER_BIND_DAILY_POP_2,
+                GSP_WEATHER_BIND_DAILY_POP_3, GSP_WEATHER_BIND_DAILY_POP_4};
+            static const uint16_t d_lo[5] = {
+                GSP_WEATHER_BIND_DAILY_LO_0, GSP_WEATHER_BIND_DAILY_LO_1, GSP_WEATHER_BIND_DAILY_LO_2,
+                GSP_WEATHER_BIND_DAILY_LO_3, GSP_WEATHER_BIND_DAILY_LO_4};
+            static const uint16_t d_hi[5] = {
+                GSP_WEATHER_BIND_DAILY_HI_0, GSP_WEATHER_BIND_DAILY_HI_1, GSP_WEATHER_BIND_DAILY_HI_2,
+                GSP_WEATHER_BIND_DAILY_HI_3, GSP_WEATHER_BIND_DAILY_HI_4};
+            static esp_err_t (*const d_range_x[5])(esp_gsp_handle_t, int32_t) = {
+                gsp_weather_daily_range_0_set_x, gsp_weather_daily_range_1_set_x,
+                gsp_weather_daily_range_2_set_x, gsp_weather_daily_range_3_set_x,
+                gsp_weather_daily_range_4_set_x};
+            static esp_err_t (*const d_range_w[5])(esp_gsp_handle_t, int32_t) = {
+                gsp_weather_daily_range_0_set_w, gsp_weather_daily_range_1_set_w,
+                gsp_weather_daily_range_2_set_w, gsp_weather_daily_range_3_set_w,
+                gsp_weather_daily_range_4_set_w};
+            const size_t n = s->daily_count > 5 ? 5 : s->daily_count;
+            /* Week range: map each day's min/max across the 5-day window.
+             * The 120 px track starts at row-x 262; the bar keeps a 12 px
+             * minimum so a single-day window stays visible. */
+            float week_lo = NAN, week_hi = NAN;
+            for (size_t i = 0; i < n; i++) {
+                if (!isnan(s->daily[i].temperature_min_c) &&
+                    (isnan(week_lo) || s->daily[i].temperature_min_c < week_lo)) {
+                    week_lo = s->daily[i].temperature_min_c;
+                }
+                if (!isnan(s->daily[i].temperature_max_c) &&
+                    (isnan(week_hi) || s->daily[i].temperature_max_c > week_hi)) {
+                    week_hi = s->daily[i].temperature_max_c;
+                }
+            }
+            const float span = (!isnan(week_lo) && !isnan(week_hi) &&
+                                (week_hi - week_lo) > 0.5f)
+                                   ? (week_hi - week_lo)
+                                   : 1.0f;
+            for (size_t i = 0; i < n; i++) {
+                const pw_daily_point_t *dp = &s->daily[i];
+                /* Days since 2024-01-01 (proleptic Gregorian). */
+                const int y = dp->year;
+                const int era = (y >= 0 ? y : y - 399) / 400;
+                const int yoe = y - era * 400;
+                const int doy = (153 * (dp->month + (dp->month > 2 ? -3 : 9)) + 2) / 5 +
+                                dp->day - 1;
+                const int doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+                const int days = era * 146097 + doe - 730 * 657; /* days since 1970-01-01 */
+                /* 1970-01-01 was a Thursday (wday 4 in MON-indexed wdays). */
+                const int wday = ((days + 4) % 7 + 7) % 7;
+                snprintf(buf, sizeof(buf), "%s", wdays[wday]);
+                remember_error(app, esp_gsp_set_text(app->ui, d_day[i], buf));
+                /* Precipitation: sum mm/day -> a coarse 0-100% label. The
+                 * forecast API does not return a daily probability; the
+                 * mockup's % column is a scan aid, so map >=1 mm to a
+                 * 10%-per-mm scale capped at 100%. */
+                int pct = 0;
+                if (!isnan(dp->precipitation_sum_mm)) {
+                    pct = (int)(dp->precipitation_sum_mm * 10.0f);
+                    if (pct > 100) {
+                        pct = 100;
+                    }
+                }
+                snprintf(buf, sizeof(buf), "%d%%", pct);
+                remember_error(app, esp_gsp_set_text(app->ui, d_pop[i], buf));
+                if (!isnan(dp->temperature_min_c)) {
+                    snprintf(buf, sizeof(buf), "%.0f°",
+                             (double)dp->temperature_min_c);
+                    remember_error(app, esp_gsp_set_text(app->ui, d_lo[i], buf));
+                }
+                if (!isnan(dp->temperature_max_c)) {
+                    snprintf(buf, sizeof(buf), "%.0f°",
+                             (double)dp->temperature_max_c);
+                    remember_error(app, esp_gsp_set_text(app->ui, d_hi[i], buf));
+                }
+                if (!isnan(dp->temperature_min_c) && !isnan(dp->temperature_max_c)) {
+                    int off = (int)((dp->temperature_min_c - week_lo) / span * 120.0f + 0.5f);
+                    int w = (int)((dp->temperature_max_c - dp->temperature_min_c) / span * 120.0f + 0.5f);
+                    if (w < 12) {
+                        w = 12;
+                    }
+                    if (off < 0) {
+                        w += off;
+                        off = 0;
+                    }
+                    if (off + w > 120) {
+                        w = 120 - off;
+                    }
+                    remember_error(app, d_range_x[i](app->ui, 262 + off));
+                    remember_error(app, d_range_w[i](app->ui, w));
+                }
+            }
         }
         remember_error(app, gsp_weather_home_stale_set_visible(app->ui, pub.stale));
     } else {

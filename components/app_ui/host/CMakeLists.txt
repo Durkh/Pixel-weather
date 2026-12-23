@@ -28,11 +28,15 @@ if(NOT EXISTS "${ESP_GSP_COMPONENT_DIR}/tools/sim_bridge/CMakeLists.txt")
         "Install espressif/esp-gsp first, or set ESP_GSP_COMPONENT_DIR")
 endif()
 
-# The skyline frame blob uses the same embedded symbols as the firmware
-# build (target_add_binary_data names them after the file's base name).
+# The skyline frame and forecast icon blobs use the same embedded symbols as
+# the firmware build (target_add_binary_data names them after the file's base
+# name).
 set(PW_FRAMES_BIN "${CMAKE_CURRENT_SOURCE_DIR}/../assets/skyline/frames.bin")
 configure_file("${CMAKE_CURRENT_SOURCE_DIR}/frames_bin.S.in"
                "${CMAKE_CURRENT_BINARY_DIR}/frames_bin.S" @ONLY)
+set(PW_ICONS_BIN "${CMAKE_CURRENT_SOURCE_DIR}/../assets/icons/icons.bin")
+configure_file("${CMAKE_CURRENT_SOURCE_DIR}/icons_bin.S.in"
+               "${CMAKE_CURRENT_BINARY_DIR}/icons_bin.S" @ONLY)
 
 add_subdirectory("${ESP_GSP_COMPONENT_DIR}/tools/sim_bridge" sim_bridge)
 gsp_add_backend(weather_backend
@@ -42,6 +46,7 @@ gsp_add_backend(weather_backend
         ../../app_weather/src/pw_state.c
         platform_pc.c
         "${CMAKE_CURRENT_BINARY_DIR}/frames_bin.S"
+        "${CMAKE_CURRENT_BINARY_DIR}/icons_bin.S"
     INCLUDE_DIRECTORIES
         ../include
         ../src # pw_wifi_connect.h (device-only worker API; stubbed in platform_pc.c)
