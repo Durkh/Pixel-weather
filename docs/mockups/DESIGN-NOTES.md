@@ -199,6 +199,35 @@ navigation is swipes only, with no on-screen indicators.
   (System opens on a 340→140 drag, Details on 140→340); scenario-1-probe
   is the reference for swipe directions.
 
+## Round-6 production decisions (2026-12-23, device feedback)
+
+- **The clock must tick every minute even when the device clock is
+  frozen.** `clock_tick()` measures monotonic elapsed time (`esp_timer`)
+  on every 2 Hz tick; when `time(NULL)` has not moved for ≥1 s (SNTP never
+  locked, or the clock stopped advancing) it advances the last shown
+  wall-clock time by the elapsed delta (integer calendar math via
+  `pw_days_from_civil`), so the display keeps moving. A real `time(NULL)`
+  jump (NTP sync) re-anchors immediately and wins.
+- **Home metric icons are real glyphs, not placeholder containers.** The
+  round-2 "blue circles" regression recurred because the generator still
+  emitted plain `#38BDF8` containers; the metric row now uses three image
+  slots (`home_icon_humidity/wind/pressure`, 24×24, fit:native) backed by
+  new PWIC entries 10/11/12 (`drop`/`wind`/`gauge`, accent-only #38BDF8,
+  appended last so forecast indices 0–9 stay stable). Placeholder PNGs are
+  generated from the same grids as the forecast icons.
+- **GSP paint order = objects array order; an opaque button authored
+  AFTER its labels covers them.** The System row labels disappeared again
+  (round-2 regression) because the generator authored the buttons after
+  the row panels/labels. `build_system()` now authors `wifi_btn`/`city_btn`
+  BEFORE their rows so the labels paint on top. Every regeneration is
+  diffed against the known-good scene before commit.
+- **Details owns horizontal swipes exclusively.** While Details is open
+  the page_flow behind it is disabled (`enabled: true` in the scene +
+  `esp_gsp_component_set_enabled(GSP_WEATHER_OBJ_KEY_FLOW, false)` on
+  open, re-enabled on close), so a horizontal swipe cycles the wind
+  variant without paging the screen behind. Verified in sim: scenario-14
+  (Home↔Hourly paging works; Details swipes never change the page).
+
 ## Original open questions (resolved above)
 
 1. **Home hierarchy**: is the big clock the right hero (time largest, temp
