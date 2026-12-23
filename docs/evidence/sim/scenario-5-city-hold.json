@@ -2,12 +2,40 @@
   "schema_version": 1,
   "timeout_seconds": 120,
   "steps": [
-    {"action": "wait", "frames": 4},
-    {"action": "tap", "x": 338, "y": 433, "callbacks": ["nav_down"]},
-    {"action": "wait", "frames": 4},
-    {"action": "tap", "x": 240, "y": 206, "callbacks": ["open_city"]},
-    {"action": "wait", "frames": 25},
-    {"action": "wait", "frames": 600},
-    {"action": "screenshot", "file": "diag5-city-hold.png"}
+    {
+      "action": "wait",
+      "frames": 4
+    },
+    {
+      "action": "drag",
+      "x1": 240,
+      "y1": 140,
+      "x2": 240,
+      "y2": 340
+    },
+    {
+      "action": "wait",
+      "frames": 4
+    },
+    {
+      "action": "tap",
+      "x": 240,
+      "y": 206,
+      "callbacks": [
+        "open_city"
+      ]
+    },
+    {
+      "action": "wait",
+      "frames": 25
+    },
+    {
+      "action": "wait",
+      "frames": 600
+    },
+    {
+      "action": "screenshot",
+      "file": "diag5-city-hold.png"
+    }
   ]
 }

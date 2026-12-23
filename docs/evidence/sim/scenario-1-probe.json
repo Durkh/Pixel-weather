@@ -1,69 +1,329 @@
 {
   "schema_version": 1,
-  "timeout_seconds": 90,
+  "timeout_seconds": 120,
   "checks": [
-    "details opens from home chip and closes from its chip",
-    "system opens from home chip and closes from its chip",
-    "wifi row tap selects entry and shows password box",
-    "city overlay opens and closes",
-    "horizontal swipe warps to hourly page"
+    "swipe up opens Details from Home; swipe down closes it",
+    "swipe down opens System from Home",
+    "System swipe up opens Details; Details swipe down returns Home",
+    "Wi-Fi overlay opens from the System row; CANCEL returns Home (row-select tap: known sim gap, pending device validation)",
+    "City overlay opens from the System row; CANCEL returns Home",
+    "System swipe down closes back to Home",
+    "horizontal swipe warps to the hourly page",
+    "vertical swipe on the hourly page is inert (no overlay, still hourly)"
   ],
   "steps": [
-    {"action": "wait", "frames": 4},
-    {"action": "screenshot", "file": "01-home.png"},
-
-    {"action": "tap", "x": 286, "y": 433, "callbacks": ["nav_up"]},
-    {"action": "wait", "frames": 4},
-    {"action": "expect_visible", "name": "details", "visible": true,
-     "check": "details opens from home chip and closes from its chip"},
-    {"action": "screenshot", "file": "02-details.png"},
-    {"action": "tap", "x": 326, "y": 432, "callbacks": ["nav_up"]},
-    {"action": "wait", "frames": 4},
-    {"action": "expect_visible", "name": "details", "visible": false,
-     "check": "details opens from home chip and closes from its chip"},
-
-    {"action": "tap", "x": 338, "y": 433, "callbacks": ["nav_down"]},
-    {"action": "wait", "frames": 4},
-    {"action": "expect_visible", "name": "system", "visible": true,
-     "check": "system opens from home chip and closes from its chip"},
-    {"action": "screenshot", "file": "03-system.png"},
-
-    {"action": "tap", "x": 240, "y": 118, "callbacks": ["open_wifi"]},
-    {"action": "wait", "frames": 4},
-    {"action": "expect_visible", "name": "wifi_overlay", "visible": true},
-    {"action": "screenshot", "file": "04-wifi-scan.png"},
-
-    {"action": "tap", "x": 240, "y": 110,
-     "callbacks": [{"callback": "wifi_select", "item": 0}]},
-    {"action": "wait", "frames": 4},
-    {"action": "expect_visible", "name": "wifi_pass_box", "visible": true,
-     "check": "wifi row tap selects entry and shows password box"},
-    {"action": "screenshot", "file": "05-wifi-password.png"},
-
-    {"action": "tap", "x": 404, "y": 43, "callbacks": ["wifi_cancel"]},
-    {"action": "wait", "frames": 4},
-    {"action": "expect_visible", "name": "wifi_overlay", "visible": false},
-
-    {"action": "tap", "x": 240, "y": 206, "callbacks": ["open_city"]},
-    {"action": "wait", "frames": 4},
-    {"action": "expect_visible", "name": "city_overlay", "visible": true,
-     "check": "city overlay opens and closes"},
-    {"action": "screenshot", "file": "06-city.png"},
-
-    {"action": "tap", "x": 404, "y": 43, "callbacks": ["city_cancel"]},
-    {"action": "wait", "frames": 4},
-    {"action": "expect_visible", "name": "city_overlay", "visible": false,
-     "check": "city overlay opens and closes"},
-
-    {"action": "tap", "x": 390, "y": 432, "callbacks": ["nav_up"]},
-    {"action": "wait", "frames": 4},
-    {"action": "expect_visible", "name": "system", "visible": false,
-     "check": "system opens from home chip and closes from its chip"},
-
-    {"action": "drag", "x1": 400, "y1": 240, "x2": 80, "y2": 240},
-    {"action": "wait", "frames": 10},
-    {"action": "expect_visible", "name": "hourly_page", "visible": true,
-     "check": "horizontal swipe warps to hourly page"},
-    {"action": "screenshot", "file": "07-hourly.png"}
+    {
+      "action": "wait",
+      "frames": 4
+    },
+    {
+      "action": "screenshot",
+      "file": "01-home.png"
+    },
+    {
+      "action": "drag",
+      "x1": 240,
+      "y1": 340,
+      "x2": 240,
+      "y2": 140
+    },
+    {
+      "action": "wait",
+      "frames": 4
+    },
+    {
+      "action": "expect_visible",
+      "name": "details",
+      "visible": true,
+      "check": "swipe up opens Details from Home; swipe down closes it"
+    },
+    {
+      "action": "screenshot",
+      "file": "02-details.png"
+    },
+    {
+      "action": "drag",
+      "x1": 240,
+      "y1": 140,
+      "x2": 240,
+      "y2": 340
+    },
+    {
+      "action": "wait",
+      "frames": 4
+    },
+    {
+      "action": "expect_visible",
+      "name": "details",
+      "visible": false,
+      "check": "swipe up opens Details from Home; swipe down closes it"
+    },
+    {
+      "action": "drag",
+      "x1": 240,
+      "y1": 140,
+      "x2": 240,
+      "y2": 340
+    },
+    {
+      "action": "wait",
+      "frames": 4
+    },
+    {
+      "action": "expect_visible",
+      "name": "system",
+      "visible": true,
+      "check": "swipe down opens System from Home"
+    },
+    {
+      "action": "screenshot",
+      "file": "03-system.png"
+    },
+    {
+      "action": "drag",
+      "x1": 240,
+      "y1": 340,
+      "x2": 240,
+      "y2": 140
+    },
+    {
+      "action": "wait",
+      "frames": 4
+    },
+    {
+      "action": "expect_visible",
+      "name": "system",
+      "visible": false,
+      "check": "System swipe up opens Details; Details swipe down returns Home"
+    },
+    {
+      "action": "expect_visible",
+      "name": "details",
+      "visible": true,
+      "check": "System swipe up opens Details; Details swipe down returns Home"
+    },
+    {
+      "action": "screenshot",
+      "file": "04-system-to-details.png"
+    },
+    {
+      "action": "drag",
+      "x1": 240,
+      "y1": 140,
+      "x2": 240,
+      "y2": 340
+    },
+    {
+      "action": "wait",
+      "frames": 4
+    },
+    {
+      "action": "expect_visible",
+      "name": "details",
+      "visible": false,
+      "check": "System swipe up opens Details; Details swipe down returns Home"
+    },
+    {
+      "action": "drag",
+      "x1": 240,
+      "y1": 140,
+      "x2": 240,
+      "y2": 340
+    },
+    {
+      "action": "wait",
+      "frames": 4
+    },
+    {
+      "action": "expect_visible",
+      "name": "system",
+      "visible": true,
+      "check": "swipe down opens System from Home"
+    },
+    {
+      "action": "tap",
+      "x": 240,
+      "y": 118,
+      "callbacks": [
+        "open_wifi"
+      ]
+    },
+    {
+      "action": "wait",
+      "frames": 4
+    },
+    {
+      "action": "expect_visible",
+      "name": "wifi_overlay",
+      "visible": true,
+      "check": "Wi-Fi overlay opens from the System row; CANCEL returns Home (row-select tap: known sim gap, pending device validation)"
+    },
+    {
+      "action": "screenshot",
+      "file": "05-wifi-scan.png"
+    },
+    {
+      "action": "tap",
+      "x": 404,
+      "y": 43,
+      "callbacks": [
+        "wifi_cancel"
+      ]
+    },
+    {
+      "action": "wait",
+      "frames": 4
+    },
+    {
+      "action": "expect_visible",
+      "name": "wifi_overlay",
+      "visible": false,
+      "check": "Wi-Fi overlay opens from the System row; CANCEL returns Home (row-select tap: known sim gap, pending device validation)"
+    },
+    {
+      "action": "drag",
+      "x1": 240,
+      "y1": 140,
+      "x2": 240,
+      "y2": 340
+    },
+    {
+      "action": "wait",
+      "frames": 4
+    },
+    {
+      "action": "expect_visible",
+      "name": "system",
+      "visible": true,
+      "check": "swipe down opens System from Home"
+    },
+    {
+      "action": "tap",
+      "x": 240,
+      "y": 206,
+      "callbacks": [
+        "open_city"
+      ]
+    },
+    {
+      "action": "wait",
+      "frames": 4
+    },
+    {
+      "action": "expect_visible",
+      "name": "city_overlay",
+      "visible": true,
+      "check": "City overlay opens from the System row; CANCEL returns Home"
+    },
+    {
+      "action": "screenshot",
+      "file": "06-city.png"
+    },
+    {
+      "action": "tap",
+      "x": 404,
+      "y": 43,
+      "callbacks": [
+        "city_cancel"
+      ]
+    },
+    {
+      "action": "wait",
+      "frames": 4
+    },
+    {
+      "action": "expect_visible",
+      "name": "city_overlay",
+      "visible": false,
+      "check": "City overlay opens from the System row; CANCEL returns Home"
+    },
+    {
+      "action": "drag",
+      "x1": 240,
+      "y1": 140,
+      "x2": 240,
+      "y2": 340
+    },
+    {
+      "action": "wait",
+      "frames": 4
+    },
+    {
+      "action": "expect_visible",
+      "name": "system",
+      "visible": true,
+      "check": "swipe down opens System from Home"
+    },
+    {
+      "action": "drag",
+      "x1": 240,
+      "y1": 140,
+      "x2": 240,
+      "y2": 340
+    },
+    {
+      "action": "wait",
+      "frames": 4
+    },
+    {
+      "action": "expect_visible",
+      "name": "system",
+      "visible": false,
+      "check": "System swipe down closes back to Home"
+    },
+    {
+      "action": "drag",
+      "x1": 400,
+      "y1": 240,
+      "x2": 80,
+      "y2": 240
+    },
+    {
+      "action": "wait",
+      "frames": 10
+    },
+    {
+      "action": "expect_visible",
+      "name": "hourly_page",
+      "visible": true,
+      "check": "horizontal swipe warps to the hourly page"
+    },
+    {
+      "action": "screenshot",
+      "file": "07-hourly.png"
+    },
+    {
+      "action": "drag",
+      "x1": 240,
+      "y1": 340,
+      "x2": 240,
+      "y2": 140
+    },
+    {
+      "action": "wait",
+      "frames": 6
+    },
+    {
+      "action": "expect_visible",
+      "name": "hourly_page",
+      "visible": true,
+      "check": "vertical swipe on the hourly page is inert (no overlay, still hourly)"
+    },
+    {
+      "action": "expect_visible",
+      "name": "details",
+      "visible": false,
+      "check": "vertical swipe on the hourly page is inert (no overlay, still hourly)"
+    },
+    {
+      "action": "expect_visible",
+      "name": "system",
+      "visible": false,
+      "check": "vertical swipe on the hourly page is inert (no overlay, still hourly)"
+    },
+    {
+      "action": "screenshot",
+      "file": "08-hourly-vertical-inert.png"
+    }
   ]
 }

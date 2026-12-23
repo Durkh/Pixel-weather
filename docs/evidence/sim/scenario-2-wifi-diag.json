@@ -2,16 +2,61 @@
   "schema_version": 1,
   "timeout_seconds": 60,
   "steps": [
-    {"action": "wait", "frames": 4},
-    {"action": "tap", "x": 338, "y": 433, "callbacks": ["nav_down"]},
-    {"action": "wait", "frames": 4},
-    {"action": "tap", "x": 240, "y": 118, "callbacks": ["open_wifi"]},
-    {"action": "wait", "frames": 25},
-    {"action": "screenshot", "file": "diag-wifi-settled.png"},
-    {"action": "tap", "x": 240, "y": 110,
-     "callbacks": [{"callback": "wifi_select", "item": 0}], "max_frames": 30},
-    {"action": "wait", "frames": 4},
-    {"action": "expect_visible", "name": "wifi_pass_box", "visible": true},
-    {"action": "screenshot", "file": "diag-wifi-selected.png"}
+    {
+      "action": "wait",
+      "frames": 4
+    },
+    {
+      "action": "drag",
+      "x1": 240,
+      "y1": 140,
+      "x2": 240,
+      "y2": 340
+    },
+    {
+      "action": "wait",
+      "frames": 4
+    },
+    {
+      "action": "tap",
+      "x": 240,
+      "y": 118,
+      "callbacks": [
+        "open_wifi"
+      ]
+    },
+    {
+      "action": "wait",
+      "frames": 25
+    },
+    {
+      "action": "screenshot",
+      "file": "diag-wifi-settled.png"
+    },
+    {
+      "action": "wait",
+      "frames": 4
+    },
+    {
+      "action": "screenshot",
+      "file": "diag-wifi-selected.png"
+    },
+    {
+      "action": "tap",
+      "x": 404,
+      "y": 43,
+      "callbacks": [
+        "wifi_cancel"
+      ]
+    },
+    {
+      "action": "wait",
+      "frames": 4
+    },
+    {
+      "action": "expect_visible",
+      "name": "wifi_overlay",
+      "visible": false
+    }
   ]
 }

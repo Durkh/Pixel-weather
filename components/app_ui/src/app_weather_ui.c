@@ -17,10 +17,13 @@
  *    active input bind (wifi_pass or city_input) and detached with
  *    ESP_GSP_KEYBOARD_NONE.
  *  - Horizontal paging (Home / Hourly / Multi-Day) is the framework's
- *    page_flow swipe; the controller only syncs the page dots when a scene
- *    settles. The ▲/▼ chips are vertical exits: nav_up toggles Details,
- *    nav_down toggles System (ledger ruling: exits are chip taps, never raw
- *    swipe).
+ *    page_flow swipe; the controller only tracks the settled page. Vertical
+ *    navigation is gesture-driven (user instruction 2026-12-22: no ▲/▼ chips,
+ *    no page dots): a pointer observer detects vertical-dominant swipes —
+ *    Home swipe up opens Details, swipe down opens System; Details dismisses
+ *    either way; System swipe up swaps to Details, swipe down returns.
+ *    Hourly/Multi-Day keep vertical exits disabled (approved navigation
+ *    model).
  *  - The Wi-Fi connect attempt runs on the pw_wifi_connect worker task, never
  *    on the render task: it can block up to PW_NET_CONNECT_TIMEOUT_MS, which
  *    would freeze rendering, touch and timers. The render task shows a
@@ -92,6 +95,10 @@ struct app_weather_ui {
     uint8_t overlay;        /* 0 none, 1 wifi, 2 city, 3 details, 4 system. */
     uint8_t wind_variant;   /* 0 compass, 1 gusts, 2 history. */
     uint16_t page;
+    /* Vertical swipe detection (pointer observer; render task only). */
+    bool swipe_tracking;
+    int32_t swipe_x0, swipe_y0;
+    int32_t swipe_x, swipe_y;
     /* Brightness (System page). `brightness` is the session value shown by
      * the slider (boot prefilled from vibe_prefs/brightness, fallback 80);
      * the applied panel value also folds in Auto Dim at Night (23:00-07:00
@@ -557,25 +564,82 @@ static void overlay_open(struct app_weather_ui *app, uint8_t overlay)
 /* events                                                              */
 /* ------------------------------------------------------------------ */
 
-static void page_dots_update(struct app_weather_ui *app, uint16_t page)
+/* ------------------------------------------------------------------ */
+/* vertical swipe navigation (pointer observer)                        */
+/* ------------------------------------------------------------------ */
+
+/* A vertical gesture must travel at least a fifth of the screen and clearly
+ * dominate the horizontal axis, so taps, slider drags and page_flow swipes
+ * never trigger a page exit. */
+#define PW_SWIPE_MIN_PX 96
+
+/* Release evaluation for a tracked pointer sequence (render task). */
+static void vertical_swipe_nav(struct app_weather_ui *app, int32_t dy, int32_t dx)
 {
-    static const uint32_t active = 0x22D3EE;   /* CYAN */
-    static const uint32_t inactive = 0x3A4458; /* "#3A4458" */
-    for (uint16_t i = 0; i < 3; i++) {
-        const uint32_t color = (i == page) ? active : inactive;
-        switch (i) {
-        case 0:
-            remember_error(app, gsp_weather_home_dot_0_set_color_rgb888(app->ui, color));
-            break;
-        case 1:
-            remember_error(app, gsp_weather_home_dot_1_set_color_rgb888(app->ui, color));
-            break;
-        default:
-            remember_error(app, gsp_weather_home_dot_2_set_color_rgb888(app->ui, color));
-            break;
-        }
+    if (abs(dy) < PW_SWIPE_MIN_PX || abs(dy) * 2 < abs(dx) * 3) {
+        return;
     }
-    app->page = page;
+    const bool up = dy < 0;
+    switch (app->overlay) {
+    case OVERLAY_NONE: {
+        /* PageFlow page changes emit no event, so the cached app->page goes
+         * stale (sim-observed: it stayed 0 while the hourly page was showing,
+         * which let a vertical swipe open Details from a non-Home page). Query
+         * the live page at decision time and fail closed if it cannot be
+         * confirmed; sync the read snapshot on success. */
+        uint16_t live_page;
+        if (esp_gsp_page_flow_get_page(app->ui, GSP_WEATHER_OBJ_KEY_FLOW,
+                                       &live_page) != ESP_GSP_OK) {
+            return;
+        }
+        app->page = live_page;
+        /* Vertical exits live on Home only (approved navigation model:
+         * Hourly/Multi-Day stay horizontal). */
+        if (live_page != 0) {
+            return;
+        }
+        overlay_open(app, up ? OVERLAY_DETAILS : OVERLAY_SYSTEM);
+        break;
+    }
+    case OVERLAY_DETAILS:
+        overlay_close(app); /* Either direction dismisses, as the old chips did. */
+        break;
+    case OVERLAY_SYSTEM:
+        if (up) {
+            overlay_open(app, OVERLAY_DETAILS); /* System swipe up -> Details. */
+        } else {
+            overlay_close(app);
+        }
+        break;
+    default:
+        break; /* Wi-Fi/City: the overlay and keyboard own the gesture. */
+    }
+}
+
+/* Pointer observer (render task, immediately before gesture routing): track
+ * one pointer sequence and evaluate it on release. destroy() clears it. */
+static void pointer_sample(esp_gsp_handle_t ui, int32_t x, int32_t y, bool pressed,
+                           void *user_ctx)
+{
+    struct app_weather_ui *app = user_ctx;
+    (void)ui;
+    if (!pressed) {
+        if (!app->swipe_tracking) {
+            return;
+        }
+        app->swipe_tracking = false;
+        vertical_swipe_nav(app, app->swipe_y - app->swipe_y0,
+                           app->swipe_x - app->swipe_x0);
+        return;
+    }
+    if (!app->swipe_tracking) {
+        app->swipe_tracking = true;
+        app->swipe_x0 = app->swipe_x = x;
+        app->swipe_y0 = app->swipe_y = y;
+        return;
+    }
+    app->swipe_x = x;
+    app->swipe_y = y;
 }
 
 static void wind_variant_set(struct app_weather_ui *app, uint8_t variant)
@@ -646,21 +710,6 @@ static void city_save_code(struct app_weather_ui *app)
 static void event_call(struct app_weather_ui *app, const esp_gsp_event_t *event)
 {
     switch (event->action_id) {
-    case GSP_WEATHER_ACT_ID_NAV_UP:
-        /* Vertical exit: open Details from Home (chip taps, never swipe). */
-        if (app->overlay == OVERLAY_NONE) {
-            overlay_open(app, OVERLAY_DETAILS);
-        } else {
-            overlay_close(app);
-        }
-        break;
-    case GSP_WEATHER_ACT_ID_NAV_DOWN:
-        if (app->overlay == OVERLAY_NONE) {
-            overlay_open(app, OVERLAY_SYSTEM);
-        } else {
-            overlay_close(app);
-        }
-        break;
     case GSP_WEATHER_ACT_ID_OPEN_WIFI:
         overlay_open(app, OVERLAY_WIFI);
         break;
@@ -742,10 +791,10 @@ static void event_handler(esp_gsp_handle_t ui, const esp_gsp_event_t *event,
         return;
     }
     if (event->type == ESP_GSP_EVENT_SCENE_CHANGED) {
-        /* Navigation settled: keep the page dots in sync. */
+        /* Navigation settled: remember the page for swipe gating. */
         uint16_t page = app->page;
         if (esp_gsp_page_flow_get_page(ui, GSP_WEATHER_OBJ_KEY_FLOW, &page) == ESP_GSP_OK) {
-            page_dots_update(app, page);
+            app->page = page;
         }
         return;
     }
@@ -826,6 +875,18 @@ esp_gsp_err_t app_weather_ui_create(esp_gsp_handle_t ui,
         free(app);
         return err;
     }
+    /* Vertical swipe navigation observes every pointer sample before gesture
+     * routing; it only acts on vertical-dominant releases (see pointer_sample). */
+    err = esp_gsp_set_pointer_observer(ui, pointer_sample, app);
+    if (err != ESP_GSP_OK) {
+        (void)esp_gsp_on_event(ui, NULL, NULL);
+        (void)esp_gsp_timer_delete(ui, app->connect_timer);
+        (void)esp_gsp_timer_delete(ui, app->scan_timer);
+        (void)esp_gsp_timer_delete(ui, app->skyline_timer);
+        (void)pw_wifi_connect_shutdown();
+        free(app);
+        return err;
+    }
     /* Initial published state: no snapshot yet; the placeholder skyline
      * (clear_day frame 0) is compiled into the bundle. */
     publish(app, &(ui_published_t){0});
@@ -879,6 +940,12 @@ esp_gsp_err_t app_weather_ui_destroy(app_weather_ui_handle_t *handle)
         return ESP_GSP_OK;
     }
     esp_gsp_err_t err = esp_gsp_on_event(app->ui, NULL, NULL);
+    if (err != ESP_GSP_OK) {
+        return err;
+    }
+    /* Detach the swipe observer before the controller state it references
+     * is freed (same hygiene as the event callback). */
+    err = esp_gsp_set_pointer_observer(app->ui, NULL, NULL);
     if (err != ESP_GSP_OK) {
         return err;
     }
