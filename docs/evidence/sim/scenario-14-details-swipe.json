@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "timeout_seconds": 120,
+  "checks": [
+    "Home horizontal swipe pages to Hourly (page_flow paging works on Home)",
+    "Hourly horizontal swipe pages back to Home",
+    "Details opens from Home (device-observed inverted Y: drag 140->340)",
+    "horizontal swipe on Details cycles the wind variant (round-6 control)",
+    "horizontal swipe on Details does NOT page the flow behind it (round-6 fix)"
+  ],
+  "steps": [
+    {
+      "action": "wait",
+      "frames": 4
+    },
+    {
+      "action": "drag",
+      "x1": 400,
+      "y1": 240,
+      "x2": 80,
+      "y2": 240
+    },
+    {
+      "action": "wait",
+      "frames": 10
+    },
+    {
+      "action": "expect_visible",
+      "name": "hourly_page",
+      "visible": true,
+      "check": "Home horizontal swipe pages to Hourly (page_flow paging works on Home)"
+    },
+    {
+      "action": "screenshot",
+      "file": "01-hourly.png"
+    },
+    {
+      "action": "drag",
+      "x1": 80,
+      "y1": 240,
+      "x2": 400,
+      "y2": 240
+    },
+    {
+      "action": "wait",
+      "frames": 10
+    },
+    {
+      "action": "expect_visible",
+      "name": "hourly_page",
+      "visible": false,
+      "check": "Hourly horizontal swipe pages back to Home"
+    },
+    {
+      "action": "expect_visible",
+      "name": "home_page",
+      "visible": true,
+      "check": "Hourly horizontal swipe pages back to Home"
+    },
+    {
+      "action": "screenshot",
+      "file": "02-home.png"
+    },
+    {
+      "action": "drag",
+      "x1": 240,
+      "y1": 140,
+      "x2": 240,
+      "y2": 340
+    },
+    {
+      "action": "wait",
+      "frames": 6
+    },
+    {
+      "action": "expect_visible",
+      "name": "details",
+      "visible": true,
+      "check": "Details opens from Home (device-observed inverted Y: drag 140->340)"
+    },
+    {
+      "action": "expect_visible",
+      "name": "wind_compass",
+      "visible": true
+    },
+    {
+      "action": "expect_visible",
+      "name": "wind_gusts",
+      "visible": false
+    },
+    {
+      "action": "drag",
+      "x1": 250,
+      "y1": 170,
+      "x2": 350,
+      "y2": 176
+    },
+    {
+      "action": "wait",
+      "frames": 6
+    },
+    {
+      "action": "expect_visible",
+      "name": "wind_compass",
+      "visible": false,
+      "check": "horizontal swipe on Details cycles the wind variant (round-6 control)"
+    },
+    {
+      "action": "expect_visible",
+      "name": "wind_gusts",
+      "visible": true,
+      "check": "horizontal swipe on Details cycles the wind variant (round-6 control)"
+    },
+    {
+      "action": "expect_visible",
+      "name": "hourly_page",
+      "visible": false,
+      "check": "horizontal swipe on Details does NOT page the flow behind it (round-6 fix)"
+    },
+    {
+      "action": "expect_visible",
+      "name": "home_page",
+      "visible": true,
+      "check": "horizontal swipe on Details does NOT page the flow behind it (round-6 fix)"
+    },
+    {
+      "action": "screenshot",
+      "file": "03-details-gusts-no-page.png"
+    },
+    {
+      "action": "drag",
+      "x1": 250,
+      "y1": 170,
+      "x2": 350,
+      "y2": 176
+    },
+    {
+      "action": "wait",
+      "frames": 6
+    },
+    {
+      "action": "expect_visible",
+      "name": "wind_history",
+      "visible": true,
+      "check": "horizontal swipe on Details does NOT page the flow behind it (round-6 fix)"
+    },
+    {
+      "action": "expect_visible",
+      "name": "hourly_page",
+      "visible": false,
+      "check": "horizontal swipe on Details does NOT page the flow behind it (round-6 fix)"
+    },
+    {
+      "action": "screenshot",
+      "file": "04-details-history-no-page.png"
+    }
+  ]
+}
