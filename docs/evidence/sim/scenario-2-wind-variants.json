@@ -2,7 +2,9 @@
   "schema_version": 1,
   "timeout_seconds": 120,
   "checks": [
-    "wind variant dots switch the Details wind panel: compass -> gusts -> history"
+    "wind variant dots switch the Details wind panel: compass -> gusts -> history",
+    "horizontal swipe on Details cycles the wind variants (round-5)",
+    "a horizontal swipe cycles the variant without dismissing Details"
   ],
   "steps": [
     {
@@ -43,8 +45,8 @@
     },
     {
       "action": "tap",
-      "x": 360,
-      "y": 97
+      "x": 420,
+      "y": 93
     },
     {
       "action": "wait",
@@ -73,8 +75,8 @@
     },
     {
       "action": "tap",
-      "x": 376,
-      "y": 97
+      "x": 444,
+      "y": 93
     },
     {
       "action": "wait",
@@ -104,8 +106,8 @@
     },
     {
       "action": "tap",
-      "x": 344,
-      "y": 97
+      "x": 396,
+      "y": 93
     },
     {
       "action": "wait",
@@ -130,6 +132,39 @@
     {
       "action": "screenshot",
       "file": "wind-compass-back.png"
+    },
+    {
+      "action": "drag",
+      "x1": 250,
+      "y1": 170,
+      "x2": 350,
+      "y2": 176
+    },
+    {
+      "action": "wait",
+      "frames": 4
+    },
+    {
+      "action": "expect_visible",
+      "name": "wind_compass",
+      "visible": false,
+      "check": "horizontal swipe on Details cycles the wind variants (round-5)"
+    },
+    {
+      "action": "expect_visible",
+      "name": "wind_gusts",
+      "visible": true,
+      "check": "horizontal swipe on Details cycles the wind variants (round-5)"
+    },
+    {
+      "action": "expect_visible",
+      "name": "details",
+      "visible": true,
+      "check": "a horizontal swipe cycles the variant without dismissing Details"
+    },
+    {
+      "action": "screenshot",
+      "file": "wind-swipe-cycle.png"
     }
   ]
 }
