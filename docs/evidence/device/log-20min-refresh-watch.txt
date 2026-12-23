@@ -1,0 +1,14 @@
+[+   1.1s] gateway: project=/home/ekank/Documents/mosaico/weather/projects/pixel_weather created shared Gateway at http://127.0.0.1:45129
+[+   1.1s] gateway data: /home/ekank/Documents/mosaico/weather/projects/pixel_weather/.gateway
+[+   1.5s] device: automatically selected 4553502d4952495301001c2904d0f84e endpoint=usb:location=1-3:1.0
+I (3936) pixel_weather: scheduler: needs_city (next attempt in 0 ms)
+I (4496) pixel_weather: Pixel Weather ready
+I (207406) pixel_weather: scheduler: resolving (next attempt in 0 ms)
+I (208186) pixel_weather: scheduler: resolving [error] (next attempt in 300000 ms)
+I (4524) pixel_weather: Pixel Weather ready
+I (10194) pixel_weather: scheduler: resolving (next attempt in 0 ms)
+I (12204) pixel_weather: scheduler: needs_city [error] (next attempt in 0 ms)
+I (198744) pixel_weather: scheduler: resolving [error] (next attempt in 0 ms)
+I (205544) pixel_weather: scheduler: polling (next attempt in 1200000 ms)
+I (1405544) pixel_weather: scheduler: resolving (next attempt in 0 ms)
+I (1412344) pixel_weather: scheduler: polling (next attempt in 1200000 ms)
