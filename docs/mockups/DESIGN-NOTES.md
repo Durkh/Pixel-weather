@@ -228,6 +228,52 @@ navigation is swipes only, with no on-screen indicators.
   variant without paging the screen behind. Verified in sim: scenario-14
   (Home↔Hourly paging works; Details swipes never change the page).
 
+## Round-7 production decisions (2026-12-23, device feedback)
+
+User feedback: clock still lagged ~2 min; compass pointer not aligned with
+the circles; NSEW labels randomly placed; Details static text too high /
+graphics too low. Home glyphs, System page and all swipes confirmed GOOD —
+untouched.
+
+- **Clock keep-alive reworked (root cause).** Round-6 froze the clock while
+  `time(NULL)` stayed stationary, but on ESP-IDF an unsynced `time(NULL)`
+  keeps advancing with uptime, so the anchor reset every tick and the
+  keep-alive never fired (user saw 18:15 at 18:17 real time). `clock_tick()`
+  now branches on sync (`now >= PW_SCHED_CLOCK_MIN_EPOCH`): synced → wall
+  time via `localtime_r` + re-anchor; unsynced + `clock_valid` → ALWAYS
+  accumulate `clock_frozen_ms` since the last anchor and display
+  `anchor_epoch + frozen` through the Hinnant civil-from-days inverse. The
+  snapshot path (first time source) anchors shown city-local time. The clock
+  therefore ticks every minute whether or not SNTP ever syncs.
+- **Compass needle is a rotated raster image (user's own suggestion).** The
+  native needle widget could not be aligned with the ring on the device. The
+  needle is now `assets/icons/needle.png` — an 88×88 RGBA raster line cast
+  from the canvas center (pivot) to 1 px inside the ring edge plus a short
+  tail, cyan `#22D3EE`, 0° = up — rotated around its bounding-box center by
+  the image `rotation` property (clockwise, [-180, 180]) via the generated
+  `gsp_weather_wind_needle_set_rotation()`. Pivot dot authored exactly at
+  the ring center (102, 88).
+- **LESSON — property codec quantizes rotation.** The image `rotation`
+  property compiles with codec `range_0_100` (min -180, max 180, i32): the
+  runtime stores whole percent of the range, so every rotation is quantized
+  to 3.6° steps (-45° → 37.5% → 38% → -43.2° → **-43** observed). Max
+  rendering artifact 1.8°. Controller math still sends exact values; sim
+  `expect_property` checks on rotation must expect the quantized result.
+- **NSEW labels deterministic.** N/S/W/E labels authored just outside the
+  ring (ring spans x 58..146, y 44..132 in panel-local coords): N above,
+  S below, W left, E right — no longer "randomly thrown on the box".
+- **Details rebalanced (user: static text down, graphics up).** Sun/wind
+  panels moved up 12 px (y 76 → 64); gusts rows and history bars lifted;
+  `details_wind` / `details_wind_dir` moved down to y 168/170 below the
+  variant area. Wind-panel header (WIND label + variant dots) authored LAST
+  so it paints on top (same paint-order rule as Round-6).
+- **Scenario maintenance.** scenario-2 dot taps updated to the dots' new
+  coordinates after the panel moved up (396/420/444, 93 → 388/412/436, 73);
+  scenario-15 (NEW) pins the compass needle rotation with the quantization
+  note. Validation: scenario-15 PASS (run-91), scenario-14 PASS (run-92),
+  scenario-1 PASS (run-93), scenario-2 PASS (run-95); 4 host suites PASS;
+  firmware build GREEN.
+
 ## Original open questions (resolved above)
 
 1. **Home hierarchy**: is the big clock the right hero (time largest, temp
