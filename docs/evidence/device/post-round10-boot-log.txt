@@ -1,0 +1,63 @@
+# Post-round-10 device log evidence (device 4553502d4952495301001c2904d0f84e)
+# Firmware sha256 fc1345b31687bfa6b25700ad6c686cbc617488cf0c650e98f390775409e87154 (== build ELF, exact)
+# Captured 2026-12-24 12:18-12:52 UTC via: python3 mosaico.py iris logs --snapshot
+#
+# Boot history in the retained ring buffer (oldest -> newest):
+#   A. ready 4532 -> polling 15912            (earliest retained boot; cycle OK)
+#   B. 7.5 h uptime: needs_city [error] cycle (diagnostic geocode-id probe incident; city wiped, restored)
+#   C. boot 13796446257444248828: ready 4527 -> polling 15097 (post-OTA acceptance boot)
+#      + RPC set_city probe: resolving 2384777 -> polling 2391557 (worker alive, event-driven)
+#      + 1200000 ms cadence deadline MISSED at ~1215 s uptime (self-heal queue-timeout never fired)
+#   D. boot 8320501850253961804 (iris restart 12:18:43): ready 4468 -> resolving 9208,
+#      then SILENCE for 30+ min despite PW_HTTP_TIMEOUT_MS=10000 and zero retries.
+#      Last lines ever: SNTP synced 11868, present_te TE overruns 12668/13168.
+#   E. boot 2016925059636561863 (iris restart ~12:51): ready 4468 -> resolving 8308 -> polling 14978 (cycle OK)
+#
+# DIAGNOSIS (revised, supersedes round-10 "esp_timer one-shot flake" hypothesis):
+# The FreeRTOS tick (systimer, core0, LVL1) and esp_timer dispatch (systimer, ISR CPU0) stop
+# functioning early in EVERY boot (death window: after last TE warning ~13.2 s, before the
+# first timeout deadline ~19.2 s on boot D). After that:
+#   - one-shot esp_timers never fire            -> 20-min cadence dead (boot C deadline miss)
+#   - bounded xQueueReceive waits never expire  -> round-10 self-heal dead (two misses, one 44+ min past)
+#   - socket/DNS/HTTP timeouts never expire     -> boot D stuck 30 min in geo_resolve (10 s timeout, no fire)
+# Event-driven paths survive: Wi-Fi assoc/DHCP, SNTP first response, RPC over USB, UI events.
+# App code verified correct (disassembly of scheduler_task @0x5002906c: deadline write, bounded
+# wait, self-heal call all present). No PM/tickless enabled (sdkconfig: only WIFI_STA_DISCONNECTED_PM).
+# present_te TE GPIO irqs are edge-triggered ~60 Hz (not a storm); its overrun warnings are
+# symptoms of degraded esp_timer dispatch, not the cause.
+# ISR-level killer NOT yet identified: needs instrumented build (tick heartbeat / run-time stats)
+# or Espressif escalation (IDF v6.2-dev-2221-g7b9cc1ac79f + esp32s31 platform).
+# Practical consequence: the app polls correctly while the network never needs a timeout, and
+# hangs forever the moment one is required (boot D vs boot E).
+
+[+   0.0s] gateway: project=/home/ekank/Documents/mosaico/weather/projects/pixel_weather reusing shared Gateway at http://127.0.0.1:43053
+[+   0.0s] gateway data: /home/ekank/Documents/mosaico/weather/projects/pixel_weather/.gateway
+I (4532) pixel_weather: Pixel Weather ready
+I (9122) pw_net: station connected, SNTP started
+I (9192) pixel_weather: scheduler: resolving (next attempt in 0 ms)
+I (10172) pw_net: SNTP synced, epoch 1798087257
+I (15912) pixel_weather: scheduler: polling (next attempt in 1200000 ms)
+I (27235652) pixel_weather: scheduler: resolving (next attempt in 0 ms)
+I (27241582) pixel_weather: scheduler: needs_city [error] (next attempt in 0 ms)
+I (27778862) pixel_weather: scheduler: resolving [error] (next attempt in 0 ms)
+I (27785742) pixel_weather: scheduler: polling (next attempt in 1200000 ms)
+I (4527) pixel_weather: Pixel Weather ready
+I (8467) pw_net: station connected, SNTP started
+I (8497) pixel_weather: scheduler: resolving (next attempt in 0 ms)
+I (9927) pw_net: SNTP synced, epoch 1798118862
+I (15097) pixel_weather: scheduler: polling (next attempt in 1200000 ms)
+I (2384777) pixel_weather: scheduler: resolving (next attempt in 0 ms)
+I (2391557) pixel_weather: scheduler: polling (next attempt in 1200000 ms)
+I (4468) pixel_weather: Pixel Weather ready
+I (5638) wifi:connected with CLARO_206EB6, aid = 19, channel 12, BW20, bssid = d8:31:39:20:6e:b6
+I (9118) esp_netif_handlers: sta ip: 192.168.0.211, mask: 255.255.255.0, gw: 192.168.0.1
+I (9118) pw_net: station connected, SNTP started
+I (9208) pixel_weather: scheduler: resolving (next attempt in 0 ms)
+I (11868) pw_net: SNTP synced, epoch 1798125530
+W (12668) present_te: TE schedule=overrun/end edge=fall Tf/Tb/Ta/Ttx=16840/542/16298/88133 required=524%; no safe full-frame window
+W (13168) present_te: TE schedule=slow/end edge=fall Tf/Tb/Ta/Ttx=16861/543/16318/24364 phase=[0,8815] blank_reuse=0 required=145%
+# ^ boot 8320501850253961804: nothing after 13168 ms; resolving never completed (30+ min observed)
+I (4468) pixel_weather: Pixel Weather ready
+I (8308) pixel_weather: scheduler: resolving (next attempt in 0 ms)
+I (14978) pixel_weather: scheduler: polling (next attempt in 1200000 ms)
+# ^ boot 2016925059636561863 (current): cycle completed ~6.7 s; screenshot post-round10-screen-1252.png

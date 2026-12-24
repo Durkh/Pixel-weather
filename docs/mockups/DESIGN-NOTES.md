@@ -479,6 +479,45 @@ no day scenes?"*
   Firmware build GREEN (run 20261224-100957, bin 3,122,384 B, 1 warning
   = accepted vibe_mode partition-size note).
 
+### Addendum — device acceptance falsified Fix 1; root cause corrected (2026-12-24, later same day)
+
+The round-10 build was installed and accepted (sha exact, boot
+13796446257444248828, SNTP synced, resolving → polling). Both user-visible
+fixes work on device (AQI chip text; live-clock day/night). **Fix 1
+(self-healing worker) is falsified on device and must not be claimed as
+a working cadence fix:**
+
+- The 1200000 ms deadline armed at the boot POLLING publish was missed
+  (~1215 s uptime). An RPC set_city probe (which proved the worker alive —
+  a full event-driven cycle ran, resolving 2384777 → polling 2391557)
+  re-armed a deadline that was then missed by **44+ minutes**. The binary
+  was verified correct by disassembly (deadline write, bounded
+  `xQueueReceive`, self-heal call all present): the bounded queue wait
+  itself never expires.
+- A fresh boot (8320501850253961804) then hung its first cycle at
+  `resolving (9208)` for 30+ minutes — beyond `PW_HTTP_TIMEOUT_MS` (10 s,
+  zero retries) — with the last lines ever being SNTP sync + `present_te`
+  TE-overrun warnings (~12.7/13.2 s).
+- **Corrected root cause:** it is not "the one-shot `esp_timer` flaked".
+  The whole time-interrupt system — the FreeRTOS tick (systimer, core0,
+  LVL1) and esp_timer dispatch (systimer, ISR CPU0) — stops functioning
+  early in every boot (death window ≈ 13–19 s). Every timeout-based wake
+  dies with it (one-shot timers, bounded queue waits, socket/DNS/HTTP
+  timeouts); event-driven paths survive (Wi-Fi, DHCP, SNTP first
+  response, RPC over USB, UI events). The `present_te` GPIO irqs are
+  edge-triggered ~60 Hz — not a storm; its overrun warnings are symptoms
+  of the degraded esp_timer dispatch. No PM/tickless is enabled and no
+  `esp_pm` usage exists in app/BSP/Iris. The ISR-level killer is not yet
+  identified; it needs an instrumented build (tick heartbeat / task
+  run-time stats) or Espressif escalation (IDF v6.2-dev-2221-g7b9cc1ac79f
+  + ESP32-S31).
+- **Practical consequence:** the app polls correctly while the network
+  never needs a timeout, and hangs forever the moment one is required.
+  Fix 1 stays in the tree (sound code, wrong layer — it cannot survive a
+  dead tick) but the 20-min cadence is **not fixed**. Evidence:
+  `docs/evidence/device/post-round10-boot-log.txt` (boot history A–E +
+  diagnosis), screenshots `post-round10-screen-1120/1125/1252.png`.
+
 ## Original open questions (resolved above)
 
 1. **Home hierarchy**: is the big clock the right hero (time largest, temp
