@@ -270,7 +270,7 @@
     {
       "type": "image",
       "parent": 14,
-      "x": 152,
+      "x": 128,
       "y": 16,
       "w": 24,
       "h": 24,
@@ -281,11 +281,11 @@
     {
       "type": "label",
       "parent": 14,
-      "x": 188,
+      "x": 162,
       "y": 6,
       "w": 130,
       "h": 26,
-      "text": "12 km/h NW",
+      "text": "12 km/h",
       "font_size": 18,
       "fg_color": "#FFFFFF",
       "font": "fonts/DejaVuSans-Bold.ttf",
@@ -297,7 +297,7 @@
     {
       "type": "label",
       "parent": 14,
-      "x": 188,
+      "x": 162,
       "y": 32,
       "w": 130,
       "h": 18,
@@ -310,7 +310,7 @@
     {
       "type": "image",
       "parent": 14,
-      "x": 332,
+      "x": 266,
       "y": 16,
       "w": 24,
       "h": 24,
@@ -321,9 +321,9 @@
     {
       "type": "label",
       "parent": 14,
-      "x": 364,
+      "x": 300,
       "y": 6,
-      "w": 100,
+      "w": 124,
       "h": 26,
       "text": "1014 hPa",
       "font_size": 18,
@@ -337,9 +337,9 @@
     {
       "type": "label",
       "parent": 14,
-      "x": 364,
+      "x": 300,
       "y": 32,
-      "w": 100,
+      "w": 124,
       "h": 18,
       "text": "Pressure",
       "font_size": 12,
@@ -1764,7 +1764,9 @@
       "fg_color": "#8A93A6",
       "font": "fonts/DejaVuSans.ttf",
       "text_align": "right",
-      "name": "sun_duration"
+      "name": "sun_duration",
+      "bind": "sun_duration",
+      "bind_target": "text"
     },
     {
       "type": "container",
@@ -1903,7 +1905,9 @@
       "fg_color": "#FFFFFF",
       "font": "fonts/DejaVuSans-Bold.ttf",
       "text_align": "left",
-      "name": "sun_rise"
+      "name": "sun_rise",
+      "bind": "sun_rise",
+      "bind_target": "text"
     },
     {
       "type": "label",
@@ -1930,7 +1934,9 @@
       "fg_color": "#FFFFFF",
       "font": "fonts/DejaVuSans-Bold.ttf",
       "text_align": "left",
-      "name": "sun_set"
+      "name": "sun_set",
+      "bind": "sun_set",
+      "bind_target": "text"
     },
     {
       "type": "label",
@@ -2445,11 +2451,23 @@
       "border_width": 1
     },
     {
+      "type": "image",
+      "parent": 181,
+      "x": 10,
+      "y": 15,
+      "w": 24,
+      "h": 24,
+      "image": "../assets/icons/icon_eye.png",
+      "fit": "native",
+      "name": "chip_icon_details_vis",
+      "bind": "chip_icon_details_vis"
+    },
+    {
       "type": "label",
       "parent": 181,
-      "x": 12,
+      "x": 40,
       "y": 8,
-      "w": 110,
+      "w": 82,
       "h": 16,
       "text": "Visibility",
       "font_size": 12,
@@ -2460,9 +2478,9 @@
     {
       "type": "label",
       "parent": 181,
-      "x": 12,
+      "x": 40,
       "y": 26,
-      "w": 110,
+      "w": 82,
       "h": 22,
       "text": "10 km",
       "font_size": 17,
@@ -2484,11 +2502,23 @@
       "border_width": 1
     },
     {
+      "type": "image",
+      "parent": 185,
+      "x": 10,
+      "y": 15,
+      "w": 24,
+      "h": 24,
+      "image": "../assets/icons/icon_uv.png",
+      "fit": "native",
+      "name": "chip_icon_details_uv",
+      "bind": "chip_icon_details_uv"
+    },
+    {
       "type": "label",
-      "parent": 184,
-      "x": 12,
+      "parent": 185,
+      "x": 40,
       "y": 8,
-      "w": 90,
+      "w": 62,
       "h": 16,
       "text": "UV",
       "font_size": 12,
@@ -2498,10 +2528,10 @@
     },
     {
       "type": "label",
-      "parent": 184,
-      "x": 12,
+      "parent": 185,
+      "x": 40,
       "y": 26,
-      "w": 90,
+      "w": 62,
       "h": 22,
       "text": "6",
       "font_size": 17,
@@ -2523,11 +2553,23 @@
       "border_width": 1
     },
     {
+      "type": "image",
+      "parent": 189,
+      "x": 10,
+      "y": 15,
+      "w": 24,
+      "h": 24,
+      "image": "../assets/icons/icon_raindrop.png",
+      "fit": "native",
+      "name": "chip_icon_details_precip",
+      "bind": "chip_icon_details_precip"
+    },
+    {
       "type": "label",
-      "parent": 187,
-      "x": 12,
+      "parent": 189,
+      "x": 40,
       "y": 8,
-      "w": 128,
+      "w": 100,
       "h": 16,
       "text": "Precip. today",
       "font_size": 12,
@@ -2537,10 +2579,10 @@
     },
     {
       "type": "label",
-      "parent": 187,
-      "x": 12,
+      "parent": 189,
+      "x": 40,
       "y": 26,
-      "w": 128,
+      "w": 100,
       "h": 22,
       "text": "0.0 mm",
       "font_size": 17,
@@ -2565,7 +2607,7 @@
     },
     {
       "type": "label",
-      "parent": 190,
+      "parent": 193,
       "x": 28,
       "y": 30,
       "w": 300,
@@ -2578,7 +2620,7 @@
     },
     {
       "type": "button",
-      "parent": 190,
+      "parent": 193,
       "x": 28,
       "y": 80,
       "w": 424,
@@ -2590,7 +2632,7 @@
     },
     {
       "type": "container",
-      "parent": 190,
+      "parent": 193,
       "x": 28,
       "y": 80,
       "w": 424,
@@ -2602,7 +2644,7 @@
     },
     {
       "type": "container",
-      "parent": 193,
+      "parent": 196,
       "x": 16,
       "y": 20,
       "w": 26,
@@ -2612,7 +2654,7 @@
     },
     {
       "type": "label",
-      "parent": 193,
+      "parent": 196,
       "x": 60,
       "y": 14,
       "w": 200,
@@ -2625,7 +2667,7 @@
     },
     {
       "type": "label",
-      "parent": 193,
+      "parent": 196,
       "x": 60,
       "y": 42,
       "w": 260,
@@ -2641,7 +2683,7 @@
     },
     {
       "type": "label",
-      "parent": 193,
+      "parent": 196,
       "x": 328,
       "y": 26,
       "w": 64,
@@ -2654,7 +2696,7 @@
     },
     {
       "type": "button",
-      "parent": 190,
+      "parent": 193,
       "x": 28,
       "y": 168,
       "w": 424,
@@ -2666,7 +2708,7 @@
     },
     {
       "type": "container",
-      "parent": 190,
+      "parent": 193,
       "x": 28,
       "y": 168,
       "w": 424,
@@ -2678,7 +2720,7 @@
     },
     {
       "type": "container",
-      "parent": 199,
+      "parent": 202,
       "x": 16,
       "y": 20,
       "w": 26,
@@ -2688,7 +2730,7 @@
     },
     {
       "type": "label",
-      "parent": 199,
+      "parent": 202,
       "x": 60,
       "y": 14,
       "w": 200,
@@ -2701,7 +2743,7 @@
     },
     {
       "type": "label",
-      "parent": 199,
+      "parent": 202,
       "x": 60,
       "y": 42,
       "w": 300,
@@ -2717,7 +2759,7 @@
     },
     {
       "type": "label",
-      "parent": 199,
+      "parent": 202,
       "x": 312,
       "y": 26,
       "w": 80,
@@ -2730,7 +2772,7 @@
     },
     {
       "type": "container",
-      "parent": 190,
+      "parent": 193,
       "x": 28,
       "y": 256,
       "w": 424,
@@ -2742,7 +2784,7 @@
     },
     {
       "type": "label",
-      "parent": 190,
+      "parent": 193,
       "x": 46,
       "y": 268,
       "w": 200,
@@ -2755,7 +2797,7 @@
     },
     {
       "type": "label",
-      "parent": 190,
+      "parent": 193,
       "x": 362,
       "y": 268,
       "w": 72,
@@ -2771,7 +2813,7 @@
     },
     {
       "type": "slider",
-      "parent": 190,
+      "parent": 193,
       "name": "system_brightness_slider",
       "bind": "system_brightness_slider",
       "bind_target": "value",
@@ -2791,7 +2833,7 @@
     },
     {
       "type": "container",
-      "parent": 190,
+      "parent": 193,
       "x": 28,
       "y": 352,
       "w": 424,
@@ -2803,7 +2845,7 @@
     },
     {
       "type": "label",
-      "parent": 190,
+      "parent": 193,
       "x": 46,
       "y": 362,
       "w": 300,
@@ -2816,7 +2858,7 @@
     },
     {
       "type": "label",
-      "parent": 190,
+      "parent": 193,
       "x": 46,
       "y": 390,
       "w": 200,
@@ -2829,7 +2871,7 @@
     },
     {
       "type": "toggle",
-      "parent": 190,
+      "parent": 193,
       "name": "autodim_toggle_widget",
       "x": 374,
       "y": 368,
@@ -2845,7 +2887,7 @@
     },
     {
       "type": "label",
-      "parent": 190,
+      "parent": 193,
       "x": 386,
       "y": 376,
       "w": 20,
@@ -2878,7 +2920,7 @@
     },
     {
       "type": "label",
-      "parent": 213,
+      "parent": 216,
       "x": 28,
       "y": 26,
       "w": 280,
@@ -2891,7 +2933,7 @@
     },
     {
       "type": "button",
-      "parent": 213,
+      "parent": 216,
       "x": 356,
       "y": 26,
       "w": 96,
@@ -2903,7 +2945,7 @@
     },
     {
       "type": "label",
-      "parent": 215,
+      "parent": 218,
       "x": 0,
       "y": 6,
       "w": 96,
@@ -2916,7 +2958,7 @@
     },
     {
       "type": "label",
-      "parent": 213,
+      "parent": 216,
       "x": 28,
       "y": 60,
       "w": 420,
@@ -2929,7 +2971,7 @@
     },
     {
       "type": "list",
-      "parent": 213,
+      "parent": 216,
       "x": 28,
       "y": 88,
       "w": 424,
@@ -2960,7 +3002,7 @@
     },
     {
       "type": "container",
-      "parent": 213,
+      "parent": 216,
       "x": 28,
       "y": 188,
       "w": 424,
@@ -2977,7 +3019,7 @@
     },
     {
       "type": "label",
-      "parent": 219,
+      "parent": 222,
       "x": 12,
       "y": 12,
       "w": 130,
@@ -2991,7 +3033,7 @@
     },
     {
       "type": "label",
-      "parent": 219,
+      "parent": 222,
       "x": 96,
       "y": 8,
       "w": 200,
@@ -3008,7 +3050,7 @@
     },
     {
       "type": "button",
-      "parent": 219,
+      "parent": 222,
       "x": 306,
       "y": 7,
       "w": 84,
@@ -3020,7 +3062,7 @@
     },
     {
       "type": "label",
-      "parent": 222,
+      "parent": 225,
       "x": 0,
       "y": 5,
       "w": 84,
@@ -3033,7 +3075,7 @@
     },
     {
       "type": "button",
-      "parent": 213,
+      "parent": 216,
       "x": 332,
       "y": 430,
       "w": 120,
@@ -3045,7 +3087,7 @@
     },
     {
       "type": "label",
-      "parent": 224,
+      "parent": 227,
       "x": 0,
       "y": 7,
       "w": 120,
@@ -3058,7 +3100,7 @@
     },
     {
       "type": "label",
-      "parent": 213,
+      "parent": 216,
       "x": 28,
       "y": 438,
       "w": 260,
@@ -3071,7 +3113,7 @@
     },
     {
       "type": "label",
-      "parent": 213,
+      "parent": 216,
       "x": 190,
       "y": 34,
       "w": 160,
@@ -3103,7 +3145,7 @@
     },
     {
       "type": "label",
-      "parent": 228,
+      "parent": 231,
       "x": 28,
       "y": 26,
       "w": 200,
@@ -3116,7 +3158,7 @@
     },
     {
       "type": "button",
-      "parent": 228,
+      "parent": 231,
       "x": 356,
       "y": 26,
       "w": 96,
@@ -3128,7 +3170,7 @@
     },
     {
       "type": "label",
-      "parent": 230,
+      "parent": 233,
       "x": 0,
       "y": 6,
       "w": 96,
@@ -3141,7 +3183,7 @@
     },
     {
       "type": "label",
-      "parent": 228,
+      "parent": 231,
       "x": 28,
       "y": 62,
       "w": 424,
@@ -3154,7 +3196,7 @@
     },
     {
       "type": "label",
-      "parent": 228,
+      "parent": 231,
       "x": 28,
       "y": 82,
       "w": 424,
@@ -3167,7 +3209,7 @@
     },
     {
       "type": "container",
-      "parent": 228,
+      "parent": 231,
       "x": 28,
       "y": 112,
       "w": 424,
@@ -3179,7 +3221,7 @@
     },
     {
       "type": "label",
-      "parent": 234,
+      "parent": 237,
       "x": 16,
       "y": 11,
       "w": 392,
@@ -3196,7 +3238,7 @@
     },
     {
       "type": "label",
-      "parent": 228,
+      "parent": 231,
       "x": 28,
       "y": 172,
       "w": 424,
@@ -3209,7 +3251,7 @@
     },
     {
       "type": "button",
-      "parent": 228,
+      "parent": 231,
       "x": 28,
       "y": 198,
       "w": 120,
@@ -3221,7 +3263,7 @@
     },
     {
       "type": "label",
-      "parent": 237,
+      "parent": 240,
       "x": 0,
       "y": 7,
       "w": 120,
@@ -3234,7 +3276,7 @@
     },
     {
       "type": "label",
-      "parent": 228,
+      "parent": 231,
       "x": 168,
       "y": 206,
       "w": 280,
@@ -3260,7 +3302,7 @@
     },
     {
       "type": "keyboard",
-      "parent": 240,
+      "parent": 243,
       "x": 0,
       "y": 0,
       "w": 480,

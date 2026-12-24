@@ -56,3 +56,8 @@ gsp_add_backend(weather_backend
         ../../app_settings/include
         "${CMAKE_CURRENT_SOURCE_DIR}/shim"
     SCENES ../ui/main.json)
+
+# The Details sun arc uses cosf/sinf/lroundf; glibc needs an explicit -lm
+# at link time (the firmware's newlib toolchain links it by default).
+target_link_libraries(weather_backend PRIVATE m)
+target_link_libraries(weather_backend_module PRIVATE m)

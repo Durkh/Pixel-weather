@@ -30,6 +30,9 @@ Icon order (fixed; the controller maps WMO codes onto it):
     (alt variants use the row accent: sun/cloud/rain/snow/storm accents above)
     10 drop    11 wind    12 gauge   (Home metric-row icons, round-6;
      accent-only #38BDF8 glyphs, appended last to keep 0-9 stable)
+    13 eye    14 uv    15 raindrop  (Details bottom-chip icons, round-8;
+     accent-only glyphs in the chip accents, appended last to keep 0-12
+     stable)
 
 Scene placeholder PNGs (assets/icons/icon_*.png) are emitted from the same
 grids for the scene's static image slots; the compass needle (needle.png,
@@ -176,6 +179,51 @@ GRIDS = {
         "...####.....",
         "............",
         "............",
+    ],
+    # Details bottom-chip icons (round-8): visibility / UV / precipitation.
+    # Accent-only ('o' cells) glyphs in each chip's accent color; same
+    # 12x12 grid / 2 px-per-cell style as the metric-row icons.
+    "eye": [
+        "............",
+        "............",
+        "............",
+        "....####....",
+        "..########..",
+        "##..oooo..##",
+        "..########..",
+        "....####....",
+        "............",
+        "............",
+        "............",
+        "............",
+    ],
+    "uv": [
+        ".....##.....",
+        "..#..##..#..",
+        "...######...",
+        "..##oooo##..",
+        "..#oooooo#..",
+        "..#oooooo#..",
+        "..##oooo##..",
+        "...######...",
+        "..#..##..#..",
+        ".....##.....",
+        "............",
+        "............",
+    ],
+    "raindrop": [
+        "............",
+        "............",
+        "............",
+        "....##......",
+        "...####.....",
+        "...####.....",
+        "..######....",
+        "..######....",
+        "..######....",
+        "...####.....",
+        "............",
+        "............",
     ],}
 
 # (name, accent) pairs in blob order: the five white-accent icons first,
@@ -196,6 +244,11 @@ VARIANTS = [
     ("drop", (56, 189, 248)),     # #38BDF8
     ("wind", (56, 189, 248)),     # #38BDF8
     ("gauge", (56, 189, 248)),    # #38BDF8
+    # Details bottom-chip icons (round-8), accent-only glyphs. Appended last
+    # so all earlier indices stay stable.
+    ("eye", (34, 211, 238)),      # #22D3EE (visibility chip)
+    ("uv", (251, 191, 36)),       # #FBBF24 amber (UV chip)
+    ("raindrop", (34, 211, 238)), # #22D3EE (precip chip)
 ]
 
 
@@ -290,11 +343,16 @@ def main() -> int:
         blob = build()
         OUT.write_bytes(blob)
         # Scene placeholder PNGs from the same grids (static image slots in
-        # main.json reference these files directly).
+        # main.json reference these files directly). The chip icons use their
+        # chip accent so the placeholder matches the runtime glyph color.
         for grid_name in ("sun", "cloud", "rain", "snow", "storm",
                           "drop", "wind", "gauge"):
             (ASSETS / f"icon_{grid_name}.png").write_bytes(
                 render(grid_name, (255, 255, 255)))
+        for grid_name, accent in (("eye", (34, 211, 238)),
+                                  ("uv", (251, 191, 36)),
+                                  ("raindrop", (34, 211, 238))):
+            (ASSETS / f"icon_{grid_name}.png").write_bytes(render(grid_name, accent))
         # Compass needle (round-7): full-canvas raster line.
         (ASSETS / "needle.png").write_bytes(render_needle(NEEDLE_PX))
     verify(blob)

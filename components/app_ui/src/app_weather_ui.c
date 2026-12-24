@@ -31,6 +31,7 @@
  *    (connect_tick); the worker persists credentials only after success.
  */
 #include <math.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -77,15 +78,20 @@ extern const uint8_t _binary_icons_bin_end[] asm("_binary_icons_bin_end");
 #define PWIC_MAGIC 0x43495750u
 #define PWIC_HEADER_SIZE 12u
 #define PWIC_ENTRY_SIZE 8u
-#define PWIC_COUNT 13u
+#define PWIC_COUNT 16u
 /* Blob order: 0-4 white-accent (sun, cloud, rain, snow, storm),
- * 5-9 row-accent variants of the same five. */
+ * 5-9 row-accent variants of the same five, 10-12 Home metric-row glyphs
+ * (drop/wind/gauge, round-6), 13-15 Details chip glyphs (eye/uv/raindrop,
+ * round-8). Indices are append-only so earlier slots stay stable. */
 #define PWIC_SUN 0u
 #define PWIC_CLOUD 1u
 #define PWIC_RAIN 2u
 #define PWIC_SNOW 3u
 #define PWIC_STORM 4u
 #define PWIC_ROW_BASE 5u
+#define PWIC_EYE 13u
+#define PWIC_UV 14u
+#define PWIC_RAINDROP 15u
 
 /* UI-owned published state (copied in the notify callback; read by the UI
  * task and the skyline timer). A single mutex guards the small structs;
@@ -145,6 +151,12 @@ struct app_weather_ui {
      * last submitted row per page, so a 2 Hz tick only re-submits on change. */
     uint8_t hourly_icon_slot;  /* Last hourly row submitted (0xFF = none). */
     uint8_t daily_icon_slot;   /* Last multi-day row submitted (0xFF = none). */
+    /* Details sun arc (round-8): the marker position is driven by the
+     * snapshot's real sunrise/sunset (daily.sunrise/sunset, city-local
+     * minutes). `sun_last_min` memoizes the last minute-of-day the
+     * marker/labels were rendered so the 2 Hz tick only re-renders on a
+     * change (INT_MIN = never rendered). */
+    int sun_last_min;
     /* Clock keep-alive (round-7): on ESP-IDF an unsynced time(NULL) still
      * advances with uptime, so the round-6 "time(NULL) stationary" detection
      * never fired on the device. The displayed time is now driven by the
@@ -435,6 +447,93 @@ static void forecast_icons_tick(struct app_weather_ui *app)
     }
 }
 
+/* Submit the three Details chip glyphs (round-8). Called once from create():
+ * the scene placeholders are white, the runtime submits the accent glyphs.
+ * The glyphs are static (visibility/UV/precipitation), not snapshot-driven,
+ * so there is nothing to re-render on a data update. */
+static void chip_icons_submit(struct app_weather_ui *app)
+{
+    static const uint16_t binds[3] = {
+        GSP_WEATHER_BIND_CHIP_ICON_DETAILS_VIS,
+        GSP_WEATHER_BIND_CHIP_ICON_DETAILS_UV,
+        GSP_WEATHER_BIND_CHIP_ICON_DETAILS_PRECIP,
+    };
+    static const uint32_t icons[3] = {PWIC_EYE, PWIC_UV, PWIC_RAINDROP};
+    for (uint8_t i = 0; i < 3; i++) {
+        icon_submit(app, binds[i], icons[i]);
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* Details sun arc (round-8)                                          */
+/* ------------------------------------------------------------------ */
+
+/* Format a minute-of-day as "HH:MM" into `out` (size `cap`). */
+static void format_hhmm(char *out, size_t cap, int minute_of_day)
+{
+    if (minute_of_day < 0) {
+        minute_of_day = 0;
+    }
+    if (minute_of_day > 23 * 60 + 59) {
+        minute_of_day = 23 * 60 + 59;
+    }
+    snprintf(out, cap, "%02d:%02d", minute_of_day / 60, minute_of_day % 60);
+}
+
+/* Render the sun arc for the snapshot's current time: the sunrise/sunset
+ * labels, the daylight duration and the marker position along the arc.
+ *
+ * The arc geometry mirrors gen_scene.py build_details(): a semicircle of
+ * pixel dots around the panel-local center (104, 140) with radii 78x66,
+ * deg 0 at the east horizon and 180 at the west horizon. The day fraction
+ * is (now - sunrise) / (sunset - sunrise) clamped to [0, 1]; before sunrise
+ * or after sunset the marker parks at the corresponding horizon end (the
+ * skyline art carries the night look then).
+ *
+ * Without usable sunrise/sunset (NaN — e.g. a cached snapshot written
+ * before the fields existed) the arc keeps its scene defaults and this is
+ * a no-op. `minute` is the shown city-local minute-of-day; the caller only
+ * calls this when the minute changed. */
+static void sun_arc_render(struct app_weather_ui *app,
+                           const pw_weather_snapshot_t *s, int minute)
+{
+    if (isnan(s->sunrise_min) || isnan(s->sunset_min)) {
+        return; /* No real data: keep the authored defaults. */
+    }
+    const float rise = s->sunrise_min;
+    const float set = s->sunset_min;
+    if (set - rise < 1.0f) {
+        return; /* Degenerate day: nothing meaningful to place. */
+    }
+    char buf[16];
+    format_hhmm(buf, sizeof(buf), (int)lroundf(rise));
+    remember_error(app, gsp_weather_sun_rise_set_text(app->ui, buf));
+    format_hhmm(buf, sizeof(buf), (int)lroundf(set));
+    remember_error(app, gsp_weather_sun_set_set_text(app->ui, buf));
+    const int daylight = (int)lroundf(set - rise);
+    snprintf(buf, sizeof(buf), "%dh %02dm", daylight / 60, daylight % 60);
+    remember_error(app, gsp_weather_sun_duration_set_text(app->ui, buf));
+
+    /* Marker position: fraction along the day, clamped to the arc ends. */
+    float frac = ((float)minute - rise) / (set - rise);
+    if (frac < 0.0f) {
+        frac = 0.0f;
+    }
+    if (frac > 1.0f) {
+        frac = 1.0f;
+    }
+    const float deg = frac * 180.0f;
+    const float rad = (float)deg * 3.14159265358979f / 180.0f;
+    /* Same ellipse as the arc dots: x = 104 - 78 cos, y = 140 - 66 sin. */
+    const int ax = 104 - (int)lroundf(78.0f * cosf(rad));
+    const int ay = 140 - (int)lroundf(66.0f * sinf(rad));
+    /* The marker is authored as a 14x14 container at the 110-deg position;
+     * center it on (ax, ay) like the generator does (sx - 7, sy - 7). */
+    remember_error(app, esp_gsp_component_set_position(app->ui,
+                                                        GSP_WEATHER_OBJ_KEY_SUN_MARKER,
+                                                        ax - 7, ay - 7));
+}
+
 /* Publish the published copy under the lock (notify-callback context). */
 static void publish(struct app_weather_ui *ui, const ui_published_t *next)
 {
@@ -699,6 +798,14 @@ static void skyline_tick(esp_gsp_handle_t ui, void *user_ctx)
         app->frame_index = 0;
     }
     skyline_submit(app, state, day, app->frame_index % PWSF_FRAMES);
+    /* Sun arc (round-8): re-render only when the shown city-local minute
+     * changes (the 2 Hz tick is the only clock here; clock_tick already
+     * resolved the shown time into app->hour/minute). */
+    const int minute_of_day = app->hour * 60 + app->minute;
+    if (minute_of_day != app->sun_last_min) {
+        app->sun_last_min = minute_of_day;
+        sun_arc_render(app, &pub.snapshot, minute_of_day);
+    }
 }
 
 /* ------------------------------------------------------------------ */
@@ -1191,6 +1298,7 @@ esp_gsp_err_t app_weather_ui_create(esp_gsp_handle_t ui,
     app->last_state = 0xFF;
     app->hourly_icon_slot = 0xFF; /* force the first forecast_icons_tick submit */
     app->daily_icon_slot = 0xFF;
+    app->sun_last_min = INT_MIN; /* force the first sun-arc render */
     /* Brightness: session value prefilled from the Vibe preference (fallback
      * 80); the Auto Dim toggle restores its persisted state. The panel sink
      * is registered by the composition root (main.c) after display init. */
@@ -1200,6 +1308,10 @@ esp_gsp_err_t app_weather_ui_create(esp_gsp_handle_t ui,
     uint8_t autodim = 0;
     (void)pw_autodim_get(&autodim);
     app->autodim_on = (autodim == 1);
+    /* Details chip glyphs (round-8): submit the accent icons once at create
+     * so they are live from the first frame (the scene placeholders are
+     * white). */
+    chip_icons_submit(app);
     /* The connect worker owns the blocking station attempt; it must exist
      * before any Wi-Fi event can request a connection. */
     if (pw_wifi_connect_init() != ESP_OK) {

@@ -167,6 +167,12 @@ typedef struct {
     float visibility_m;  /* Meters; NaN when absent (haze detection skips it). */
     float precipitation_mm;
 
+    /* Today's sunrise/sunset, city-local wall-clock minutes since midnight
+     * (daily.sunrise/sunset, timezone=auto). NaN when absent (e.g. a cached
+     * snapshot written before the fields existed). */
+    float sunrise_min;
+    float sunset_min;
+
     /* Air quality — best effort: a failed AQI fetch leaves aqi_valid false
      * and the snapshot otherwise usable. */
     bool aqi_valid;

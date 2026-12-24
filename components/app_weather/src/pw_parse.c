@@ -360,8 +360,37 @@ esp_err_t pw_parse_forecast(const char *json_text, pw_weather_snapshot_t *out)
     const pw_json_value_t *daily_max = pw_json_obj_get(daily, "temperature_2m_max");
     const pw_json_value_t *daily_min = pw_json_obj_get(daily, "temperature_2m_min");
     const pw_json_value_t *daily_sum = pw_json_obj_get(daily, "precipitation_sum");
+    const pw_json_value_t *daily_sunrise = pw_json_obj_get(daily, "sunrise");
+    const pw_json_value_t *daily_sunset = pw_json_obj_get(daily, "sunset");
     const size_t daily_total = pw_json_array_size(daily_times);
     for (size_t i = 0; i < daily_total && out->daily_count < PW_DAILY_SLOTS; ++i) {
+        /* Today's sunrise/sunset (local wall-clock minutes since midnight,
+         * timezone=auto). Parsed once from the first day entry; a missing
+         * or malformed value leaves the snapshot fields NaN (unknown). */
+        if (out->daily_count == 0) {
+            out->sunrise_min = NAN;
+            out->sunset_min = NAN;
+            const pw_json_value_t *rise = pw_json_array_get(daily_sunrise, i);
+            const pw_json_value_t *set = pw_json_array_get(daily_sunset, i);
+            for (int k = 0; k < 2; ++k) {
+                const pw_json_value_t *value = (k == 0) ? rise : set;
+                const char *text =
+                    (value != NULL && value->type == PW_JSON_STRING) ? value->string : NULL;
+                if (text == NULL) {
+                    continue;
+                }
+                int16_t y, mo, d, h, mi;
+                if (!parse_iso_time(text, strlen(text), &y, &mo, &d, &h, &mi)) {
+                    continue;
+                }
+                const float minutes = (float)(h * 60 + mi);
+                if (k == 0) {
+                    out->sunrise_min = minutes;
+                } else {
+                    out->sunset_min = minutes;
+                }
+            }
+        }
         const char *text = pw_json_string(pw_json_array_get(daily_times, i), NULL);
         if (text == NULL) {
             continue;

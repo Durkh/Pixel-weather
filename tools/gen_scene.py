@@ -215,6 +215,10 @@ def build_home(flow_idx):
     # round-6 — the old plain colored containers read as "broken" once the
     # value-only labels removed the word prefixes). Authored before the
     # labels so they paint on top (GSP paint order = array order).
+    # Round-8: wind and pressure moved LEFT (user: the pressure text ran
+    # outside the box). The cells are evenly spread across the 424 px row:
+    # humidity 34..124, wind 162..292, pressure 300..424 — the widest value
+    # ("1014 hPa", ~95 px at 18 px bold) ends at ~397, inside the box.
     metrics = button(SAFE, 356, W - 2 * SAFE, 56, "nav_details",
                      name="metrics_row", parent=home, color="#060A12",
                      radius=10)
@@ -223,16 +227,16 @@ def build_home(flow_idx):
     label(34, 6, 90, 26, "55%", size=18, bold=True,
           name="home_humidity", bind="home_humidity", parent=metrics)
     label(34, 32, 90, 18, "Humidity", size=12, color=DIM, parent=metrics)
-    image(152, 16, 24, 24, "../assets/icons/icon_wind.png",
+    image(128, 16, 24, 24, "../assets/icons/icon_wind.png",
           name="home_icon_wind", parent=metrics)
-    label(188, 6, 130, 26, "12 km/h NW", size=18, bold=True,
+    label(162, 6, 130, 26, "12 km/h", size=18, bold=True,
           name="home_wind", bind="home_wind", parent=metrics)
-    label(188, 32, 130, 18, "Wind", size=12, color=DIM, parent=metrics)
-    image(332, 16, 24, 24, "../assets/icons/icon_gauge.png",
+    label(162, 32, 130, 18, "Wind", size=12, color=DIM, parent=metrics)
+    image(266, 16, 24, 24, "../assets/icons/icon_gauge.png",
           name="home_icon_pressure", parent=metrics)
-    label(364, 6, 100, 26, "1014 hPa", size=18, bold=True,
+    label(300, 6, 124, 26, "1014 hPa", size=18, bold=True,
           name="home_pressure", bind="home_pressure", parent=metrics)
-    label(364, 32, 100, 18, "Pressure", size=12, color=DIM, parent=metrics)
+    label(300, 32, 124, 18, "Pressure", size=12, color=DIM, parent=metrics)
 
     # No axis row on Home (committed-scene ruling): vertical navigation is
     # gesture-only (swipe up -> Details, swipe down -> System) and the
@@ -339,7 +343,7 @@ def build_details():
     label(14, 12, 80, 22, "SUN", size=15, color=CYAN, bold=True,
           parent=sun_panel)
     label(108, 12, 86, 22, "11h 36m", size=14, color=DIM, align="right",
-          name="sun_duration", parent=sun_panel)
+          name="sun_duration", bind="sun_duration", parent=sun_panel)
     # semicircle arc as pixel dots, radius 78x66 around panel-local (104,140)
     for deg in range(0, 181, 20):
         rad = math.radians(deg)
@@ -355,10 +359,10 @@ def build_details():
               name="sun_marker", parent=sun_panel, dynamic=["x", "y"])
     container(14, 142, 180, 3, color="#3A4458", radius=1, parent=sun_panel)
     label(14, 156, 80, 22, "06:12", size=16, bold=True, name="sun_rise",
-          parent=sun_panel)
+          bind="sun_rise", parent=sun_panel)
     label(14, 178, 80, 18, "sunrise", size=12, color=DIM, parent=sun_panel)
     label(110, 156, 84, 22, "17:48", size=16, bold=True, name="sun_set",
-          parent=sun_panel)
+          bind="sun_set", parent=sun_panel)
     label(110, 178, 84, 18, "sunset", size=12, color=DIM, parent=sun_panel)
 
     # --- Wind panel (variants cycle in-place: compass -> gusts -> history;
@@ -442,14 +446,24 @@ def build_details():
           name="details_wind_dir", bind="details_wind_dir", parent=wind_panel)
 
     # --- Bottom chips: visibility / UV / precip today (mockup caption +
-    # value stack; the value label carries the controller bind name) ---
-    for cx, cw, cap, val, vname in [
-            (SAFE, 130, "Visibility", "10 km", "details_vis"),
-            (SAFE + 148, 110, "UV", "6", "details_uv"),
-            (SAFE + 276, 148, "Precip. today", "0.0 mm", "details_precip")]:
+    # value stack; the value label carries the controller bind name).
+    # Round-8: each chip carries its pixel-art icon (icons.bin entries
+    # 13/14/15: eye/uv/raindrop), authored BEFORE the labels so they paint
+    # on top (GSP paint order = array order). The controller submits the
+    # accent PNGs at runtime; the placeholder matches the glyph color. ---
+    for cx, cw, cap, val, vname, icon, accent in [
+            (SAFE, 130, "Visibility", "10 km", "details_vis",
+             "eye", "#22D3EE"),
+            (SAFE + 148, 110, "UV", "6", "details_uv",
+             "uv", "#FBBF24"),
+            (SAFE + 276, 148, "Precip. today", "0.0 mm", "details_precip",
+             "raindrop", "#22D3EE")]:
         chip = panel(cx, 300, cw, 54, parent=details)
-        label(12, 8, cw - 20, 16, cap, size=12, color=DIM, parent=chip)
-        label(12, 26, cw - 20, 22, val, size=17, bold=True, name=vname,
+        image(10, 15, 24, 24, f"../assets/icons/icon_{icon}.png",
+              name=f"chip_icon_{vname}", bind=f"chip_icon_{vname}",
+              parent=chip)
+        label(40, 8, cw - 48, 16, cap, size=12, color=DIM, parent=chip)
+        label(40, 26, cw - 48, 22, val, size=17, bold=True, name=vname,
               parent=chip)
 
     # No nav chips (committed-scene ruling): Details dismisses on any

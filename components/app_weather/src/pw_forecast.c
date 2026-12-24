@@ -18,7 +18,7 @@
                             ",wind_direction_10m,visibility"
 #define PW_FORECAST_HOURLY "hourly=temperature_2m,precipitation,weather_code,is_day"
 #define PW_FORECAST_DAILY "daily=weather_code,temperature_2m_max,temperature_2m_min" \
-                          ",precipitation_sum"
+                          ",precipitation_sum,sunrise,sunset"
 #define PW_AIR_QUALITY_BASE "https://air-quality-api.open-meteo.com/v1/air-quality"
 #define PW_AIR_QUALITY_CURRENT "current=pm10,pm2_5,european_aqi,us_aqi"
 

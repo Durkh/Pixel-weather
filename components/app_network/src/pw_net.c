@@ -10,7 +10,11 @@
  *    (GOT_IP sets, STA_DISCONNECTED / LOST_IP clears) and read by the
  *    scheduler worker and the UI task; a bool needs no further locking.
  *  - SNTP starts on the first IP so the scheduler's day/night computation
- *    and snapshot timestamps use NTP time. esp_sntp_init() is idempotent. */
+ *    and snapshot timestamps use NTP time. Explicit public pool servers are
+ *    configured because home routers frequently omit the DHCP option 42 NTP
+ *    servers (round-8 device evidence: the device never synced and the clock
+ *    ran on the snapshot fallback). esp_sntp_init() is idempotent. */
+#include <stdlib.h>
 #include <string.h>
 
 #include "app_network.h"
@@ -29,6 +33,25 @@ static const char *TAG = "pw_net";
 static bool s_initialized;
 static volatile bool s_connected;
 static bool s_sntp_started;
+
+/* SNTP servers: the DHCP-provided option 42 list first, then public pools
+ * (Google, then Cloudflare). Home routers frequently provide no NTP option,
+ * which left the device clock unsynced for a whole feedback round (round-8:
+ * time() ran on uptime and the clock showed the stale snapshot fallback). */
+static const char *const s_sntp_servers[] = {
+    "time.google.com",
+    "time.cloudflare.com",
+};
+
+/* SNTP sync callback (esp_sntp_ctx): log the synced wall-clock epoch so the
+ * device logs carry direct evidence of the clock state (round-8 diagnosis
+ * had to infer it; never again). */
+static void sntp_time_cb(struct timeval *tv)
+{
+    if (tv != NULL) {
+        ESP_LOGI(TAG, "SNTP synced, epoch %lld", (long long)tv->tv_sec);
+    }
+}
 
 /* SSID of the associated network (System page Wi-Fi row, round-5 fix).
  * Written on the connect request and on GOT_IP; cleared on disconnect.
@@ -126,7 +149,11 @@ static void wifi_event_handler(void *arg, esp_event_base_t base, int32_t event_i
         taskEXIT_CRITICAL(&s_scan_lock);
         if (!s_sntp_started) {
             s_sntp_started = true;
-            (void)esp_sntp_init(); /* NTP from the DHCP-provided servers. */
+            for (size_t i = 0; i < sizeof(s_sntp_servers) / sizeof(s_sntp_servers[0]); i++) {
+                (void)esp_sntp_setservername((int)i, s_sntp_servers[i]);
+            }
+            esp_sntp_set_time_sync_notification_cb(sntp_time_cb);
+            (void)esp_sntp_init(); /* DHCP option 42 servers first, then the pool. */
         }
         ESP_LOGI(TAG, "station connected, SNTP started");
     } else if (base == IP_EVENT && event_id == IP_EVENT_STA_LOST_IP) {

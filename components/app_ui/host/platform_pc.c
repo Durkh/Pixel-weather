@@ -117,6 +117,10 @@ static void fake_sched_seed(void)
     s->pressure_hpa = 1014.0f;
     s->visibility_m = 10000.0f;
     s->precipitation_mm = 0.0f;
+    /* Real São Paulo mid-summer sunrise/sunset (minutes since midnight,
+     * timezone=auto) so the Details sun arc is exercised in the sim. */
+    s->sunrise_min = 5 * 60 + 12;  /* 05:12 */
+    s->sunset_min = 18 * 60 + 48;  /* 18:48 */
     s->aqi_valid = true;
     s->pm25_ugm3 = 18.0f;
     s->pm10_ugm3 = 29.0f;
