@@ -287,7 +287,10 @@ static bool frame_copy(const struct app_weather_ui *ui, pw_state_id_t state,
         ESP_LOGE(TAG, "frame blob geometry mismatch");
         return false;
     }
-    const uint32_t entry = ((uint32_t)state * variants + (day ? 1 : 0)) * frames + i;
+    /* Blob contract (tools/build_frame_blob.py): variant slot 0 = day,
+     * slot 1 = night. Round-10 shipped this inverted (night art at noon);
+     * tests/test_skyline_blob.py pins both sides of the contract. */
+    const uint32_t entry = ((uint32_t)state * variants + (day ? 0 : 1)) * frames + i;
     const uint32_t base = PWSF_HEADER_SIZE + entry * PWSF_ENTRY_SIZE;
     const uint32_t offset = pwsf_u32(blob + base);
     const uint32_t size = pwsf_u16(blob + base + 4);
