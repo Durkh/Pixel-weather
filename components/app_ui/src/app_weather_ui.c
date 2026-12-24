@@ -1763,10 +1763,11 @@ void app_weather_ui_on_scheduler_state(app_weather_ui_handle_t handle,
         }
         /* Details wind variants (round-9): the gust bars and the
          * wind-history chart are real data now (they were static mockup
-         * art). Gusts: NOW/+1H/+2H on the 130 px track, full scale
-         * 45 km/h. History: the next 8 hourly wind speeds on the columns,
-         * full scale 50 km/h, growing up from the y=122 baseline; an
-         * absent value collapses its bar (h=0). */
+         * art). Gusts: +1H/+2H/+3H on the 130 px track, full scale
+         * 45 km/h (hourly[1..3]; hourly[0] is the current hour, already
+         * shown by the details_wind readout). History: the next 8 hourly
+         * wind speeds on the columns, full scale 50 km/h, growing up from
+         * the y=122 baseline; an absent value collapses its bar (h=0). */
         {
             static esp_err_t (*const gust_w[3])(esp_gsp_handle_t, int32_t) = {
                 gsp_weather_gust_bar_0_set_w, gsp_weather_gust_bar_1_set_w,
@@ -1786,9 +1787,12 @@ void app_weather_ui_on_scheduler_state(app_weather_ui_handle_t handle,
                 gsp_weather_hist_bar_2_set_h, gsp_weather_hist_bar_3_set_h,
                 gsp_weather_hist_bar_4_set_h, gsp_weather_hist_bar_5_set_h,
                 gsp_weather_hist_bar_6_set_h, gsp_weather_hist_bar_7_set_h};
-            const size_t gn = s->hourly_count < 3 ? s->hourly_count : 3;
+            const size_t gn = s->hourly_count > 1
+                                  ? (s->hourly_count - 1 < 3 ? s->hourly_count - 1
+                                                             : 3)
+                                  : 0;
             for (size_t i = 0; i < gn; i++) {
-                const float gust = s->hourly[i].wind_gusts_kmh;
+                const float gust = s->hourly[i + 1].wind_gusts_kmh;
                 if (isnan(gust)) {
                     continue; /* Keep the placeholder bar/label. */
                 }
