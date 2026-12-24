@@ -335,6 +335,76 @@ confirmed GOOD — untouched (only the metric-row cell positions moved).
   4 host suites PASS (sunrise/sunset parse + NaN degradation); firmware
   build GREEN (accepted partition-size warning only).
 
+## Round-9 production decisions (2026-12-24, device feedback + mockup audit)
+
+- **Clock showed UTC (user: "it shows 2:34, 3 hours from now").** Round-8's
+  SNTP sync worked, but the synced branch rendered via `localtime_r` while
+  the device never sets a TZ environment variable → UTC wall time. The sim
+  host masked it (host TZ=-03). Fix: the snapshot already carries the
+  city's `utc_offset_seconds` (Open-Meteo `timezone=auto`); the clock and
+  the "Updated" stamp now compute `local_t = epoch + utc_offset_seconds`
+  and render with `gmtime_r`. Anchor semantics (clock_anchor_ms/epoch_ms/
+  frozen_ms) are unchanged.
+- **Compass swipe inverted (user: "swiping left moves to the right").**
+  Round-5 assumed left-swipe = next, pending device verification; the
+  device proved it inverted. Fix: on Details, dx < 0 → next variant. The
+  three affected scenario drags (scenario-2-wind-variants, scenario-14 ×2)
+  were flipped; a full drag audit across all 18 scenarios found no other
+  horizontal Details drags.
+- **The histogram was static mockup art (user asked: "what does the
+  histogram indicate, wind intensity?").** It indicated nothing — the bars
+  and caption were authored constants baked into the scene. User chose
+  real data: next-8h wind speed. The hourly fetch now requests
+  `wind_speed_10m,wind_gusts_10m`; the 8 bars scale with speed
+  (h = spd·90/50 clamped [3,90], y = 122−h) under a "next 8 hours · km/h"
+  caption, and the gust panel shows real NOW/+1H/+2H bars
+  (w = gust·130/45 clamped [8,130]) with km/h labels.
+- **"Sunny" at night → "Clear" (user: it doesn't make sense at night).**
+  `wmo_condition()` maps WMO 0–3 to "Sunny" by day and "Clear" when the
+  point's `is_day` is false (Hourly rows — the screen the user flagged;
+  Home keeps the skyline manifest's `state_condition()` text).
+- **Mockup audit — every remaining static element is wired:**
+  - Details chip values (Visibility km / UV / Precip. today) were
+    name-only (no binds at all) → bound. UV is a new fetch field
+    (`current=…,uv_index`); precip sums `daily[0]`. NaN keeps "--".
+  - AQI chip runtime color (promised by the design comment) is real.
+    Label fg_color is NOT runtime-mutable in GSP → three stacked category
+    labels (green/orange/red) plus the chip background tint; the
+    controller shows exactly one. All three are authored `hidden:true` —
+    gspc only emits a `set_visible` setter for hidden objects — and the
+    green "AQI --" placeholder stays up until real AQI lands, so the chip
+    never goes blank between boot and the first fetch.
+  - Wi-Fi: the status dot is green/gray by connection state, and the
+    password box's SSID label shows the tapped network (was a literal
+    "SSID").
+  - Home condition/feels-like shadow duplicates carry binds now (a stale
+    shadow peeked out when the text length changed).
+  - **Known limitation (documented, not fixable):** the Multi-Day "0%"
+    precip-probability dim rule cannot be wired — label fg_color is not
+    runtime-mutable in GSP.
+- **Data model growth.** `pw_hourly_point_t` gained `wind_speed_kmh` /
+  `wind_gusts_kmh`; the snapshot gained `uv_index`. The NVS blob
+  magic/size guard auto-refetches the grown snapshot (as designed). The
+  fixture grew additively (synthetic wind columns; provenance documented
+  in tests/fixtures/README.md); host tests assert per-index winds/gusts,
+  uv and NaN degradation.
+- **Stale scenario repairs (NOT round-9 regressions).** The first full
+  suite run flagged 7 scenarios whose Home→System drag (140→340) predates
+  the device-observed Y-inversion ruling (2026-12-23): that drag now opens
+  Details, so their row taps landed on the overlay. The controller diff
+  confirmed round-9 touched no vertical routing. Flipped the System-open
+  drags in scenario-2-wifi-diag/3-wifi-named/4-live-hold/5-city-kb/
+  5-city-hold/5b-kbprobe/9-autodim-window; scenario-7b-stale-hidden was a
+  suite-harness env mistake (it asserts the *healthy* scheduler state but
+  was run with PW_SIM_STALE=1). After the fixes and re-run: 18/18 PASS.
+- **Validation.** scenario-15-round9-wiring (NEW) PASS: AQI three-label
+  state (seeded AQI 32 → MODERATE), chip value objects present, swipe
+  cycle compass → gusts → histogram, System page renders.
+  scenario-2-wind-variants/14 PASS with the flipped drags; full suite
+  18/18 PASS (reports/round9-suite); host suite PASS ("driver OK");
+  firmware build GREEN (run 20261224-012131, bin 3,121,792 B, 1 warning =
+  accepted vibe_mode partition-size note).
+
 ## Original open questions (resolved above)
 
 1. **Home hierarchy**: is the big clock the right hero (time largest, temp
