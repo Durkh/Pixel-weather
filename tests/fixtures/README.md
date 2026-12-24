@@ -17,3 +17,10 @@ Provenance (captured 2026-12-21 with curl, HTTP 200 unless noted):
 Note: the captured forecast requests hourly `visibility` (extra column the
 parser ignores); the device request omits it and the parser degrades that
 column to NaN — both shapes are covered by the tests.
+
+Round-9 (2026-12-24) additive edits to `forecast_sao_paulo.json`: the hourly
+`wind_speed_10m`/`wind_gusts_10m` columns and the current `uv_index` were
+NOT part of the original capture — they are synthetic, plausible values
+(wind 0.0–14.9 km/h, gusts = 1.8×wind + 3.5, uv 7.6) added so the Details
+histogram/gust/chip wiring (round-9) has deterministic parse coverage. All
+original captured fields are untouched.

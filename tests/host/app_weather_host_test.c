@@ -393,6 +393,7 @@ static void test_forecast_valid_parses_snapshot(void)
     assert(near(snap.wind_speed_kmh, 5.8f));
     assert(near(snap.wind_direction_deg, 277.0f));
     assert(near(snap.pressure_hpa, 933.6f));
+    assert(near(snap.uv_index, 7.6f));
     assert(near(snap.visibility_m, 25680.0f));
     assert(near(snap.precipitation_mm, 0.0f));
     assert(strcmp(snap.timezone, "America/Sao_Paulo") == 0);
@@ -406,6 +407,12 @@ static void test_forecast_valid_parses_snapshot(void)
     static const float expected_temps[8] = {29.7f, 30.9f, 31.7f, 31.7f, 31.3f, 28.1f, 27.9f,
                                             27.0f};
     static const float expected_precip[8] = {0.0f, 0.0f, 0.0f, 0.0f, 0.2f, 1.3f, 0.9f, 0.1f};
+    /* Round-9 synthetic wind columns (tests/fixtures/README.md): the
+     * Details histogram/gust wiring parses these per-index. */
+    static const float expected_winds[8] = {10.7f, 14.4f, 3.1f,  6.8f,
+                                            10.5f, 14.2f, 2.9f,  6.6f};
+    static const float expected_gusts[8] = {22.8f, 29.4f, 9.1f,  15.7f,
+                                            22.4f, 29.1f, 8.7f,  15.4f};
     static const int16_t expected_codes[8] = {1, 0, 1, 3, 95, 80, 53, 51};
     for (size_t i = 0; i < PW_HOURLY_SLOTS; ++i) {
         const pw_hourly_point_t *point = &snap.hourly[i];
@@ -414,6 +421,8 @@ static void test_forecast_valid_parses_snapshot(void)
         assert(point->minute == 0);
         assert(near(point->temperature_c, expected_temps[i]));
         assert(near(point->precipitation_mm, expected_precip[i]));
+        assert(near(point->wind_speed_kmh, expected_winds[i]));
+        assert(near(point->wind_gusts_kmh, expected_gusts[i]));
         assert(point->weather_code == expected_codes[i]);
         /* The capture has no hourly is_day column (the device request adds
          * it); an absent column must degrade to false, not garbage. */
@@ -454,7 +463,8 @@ static void test_forecast_valid_parses_snapshot(void)
     assert(pw_parse_air_quality("{\"error\":true}", &snap) == ESP_ERR_INVALID_RESPONSE);
 
     /* Sunrise/sunset absent or malformed degrade to NaN, never fake zeros
-     * (the UI keeps its scene defaults instead of showing 00:00). */
+     * (the UI keeps its scene defaults instead of showing 00:00). The
+     * round-9 wind/UV columns degrade to NaN the same way. */
     assert(pw_parse_forecast(
                "{\"current\":{\"time\":\"2026-12-21T11:30\"},"
                "\"hourly\":{\"time\":[\"2026-12-21T11:00\"]},"
@@ -463,6 +473,10 @@ static void test_forecast_valid_parses_snapshot(void)
                &snap) == ESP_OK);
     assert(isnan(snap.sunrise_min));
     assert(isnan(snap.sunset_min));
+    assert(isnan(snap.uv_index));
+    assert(snap.hourly_count == 1);
+    assert(isnan(snap.hourly[0].wind_speed_kmh));
+    assert(isnan(snap.hourly[0].wind_gusts_kmh));
 }
 
 /* Brief case 2: empty/malformed JSON -> error code, output zeroized. */
