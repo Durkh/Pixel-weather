@@ -261,6 +261,13 @@ esp_err_t pw_scheduler_task_stop(void);
  * the running cycle re-publishes its outcome either way). */
 esp_err_t pw_scheduler_task_retry(void);
 
+/* Same as pw_scheduler_task_retry(), but posts with zero wait and returns
+ * immediately: ESP_OK when queued, ESP_ERR_TIMEOUT when the queue is full
+ * (a cycle is already running), ESP_ERR_INVALID_STATE when not running.
+ * Safe from any context, including esp_timer/button callbacks (never
+ * blocks). A dropped force-sync simply skips this attempt. */
+esp_err_t pw_scheduler_task_retry_nowait(void);
+
 /* Queue a city-code change (EVENT_SET_CITY) for the worker to apply via
  * pw_scheduler_set_city_code(): the supported path for Task 7's set_city RPC
  * / keyboard entry. Calling the core function directly from another task

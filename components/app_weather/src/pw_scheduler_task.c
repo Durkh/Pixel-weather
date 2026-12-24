@@ -256,6 +256,11 @@ esp_err_t pw_scheduler_task_retry(void)
     return post_event(&retry, pdMS_TO_TICKS(PW_SCHED_QUEUE_WAIT_MS));
 }
 
+esp_err_t pw_scheduler_task_retry_nowait(void)
+{
+    return post_event(&(const sched_event_t){.type = EVENT_RETRY}, 0);
+}
+
 esp_err_t pw_scheduler_task_set_city_code(const char *code)
 {
     if (code == NULL) {

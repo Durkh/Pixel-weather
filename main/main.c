@@ -10,8 +10,10 @@
 #include "app_settings.h"
 #include "app_weather.h"
 #include "app_weather_ui.h"
+#include "bsp/button.h"
 #include "bsp/display.h"
 #include "esp_iris.h"
+#include "esp_timer.h"
 #include "esp_log.h"
 #include "iris_ota_support.h"
 #include "iris_screen_mirror.h"
@@ -46,6 +48,10 @@ static int64_t scheduler_clock_now(void)
 {
     return (int64_t)time(NULL);
 }
+
+/* Monotonic µs of the last accepted force sync (0 = none yet). Written only
+ * in the button callback, read only there too. */
+static int64_t s_force_sync_last_us;
 
 static void scheduler_notify(pw_sched_state_t state, bool has_error, int64_t retry_delay_ms,
                              void *ctx)
@@ -109,6 +115,59 @@ static esp_err_t set_city_rpc(const esp_iris_rpc_request_t *request,
                       "the next cycle applies it", esp_err_to_name(queued));
     }
     return ESP_OK;
+}
+
+/* ---------------------------------------------------------------------------
+ * AI-button force sync (physical button on the board's top edge).
+ *
+ * A single click queues one scheduler cycle (pw_scheduler_task_retry_nowait,
+ * safe from the button callback's esp_timer dispatch context). A 10-minute
+ * cooldown then blocks further force syncs: each accepted click arms it for
+ * the next 10 minutes, regardless of the scheduled 20-minute cadence (e.g.
+ * force at minute 8 -> the button is dead until minute 18 even though the
+ * regular cycle may run at minute 20). No UI indicator: while cooling down
+ * the click simply does nothing; the successful sync's own state notify
+ * remains the only observable effect.
+ * ------------------------------------------------------------------------ */
+#define PW_FORCE_SYNC_COOLDOWN_US (10LL * 60LL * 1000LL * 1000LL)
+
+/* True when a force sync may run at `now_us` (monotonic µs); 0 means no
+ * force has ever run, so nothing is cooling down. */
+static bool force_sync_allowed(int64_t last_force_us, int64_t now_us)
+{
+    return last_force_us == 0 || now_us - last_force_us >= PW_FORCE_SYNC_COOLDOWN_US;
+}
+
+/* Runs in the button's esp_timer dispatch task context: never blocks. */
+static void force_sync_button_cb(void *button_handle, void *user_data)
+{
+    (void)button_handle;
+    (void)user_data;
+    const int64_t now_us = esp_timer_get_time();
+    if (!force_sync_allowed(s_force_sync_last_us, now_us)) {
+        ESP_LOGI(TAG, "AI button: force sync on cooldown");
+        return;
+    }
+    s_force_sync_last_us = now_us; /* Arm even when the queue is full: the
+                                     * accepted click consumed the window. */
+    const esp_err_t err = pw_scheduler_task_retry_nowait();
+    if (err == ESP_OK) {
+        ESP_LOGI(TAG, "AI button: force sync requested");
+    } else {
+        ESP_LOGW(TAG, "AI button: force sync not queued (%s)", esp_err_to_name(err));
+    }
+}
+
+static esp_err_t force_sync_button_init(void)
+{
+    button_handle_t buttons[BSP_BUTTON_NUM] = {0};
+    int button_count = 0;
+    const esp_err_t err = bsp_iot_button_create(buttons, &button_count, BSP_BUTTON_NUM);
+    if (err != ESP_OK) {
+        return err;
+    }
+    return iot_button_register_cb(buttons[BSP_BUTTON_AI], BUTTON_SINGLE_CLICK, NULL,
+                                  force_sync_button_cb, NULL);
 }
 
 void app_main(void)
@@ -187,6 +246,12 @@ void app_main(void)
         pw_scheduler_task_start(&scheduler_ops, scheduler_notify, NULL);
     if (sched_err != ESP_OK) {
         ESP_LOGE(TAG, "Scheduler start failed (0x%x)", sched_err);
+    }
+    /* AI-button force sync (cooldown above). Non-fatal: without the button
+     * the scheduled 20-minute cadence keeps running. */
+    const esp_err_t button_err = force_sync_button_init();
+    if (button_err != ESP_OK) {
+        ESP_LOGW(TAG, "AI button unavailable (0x%x); force sync disabled", button_err);
     }
     /* Auto-rotate to always-upright (design addendum 2026-12-21). Non-fatal and
      * independent of the UI/scheduler: if the IMU is unavailable the panel simply
