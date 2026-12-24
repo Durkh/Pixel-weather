@@ -370,7 +370,8 @@ static bool icon_copy(uint32_t idx, uint8_t *out, size_t cap, size_t *out_size)
  * -1/unknown falls back to cloud. */
 static uint32_t wmo_to_icon(int16_t code)
 {
-    if (code <= 0) {
+    if (code < 0) { /* Only absent/unknown falls back; 0 is clear (round-12
+                     * guard fix, mirrors wmo_condition). */
         return PWIC_CLOUD;
     }
     if (code <= 3) {
@@ -1540,7 +1541,8 @@ static const char *wind_direction_label(float deg)
  * on the night hours the user reported. */
 static const char *wmo_condition(int16_t code, bool is_day)
 {
-    if (code <= 0) {
+    if (code < 0) { /* Only the absent sentinel (-1) is blank; 0 is Clear
+                     * sky and maps with 1-3 (round-12 guard fix). */
         return "";
     }
     if (code <= 3) {
