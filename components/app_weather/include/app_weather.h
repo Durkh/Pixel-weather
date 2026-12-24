@@ -129,6 +129,10 @@ typedef struct {
     bool is_day;             /* Daylight flag for this hour. */
     float temperature_c;     /* NaN when the field was absent. */
     float precipitation_mm;  /* Hour precipitation total; NaN when absent. */
+    float wind_speed_kmh;    /* Hour mean wind speed; NaN when absent
+                              * (Details wind-history bars, round-9). */
+    float wind_gusts_kmh;    /* Hour gust peak; NaN when absent (Details
+                              * gust bars, round-9). */
     int16_t weather_code;    /* WMO code; -1 when absent. */
 } pw_hourly_point_t;
 
@@ -164,6 +168,8 @@ typedef struct {
     float wind_speed_kmh;
     float wind_direction_deg;
     float pressure_hpa;
+    float uv_index; /* UV index of the current block; NaN when absent
+                     * (Details UV chip value, round-9). */
     float visibility_m;  /* Meters; NaN when absent (haze detection skips it). */
     float precipitation_mm;
 

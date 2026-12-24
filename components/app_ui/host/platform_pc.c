@@ -115,8 +115,45 @@ static void fake_sched_seed(void)
     s->wind_speed_kmh = 11.0f;
     s->wind_direction_deg = 135.0f;
     s->pressure_hpa = 1014.0f;
+    s->uv_index = 7.0f;
     s->visibility_m = 10000.0f;
     s->precipitation_mm = 0.0f;
+    /* Hourly series (round-9): 8 points from the seed hour so the Details
+     * gust bars / wind-history chart and the Hourly rows render real data
+     * in the sim (the device fetch parses the same shape). */
+    static const float seed_temp[8] = {27.0f, 27.5f, 28.0f, 27.5f,
+                                       26.5f, 25.5f, 24.5f, 24.0f};
+    static const float seed_precip[8] = {0.0f, 0.0f, 0.0f, 0.0f,
+                                         0.0f, 0.4f, 0.2f, 0.0f};
+    static const float seed_wind[8] = {9.0f, 12.0f, 14.0f, 13.0f,
+                                       11.0f, 10.0f, 12.0f, 15.0f};
+    static const float seed_gust[8] = {18.0f, 24.0f, 28.0f, 26.0f,
+                                       21.0f, 19.0f, 23.0f, 30.0f};
+    s->hourly_count = 8;
+    for (int i = 0; i < 8; i++) {
+        pw_hourly_point_t *hp = &s->hourly[i];
+        hp->year = 2026;
+        hp->month = 12;
+        hp->day = 22;
+        hp->hour = (int16_t)((hour + i) % 24);
+        hp->minute = 0;
+        hp->is_day = is_day;
+        hp->temperature_c = seed_temp[i];
+        hp->precipitation_mm = seed_precip[i];
+        hp->wind_speed_kmh = seed_wind[i];
+        hp->wind_gusts_kmh = seed_gust[i];
+        hp->weather_code = 2; /* partly cloudy */
+    }
+    /* Today's daily point (round-9): exercises the Details "Precip. today"
+     * chip and one Multi-Day row in the sim. */
+    s->daily_count = 1;
+    s->daily[0].year = 2026;
+    s->daily[0].month = 12;
+    s->daily[0].day = 22;
+    s->daily[0].temperature_max_c = 31.7f;
+    s->daily[0].temperature_min_c = 20.3f;
+    s->daily[0].precipitation_sum_mm = 2.7f;
+    s->daily[0].weather_code = 95;
     /* Real São Paulo mid-summer sunrise/sunset (minutes since midnight,
      * timezone=auto) so the Details sun arc is exercised in the sim. */
     s->sunrise_min = 5 * 60 + 12;  /* 05:12 */

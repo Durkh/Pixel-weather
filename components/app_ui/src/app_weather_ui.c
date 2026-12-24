@@ -652,19 +652,33 @@ static void clock_tick(struct app_weather_ui *app)
     int year, month, day, hour, minute, wday;
     struct tm tm_local;
     bool have_time = false;
-    if (synced && localtime_r(&now, &tm_local) != NULL) {
-        year = tm_local.tm_year + 1900;
-        month = tm_local.tm_mon + 1;
-        day = tm_local.tm_mday;
-        hour = tm_local.tm_hour;
-        minute = tm_local.tm_min;
-        wday = tm_local.tm_wday; /* Sunday-indexed; the table below matches. */
-        have_time = true;
-        /* Synced clock: keep the anchor aligned with the real wall clock so
-         * a later loss of sync continues from the true time. */
-        app->clock_anchor_ms = now_ms;
-        app->clock_anchor_epoch_ms = (int64_t)now * 1000;
-        app->clock_frozen_ms = 0;
+    if (synced) {
+        /* Round-9 fix: the firmware never sets TZ (no tz database), so the
+         * old localtime_r() rendered UTC — the device showed a clock hours
+         * off from the configured city (the host sim masked it because the
+         * host TZ matched the city). Convert with the city's
+         * utc_offset_seconds (the forecast runs with timezone=auto) using
+         * UTC-civil math — deterministic on host and device alike. Without
+         * a snapshot the offset is unknown; 0 (UTC) matches the old
+         * best-effort fallback. */
+        const time_t local_t = (time_t)((int64_t)now +
+                                        (pub.has_snapshot
+                                             ? pub.snapshot.utc_offset_seconds
+                                             : 0));
+        if (gmtime_r(&local_t, &tm_local) != NULL) {
+            year = tm_local.tm_year + 1900;
+            month = tm_local.tm_mon + 1;
+            day = tm_local.tm_mday;
+            hour = tm_local.tm_hour;
+            minute = tm_local.tm_min;
+            wday = tm_local.tm_wday; /* Sunday-indexed; the table below matches. */
+            have_time = true;
+            /* Synced clock: keep the anchor aligned with the real wall clock so
+             * a later loss of sync continues from the true time. */
+            app->clock_anchor_ms = now_ms;
+            app->clock_anchor_epoch_ms = (int64_t)now * 1000;
+            app->clock_frozen_ms = 0;
+        }
     } else if (app->clock_valid) {
         /* Unsynced: advance the last anchored wall time by the monotonic
          * elapsed delta since that anchor (integer calendar math, no tz
@@ -757,8 +771,13 @@ static void clock_tick(struct app_weather_ui *app)
      * time. The snapshot path needs no timezone math: its fields are
      * already city-local (same values as the clock/date above). */
     if (pub.has_snapshot && pub.snapshot.fetched_at >= PW_SCHED_CLOCK_MIN_EPOCH) {
+        /* Round-9: same TZ fix as the clock above — fetched_at is a real
+         * UTC epoch, so add the city offset and use UTC-civil math
+         * (localtime_r() rendered UTC because TZ is never set). */
         struct tm tm_fetched;
-        if (localtime_r(&pub.snapshot.fetched_at, &tm_fetched) != NULL) {
+        const time_t local_t =
+            (time_t)(pub.snapshot.fetched_at + pub.snapshot.utc_offset_seconds);
+        if (gmtime_r(&local_t, &tm_fetched) != NULL) {
             snprintf(buf, sizeof(buf), "Updated %02d:%02d", tm_fetched.tm_hour,
                      tm_fetched.tm_min);
             remember_error(app, gsp_weather_home_updated_set_text(app->ui, buf));
@@ -1028,8 +1047,9 @@ static void wind_variant_set(struct app_weather_ui *app, uint8_t variant);
 /* Horizontal gesture minimum on Details (wind-variant cycling). The Details
  * layer blocks scene swipes (gen_scene.py), so a horizontal-dominant
  * release there can only mean the wind panel cycle (DESIGN-NOTES decision
- * 2: compass -> gusts -> history, in place). Direction mapping is assumed
- * left-swipe = next; verify on device (round-5). */
+ * 2: compass -> gusts -> history, in place). Direction mapping (round-9,
+ * device-verified): left-swipe (dx < 0) = next, matching the paging flow's
+ * swipe convention; the round-5 assumption was inverted on the device. */
 #define PW_SWIPE_H_MIN_PX 64
 
 /* Release evaluation for a tracked pointer sequence (render task). */
@@ -1039,7 +1059,7 @@ static void vertical_swipe_nav(struct app_weather_ui *app, int32_t dy, int32_t d
      * vertical rules below still dismiss the page (unchanged behavior). */
     if (app->overlay == OVERLAY_DETAILS && abs(dx) >= PW_SWIPE_H_MIN_PX &&
         abs(dx) * 2 >= abs(dy) * 3) {
-        const uint8_t next = (uint8_t)((app->wind_variant + (dx > 0 ? 1u : 2u)) % 3);
+        const uint8_t next = (uint8_t)((app->wind_variant + (dx < 0 ? 1u : 2u)) % 3);
         wind_variant_set(app, next);
         return;
     }
@@ -1213,6 +1233,10 @@ static void event_call(struct app_weather_ui *app, const esp_gsp_event_t *event)
             app->scan_selected = (uint16_t)event->item;
             remember_error(app, gsp_weather_wifi_scan_set_selected(app->ui,
                                                                    event->item));
+            /* Round-9: name the tapped network in the password box (the
+             * authored "SSID" placeholder never identified it). */
+            remember_error(app, gsp_weather_wifi_ssid_label_set_text(
+                                    app->ui, app->scan[event->item].ssid));
             remember_error(app, gsp_weather_wifi_pass_box_set_visible(app->ui, true));
             remember_error(app, esp_gsp_keyboard_attach(app->ui,
                                                         GSP_WEATHER_ACT_ID_ONSCREEN_KEYBOARD_KEY,
@@ -1493,14 +1517,16 @@ static const char *wind_direction_label(float deg)
 }
 
 /* Short condition text for a forecast point's WMO code (Hourly/Multi-Day
- * rows). Mirrors the WMO grouping of wmo_to_icon(); "" for absent codes. */
-static const char *wmo_condition(int16_t code)
+ * rows). Mirrors the WMO grouping of wmo_to_icon(); "" for absent codes.
+ * Round-9: the clear family reads "Clear" at night — "Sunny" made no sense
+ * on the night hours the user reported. */
+static const char *wmo_condition(int16_t code, bool is_day)
 {
     if (code <= 0) {
         return "";
     }
     if (code <= 3) {
-        return "Sunny";
+        return is_day ? "Sunny" : "Clear";
     }
     if (code <= 48) {
         return "Cloudy";
@@ -1584,10 +1610,16 @@ void app_weather_ui_on_scheduler_state(app_weather_ui_handle_t handle,
         }
         snprintf(buf, sizeof(buf), "%s", pub.condition);
         remember_error(app, gsp_weather_home_condition_set_text(app->ui, buf));
+        /* Round-9: keep the shadow duplicate in sync (a stale shadow
+         * peeked out when the text length changed). */
+        remember_error(app,
+                       gsp_weather_home_condition_shadow_set_text(app->ui, buf));
         if (!isnan(s->feels_like_c)) {
             snprintf(buf, sizeof(buf), "Feels like %.0f°",
                      (double)s->feels_like_c);
             remember_error(app, gsp_weather_home_feels_set_text(app->ui, buf));
+            remember_error(app,
+                           gsp_weather_home_feels_shadow_set_text(app->ui, buf));
         }
         /* User ruling 2026-12-23: the metric row carries a legend label
          * under each value, so the value never repeats the metric name
@@ -1630,8 +1662,10 @@ void app_weather_ui_on_scheduler_state(app_weather_ui_handle_t handle,
             remember_error(app, gsp_weather_home_pressure_set_text(app->ui, buf));
         }
         /* Live Wi-Fi state for the System row (round-5 fix: the scene's
-         * dummy "Connected · MosaicoNet" string was never replaced). */
-        if (pw_net_is_connected()) {
+         * dummy "Connected · MosaicoNet" string was never replaced).
+         * Round-9: the row's status dot follows the same state. */
+        const bool net_up = pw_net_is_connected();
+        if (net_up) {
             char ssid[PW_NET_SSID_MAX];
             pw_net_ssid_get(ssid, sizeof(ssid));
             if (ssid[0] != '\0') {
@@ -1643,11 +1677,131 @@ void app_weather_ui_on_scheduler_state(app_weather_ui_handle_t handle,
             snprintf(buf, sizeof(buf), "Disconnected");
         }
         remember_error(app, gsp_weather_system_wifi_set_text(app->ui, buf));
+        remember_error(app, gsp_weather_wifi_dot_set_color_rgb888(
+                                app->ui, net_up ? 0x4ADE80 : 0x465060));
         snprintf(buf, sizeof(buf), "%s", pub.city);
         remember_error(app, gsp_weather_system_city_set_text(app->ui, buf));
-        if (s->aqi_valid && s->aqi_european >= 0) {
-            snprintf(buf, sizeof(buf), "AQI %d", (int)s->aqi_european);
-            remember_error(app, gsp_weather_home_aqi_set_text(app->ui, buf));
+        /* AQI chip (round-9): the design's promised runtime color is real
+         * now. Label fg_color is not runtime-mutable in GSP, so three
+         * stacked category labels carry the colors — the controller shows
+         * the matching one and hides the others — and the chip background
+         * tints to match. European-AQI bands map onto the design's three
+         * buckets: <= 20 GOOD (green), 21-60 MODERATE (orange), > 60 POOR
+         * (red). An invalid/absent AQI falls back to the green "AQI --"
+         * placeholder so the chip never goes blank before the first fetch
+         * (no fake numbers). All three labels start hidden in the scene:
+         * gspc only emits set_visible for objects authored hidden:true. */
+        {
+            static const char *const aqi_words[3] = {"GOOD", "MODERATE", "POOR"};
+            static const uint32_t aqi_bgs[3] = {0x00321E, 0x332200, 0x33000A};
+            static esp_err_t (*const aqi_text[3])(esp_gsp_handle_t,
+                                                  const char *) = {
+                gsp_weather_home_aqi_good_set_text,
+                gsp_weather_home_aqi_moderate_set_text,
+                gsp_weather_home_aqi_poor_set_text};
+            static esp_err_t (*const aqi_vis[3])(esp_gsp_handle_t, bool) = {
+                gsp_weather_home_aqi_good_set_visible,
+                gsp_weather_home_aqi_moderate_set_visible,
+                gsp_weather_home_aqi_poor_set_visible};
+            const bool have_aqi = s->aqi_valid && s->aqi_european >= 0;
+            const int bucket = !have_aqi   ? 0
+                               : s->aqi_european <= 20 ? 0
+                               : s->aqi_european <= 60 ? 1
+                                                       : 2;
+            if (have_aqi) {
+                snprintf(buf, sizeof(buf), "AQI %d · %s", (int)s->aqi_european,
+                         aqi_words[bucket]);
+            } else {
+                snprintf(buf, sizeof(buf), "AQI --");
+            }
+            for (int i = 0; i < 3; i++) {
+                remember_error(app, aqi_vis[i](app->ui, i == bucket));
+                if (i == bucket) {
+                    remember_error(app, aqi_text[i](app->ui, buf));
+                }
+            }
+            remember_error(app, gsp_weather_aqi_btn_set_color_rgb888(
+                                    app->ui, aqi_bgs[bucket]));
+        }
+        /* Details bottom chips (round-9): the value labels finally carry
+         * their binds — real visibility (km), UV index and today's
+         * precipitation sum replace the static mockup numbers. NaN keeps
+         * the "--" placeholder. */
+        if (!isnan(s->visibility_m)) {
+            snprintf(buf, sizeof(buf), "%.0f km",
+                     (double)s->visibility_m / 1000.0);
+            remember_error(app, gsp_weather_details_vis_set_text(app->ui, buf));
+        }
+        if (!isnan(s->uv_index)) {
+            snprintf(buf, sizeof(buf), "%.1f", (double)s->uv_index);
+            remember_error(app, gsp_weather_details_uv_set_text(app->ui, buf));
+        }
+        if (s->daily_count > 0 && !isnan(s->daily[0].precipitation_sum_mm)) {
+            snprintf(buf, sizeof(buf), "%.1f mm",
+                     (double)s->daily[0].precipitation_sum_mm);
+            remember_error(app,
+                           gsp_weather_details_precip_set_text(app->ui, buf));
+        }
+        /* Details wind variants (round-9): the gust bars and the
+         * wind-history chart are real data now (they were static mockup
+         * art). Gusts: NOW/+1H/+2H on the 130 px track, full scale
+         * 45 km/h. History: the next 8 hourly wind speeds on the columns,
+         * full scale 50 km/h, growing up from the y=122 baseline; an
+         * absent value collapses its bar (h=0). */
+        {
+            static esp_err_t (*const gust_w[3])(esp_gsp_handle_t, int32_t) = {
+                gsp_weather_gust_bar_0_set_w, gsp_weather_gust_bar_1_set_w,
+                gsp_weather_gust_bar_2_set_w};
+            static esp_err_t (*const gust_text[3])(esp_gsp_handle_t,
+                                                   const char *) = {
+                gsp_weather_gust_label_0_set_text,
+                gsp_weather_gust_label_1_set_text,
+                gsp_weather_gust_label_2_set_text};
+            static esp_err_t (*const hist_y[8])(esp_gsp_handle_t, int32_t) = {
+                gsp_weather_hist_bar_0_set_y, gsp_weather_hist_bar_1_set_y,
+                gsp_weather_hist_bar_2_set_y, gsp_weather_hist_bar_3_set_y,
+                gsp_weather_hist_bar_4_set_y, gsp_weather_hist_bar_5_set_y,
+                gsp_weather_hist_bar_6_set_y, gsp_weather_hist_bar_7_set_y};
+            static esp_err_t (*const hist_h[8])(esp_gsp_handle_t, int32_t) = {
+                gsp_weather_hist_bar_0_set_h, gsp_weather_hist_bar_1_set_h,
+                gsp_weather_hist_bar_2_set_h, gsp_weather_hist_bar_3_set_h,
+                gsp_weather_hist_bar_4_set_h, gsp_weather_hist_bar_5_set_h,
+                gsp_weather_hist_bar_6_set_h, gsp_weather_hist_bar_7_set_h};
+            const size_t gn = s->hourly_count < 3 ? s->hourly_count : 3;
+            for (size_t i = 0; i < gn; i++) {
+                const float gust = s->hourly[i].wind_gusts_kmh;
+                if (isnan(gust)) {
+                    continue; /* Keep the placeholder bar/label. */
+                }
+                int32_t w = (int32_t)(gust * 130.0f / 45.0f + 0.5f);
+                if (w < 8) {
+                    w = 8;
+                }
+                if (w > 130) {
+                    w = 130;
+                }
+                remember_error(app, gust_w[i](app->ui, w));
+                snprintf(buf, sizeof(buf), "%.0f km/h", (double)gust);
+                remember_error(app, gust_text[i](app->ui, buf));
+            }
+            const size_t hn = s->hourly_count < PW_HOURLY_SLOTS
+                                  ? s->hourly_count
+                                  : PW_HOURLY_SLOTS;
+            for (size_t i = 0; i < hn; i++) {
+                const float spd = s->hourly[i].wind_speed_kmh;
+                int32_t hgt = 0;
+                if (!isnan(spd)) {
+                    hgt = (int32_t)(spd * 90.0f / 50.0f + 0.5f);
+                    if (hgt < 3) {
+                        hgt = 3;
+                    }
+                    if (hgt > 90) {
+                        hgt = 90;
+                    }
+                }
+                remember_error(app, hist_y[i](app->ui, 122 - hgt));
+                remember_error(app, hist_h[i](app->ui, hgt));
+            }
         }
         /* Hourly rows: time / condition / precip bar+% / temp. hourly_count
          * starts at the current hour and runs forward (app_weather.h). */
@@ -1674,7 +1828,8 @@ void app_weather_ui_on_scheduler_state(app_weather_ui_handle_t handle,
                 const pw_hourly_point_t *hp = &s->hourly[i];
                 snprintf(buf, sizeof(buf), "%02d:00", (int)hp->hour);
                 remember_error(app, esp_gsp_set_text(app->ui, h_time[i], buf));
-                snprintf(buf, sizeof(buf), "%s", wmo_condition(hp->weather_code));
+                snprintf(buf, sizeof(buf), "%s",
+                         wmo_condition(hp->weather_code, hp->is_day));
                 remember_error(app, esp_gsp_set_text(app->ui, h_cond[i], buf));
                 const int pct = precip_pop_percent(hp->precipitation_mm);
                 snprintf(buf, sizeof(buf), "%d%%", pct);

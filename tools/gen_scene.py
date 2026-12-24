@@ -122,12 +122,14 @@ def image(x, y, w, h, image_path, name=None, bind=None, parent=-1):
 
 
 def button(x, y, w, h, callback, name=None, parent=-1, color=PANEL_BORDER,
-           radius=8):
+           radius=8, dynamic=None):
     o = {"type": "button", "parent": parent, "x": x, "y": y, "w": w,
          "h": h, "bg_color": color, "radius": radius,
          "callback": callback}
     if name:
         o["name"] = name
+    if dynamic:
+        o["dynamic"] = dynamic
     return add(o)
 
 
@@ -185,23 +187,41 @@ def build_home(flow_idx):
     label(SAFE + 4, 152, 300, 24, "MON, DEC 21  ·  SÃO PAULO", size=17,
           color=DIM, name="home_date", bind="home_date", parent=home)
 
-    # AQI chip (tappable -> Details); the chip label carries the bind and
-    # the runtime color (green good / orange moderate / red poor).
-    aqi_btn = button(300, 26, 152, 40, "nav_details",
-                     parent=home, color="#00321E", radius=10)
-    label(0, 6, 152, 28, "AQI 32 · GOOD", size=15, color=GREEN, bold=True,
-          align="center", name="home_aqi", bind="home_aqi", parent=aqi_btn)
+    # AQI chip (tappable -> Details). Round-9: the promised runtime color
+    # (green good / orange moderate / red poor) is real now. Label
+    # fg_color is NOT runtime-mutable in GSP, so three stacked category
+    # labels carry the colors (the controller shows one, hides the others)
+    # and the chip background tints to match (aqi_btn bg_color dynamic).
+    # All three start hidden: gspc only emits a set_visible setter for
+    # objects carrying hidden:true, and the controller paints the chip on
+    # its first publish (green "AQI --" placeholder until real AQI lands).
+    aqi_btn = button(300, 26, 152, 40, "nav_details", name="aqi_btn",
+                     parent=home, color="#00321E", radius=10,
+                     dynamic=["bg_color"])
+    label(0, 6, 152, 28, "AQI --", size=15, color=GREEN, bold=True,
+          align="center", name="home_aqi_good", bind="home_aqi_good",
+          parent=aqi_btn, hidden=True)
+    label(0, 6, 152, 28, "AQI --", size=15, color=ORANGE, bold=True,
+          align="center", name="home_aqi_moderate", bind="home_aqi_moderate",
+          parent=aqi_btn, hidden=True)
+    label(0, 6, 152, 28, "AQI --", size=15, color="#F87171", bold=True,
+          align="center", name="home_aqi_poor", bind="home_aqi_poor",
+          parent=aqi_btn, hidden=True)
     label(W - SAFE - 150, 76, 150, 20, "Updated 14:20", size=12,
           color="#78829A", align="right", name="home_updated",
           bind="home_updated", parent=home)
 
-    # Condition + feels-like over the skyline (dark duplicate = shadow)
+    # Condition + feels-like over the skyline (dark duplicate = shadow).
+    # Round-9: the shadows carry binds so the controller keeps them in
+    # sync with the main labels (a stale shadow peeked out when the text
+    # length changed).
     label(SAFE + 3, 224, 300, 36, "Clear sky", size=26, color=BLACK, bold=True,
+          name="home_condition_shadow", bind="home_condition_shadow",
           parent=home)
     label(SAFE + 2, 222, 300, 36, "Clear sky", size=26, bold=True,
           name="home_condition", bind="home_condition", parent=home)
     label(SAFE + 3, 260, 300, 26, "Feels like 26°C", size=19, color=BLACK,
-          parent=home)
+          name="home_feels_shadow", bind="home_feels_shadow", parent=home)
     label(SAFE + 2, 258, 300, 26, "Feels like 26°C", size=19, color="#DCE4F0",
           name="home_feels", bind="home_feels", parent=home)
 
@@ -405,27 +425,31 @@ def build_details():
     label(156, 82, 16, 16, "E", size=12, color=DIM, align="center",
           parent=compass)
 
-    # Variant 1: gusts (hidden)
+    # Variant 1: gusts (hidden). Round-9: real gusts — the rows are
+    # NOW/+1H/+2H (hourly[0..2] wind_gusts_10m); the bar widths and the
+    # km/h labels are runtime values (dynamic w / text bind). The authored
+    # widths/text are the pre-fetch placeholder.
     gusts = container(0, 0, 204, 200, parent=wind_panel, name="wind_gusts",
                       hidden=True, dynamic=["visible"])
-    for i, (gust, width) in enumerate([("34 km/h", 120), ("28 km/h", 98),
-                                       ("22 km/h", 76)]):
-        label(14, 36 + i * 40, 90, 20, f"G{i + 1}", size=13, color=DIM,
+    for i, tag in enumerate(["NOW", "+1H", "+2H"]):
+        label(14, 36 + i * 40, 90, 20, tag, size=13, color=DIM,
               parent=gusts)
         container(52, 40 + i * 40, 130, 10, color="#1C2434", radius=5,
                   parent=gusts)
-        container(52, 40 + i * 40, width, 10, color=CYAN, radius=5,
-                  name=f"gust_bar_{i}", parent=gusts)
-        label(52, 52 + i * 40, 130, 18, gust, size=13, color=WHITE,
-              name=f"gust_label_{i}", parent=gusts)
+        container(52, 40 + i * 40, 120 - i * 22, 10, color=CYAN, radius=5,
+                  name=f"gust_bar_{i}", parent=gusts, dynamic=["w"])
+        label(52, 52 + i * 40, 130, 18, "-- km/h", size=13, color=WHITE,
+              name=f"gust_label_{i}", bind=f"gust_label_{i}", parent=gusts)
 
-    # Variant 2: direction history (hidden)
+    # Variant 2: wind history (hidden). Round-9: real next-8h wind speed
+    # (hourly wind_speed_10m); the bars grow up from the y=122 baseline via
+    # dynamic y/h. The authored heights are the pre-fetch placeholder.
     history = container(0, 0, 204, 200, parent=wind_panel, name="wind_history",
                         hidden=True, dynamic=["visible"])
     for i, hgt in enumerate([30, 44, 26, 52, 38, 60, 34, 48]):
         container(20 + i * 22, 122 - hgt, 14, hgt, color=SKY, radius=3,
-                  name=f"hist_bar_{i}", parent=history)
-    label(14, 130, 180, 18, "last 8 hours · direction", size=12, color=DIM,
+                  name=f"hist_bar_{i}", parent=history, dynamic=["y", "h"])
+    label(14, 130, 180, 18, "next 8 hours · km/h", size=12, color=DIM,
           parent=history)
 
     # Panel header LAST so it paints on top of the opaque variant containers
@@ -445,18 +469,21 @@ def build_details():
     label(120, 170, 60, 20, "NW", size=14, color=CYAN, bold=True,
           name="details_wind_dir", bind="details_wind_dir", parent=wind_panel)
 
-    # --- Bottom chips: visibility / UV / precip today (mockup caption +
-    # value stack; the value label carries the controller bind name).
+    # --- Bottom chips: visibility / UV / precip today (caption + value
+    # stack; the value label carries the controller bind name).
     # Round-8: each chip carries its pixel-art icon (icons.bin entries
     # 13/14/15: eye/uv/raindrop), authored BEFORE the labels so they paint
     # on top (GSP paint order = array order). The controller submits the
-    # accent PNGs at runtime; the placeholder matches the glyph color. ---
+    # accent PNGs at runtime; the placeholder matches the glyph color.
+    # Round-9: the value labels got their binds — the controller writes the
+    # real visibility/UV/precipitation values (the authored "--" is the
+    # pre-fetch placeholder; the old mockup numbers were never replaced). ---
     for cx, cw, cap, val, vname, icon, accent in [
-            (SAFE, 130, "Visibility", "10 km", "details_vis",
+            (SAFE, 130, "Visibility", "--", "details_vis",
              "eye", "#22D3EE"),
-            (SAFE + 148, 110, "UV", "6", "details_uv",
+            (SAFE + 148, 110, "UV", "--", "details_uv",
              "uv", "#FBBF24"),
-            (SAFE + 276, 148, "Precip. today", "0.0 mm", "details_precip",
+            (SAFE + 276, 148, "Precip. today", "--", "details_precip",
              "raindrop", "#22D3EE")]:
         chip = panel(cx, 300, cw, 54, parent=details)
         image(10, 15, 24, 24, f"../assets/icons/icon_{icon}.png",
@@ -464,7 +491,7 @@ def build_details():
               parent=chip)
         label(40, 8, cw - 48, 16, cap, size=12, color=DIM, parent=chip)
         label(40, 26, cw - 48, 22, val, size=17, bold=True, name=vname,
-              parent=chip)
+              bind=vname, parent=chip)
 
     # No nav chips (committed-scene ruling): Details dismisses on any
     # vertical swipe (either direction); horizontal swipes cycle the wind
@@ -485,7 +512,10 @@ def build_system():
     wifi_btn = button(SAFE, 80, W - 2 * SAFE, 76, "open_wifi", name="wifi_btn",
                       parent=system, color=PANEL, radius=10)
     wifi_row = panel(SAFE, 80, W - 2 * SAFE, 76, parent=system)
-    container(16, 20, 26, 26, color=GREEN, radius=13, parent=wifi_row)
+    # Round-9: connection-state dot — the controller recolors it (green
+    # connected / gray disconnected) together with the Wi-Fi row text.
+    container(16, 20, 26, 26, color=GREEN, radius=13, parent=wifi_row,
+              name="wifi_dot", dynamic=["bg_color"])
     label(60, 14, 200, 26, "Wi-Fi", size=20, bold=True, parent=wifi_row)
     label(60, 42, 260, 22, "Connected · MosaicoNet", size=15, color=DIM,
           name="system_wifi", bind="system_wifi", parent=wifi_row)
@@ -577,8 +607,11 @@ def build_wifi_overlay():
     pbox = container(SAFE, 188, W - 2 * SAFE, 46, color="#060A12", radius=10,
                      parent=ov, name="wifi_pass_box", hidden=True,
                      dynamic=["visible"], border_color=CYAN, border_width=1)
-    label(12, 12, 130, 22, "SSID", size=13, color=DIM, name="wifi_ssid_label",
-          parent=pbox)
+    # Round-9: shows the tapped network's SSID (the controller sets it on
+    # wifi_select); the literal "SSID" placeholder never identified the
+    # network. The width stops before the input field at x=96.
+    label(12, 13, 82, 20, "", size=13, color=WHITE, name="wifi_ssid_label",
+          bind="wifi_ssid_label", parent=pbox)
     label(96, 8, 200, 30, "Password", size=17, color="#5A6478",
           name="wifi_pass_input", bind="wifi_pass", parent=pbox, input=True)
     go = button(306, 7, 84, 32, "wifi_connect", name="wifi_connect",

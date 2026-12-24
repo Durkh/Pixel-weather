@@ -286,6 +286,7 @@ esp_err_t pw_parse_forecast(const char *json_text, pw_weather_snapshot_t *out)
     out->wind_speed_kmh = float_field(current, "wind_speed_10m");
     out->wind_direction_deg = float_field(current, "wind_direction_10m");
     out->pressure_hpa = float_field(current, "surface_pressure");
+    out->uv_index = float_field(current, "uv_index");
     out->visibility_m = float_field(current, "visibility");
     out->precipitation_mm = float_field(current, "precipitation");
 
@@ -301,6 +302,8 @@ esp_err_t pw_parse_forecast(const char *json_text, pw_weather_snapshot_t *out)
     const pw_json_value_t *hourly_precip = pw_json_obj_get(hourly, "precipitation");
     const pw_json_value_t *hourly_codes = pw_json_obj_get(hourly, "weather_code");
     const pw_json_value_t *hourly_days = pw_json_obj_get(hourly, "is_day");
+    const pw_json_value_t *hourly_winds = pw_json_obj_get(hourly, "wind_speed_10m");
+    const pw_json_value_t *hourly_gusts = pw_json_obj_get(hourly, "wind_gusts_10m");
     const int64_t current_key = time_order_key(out->year, out->month, out->day, out->hour);
     size_t start = 0;
     bool start_found = false;
@@ -340,6 +343,12 @@ esp_err_t pw_parse_forecast(const char *json_text, pw_weather_snapshot_t *out)
         const pw_json_value_t *precip = pw_json_array_get(hourly_precip, i);
         point.precipitation_mm =
             (precip != NULL && precip->type == PW_JSON_NUMBER) ? (float)precip->number : NAN;
+        const pw_json_value_t *wind = pw_json_array_get(hourly_winds, i);
+        point.wind_speed_kmh =
+            (wind != NULL && wind->type == PW_JSON_NUMBER) ? (float)wind->number : NAN;
+        const pw_json_value_t *gust = pw_json_array_get(hourly_gusts, i);
+        point.wind_gusts_kmh =
+            (gust != NULL && gust->type == PW_JSON_NUMBER) ? (float)gust->number : NAN;
         const pw_json_value_t *code = pw_json_array_get(hourly_codes, i);
         point.weather_code =
             (code != NULL && code->type == PW_JSON_NUMBER && code->number >= -32768.0 &&

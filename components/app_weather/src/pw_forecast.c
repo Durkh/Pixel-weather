@@ -15,8 +15,11 @@
 #define PW_FORECAST_BASE "https://api.open-meteo.com/v1/forecast"
 #define PW_FORECAST_CURRENT "current=temperature_2m,relative_humidity_2m,apparent_temperature" \
                             ",is_day,precipitation,weather_code,surface_pressure,wind_speed_10m" \
-                            ",wind_direction_10m,visibility"
-#define PW_FORECAST_HOURLY "hourly=temperature_2m,precipitation,weather_code,is_day"
+                            ",wind_direction_10m,visibility,uv_index"
+/* Round-9: the hourly wind columns feed the Details gust bars and the
+ * wind-history (next-8h speed) chart, which replaced static mockup art. */
+#define PW_FORECAST_HOURLY "hourly=temperature_2m,precipitation,weather_code,is_day" \
+                           ",wind_speed_10m,wind_gusts_10m"
 #define PW_FORECAST_DAILY "daily=weather_code,temperature_2m_max,temperature_2m_min" \
                           ",precipitation_sum,sunrise,sunset"
 #define PW_AIR_QUALITY_BASE "https://air-quality-api.open-meteo.com/v1/air-quality"
