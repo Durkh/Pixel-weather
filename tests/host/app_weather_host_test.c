@@ -434,6 +434,11 @@ static void test_forecast_valid_parses_snapshot(void)
     assert(near(snap.daily[0].temperature_min_c, 20.3f));
     assert(near(snap.daily[0].precipitation_sum_mm, 2.7f));
 
+    /* Today's sunrise/sunset (fixture: 05:12 / 18:48 local) as minutes
+     * since midnight. */
+    assert(near(snap.sunrise_min, 5 * 60 + 12));
+    assert(near(snap.sunset_min, 18 * 60 + 48));
+
     /* AQI merge into the same snapshot (real air-quality capture). */
     assert(pw_parse_air_quality(fx_air, &snap) == ESP_OK);
     assert(snap.aqi_valid == true);
@@ -447,6 +452,17 @@ static void test_forecast_valid_parses_snapshot(void)
 
     /* A malformed AQI response is reported, not merged. */
     assert(pw_parse_air_quality("{\"error\":true}", &snap) == ESP_ERR_INVALID_RESPONSE);
+
+    /* Sunrise/sunset absent or malformed degrade to NaN, never fake zeros
+     * (the UI keeps its scene defaults instead of showing 00:00). */
+    assert(pw_parse_forecast(
+               "{\"current\":{\"time\":\"2026-12-21T11:30\"},"
+               "\"hourly\":{\"time\":[\"2026-12-21T11:00\"]},"
+               "\"daily\":{\"time\":[\"2026-12-21\"],\"sunrise\":[\"not-a-time\"],"
+               "\"sunset\":[\"\"]}}",
+               &snap) == ESP_OK);
+    assert(isnan(snap.sunrise_min));
+    assert(isnan(snap.sunset_min));
 }
 
 /* Brief case 2: empty/malformed JSON -> error code, output zeroized. */

@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "timeout_seconds": 120,
+  "checks": [
+    "Details opens from Home (device-observed inverted Y: drag 140->340)",
+    "round-8: Details bottom chips render (visibility + UV + precip icons)"
+  ],
+  "steps": [
+    {
+      "action": "wait",
+      "frames": 60
+    },
+    {
+      "action": "drag",
+      "x1": 240,
+      "y1": 140,
+      "x2": 240,
+      "y2": 340
+    },
+    {
+      "action": "wait",
+      "frames": 30
+    },
+    {
+      "action": "expect_visible",
+      "name": "details",
+      "visible": true,
+      "check": "Details opens from Home (device-observed inverted Y: drag 140->340)"
+    },
+    {
+      "action": "expect_visible",
+      "name": "chip_icon_details_vis",
+      "visible": true,
+      "check": "round-8: Details bottom chips render (visibility + UV + precip icons)"
+    },
+    {
+      "action": "expect_visible",
+      "name": "chip_icon_details_uv",
+      "visible": true,
+      "check": "round-8: Details bottom chips render (visibility + UV + precip icons)"
+    },
+    {
+      "action": "expect_visible",
+      "name": "chip_icon_details_precip",
+      "visible": true,
+      "check": "round-8: Details bottom chips render (visibility + UV + precip icons)"
+    },
+    {
+      "action": "expect_visible",
+      "name": "wind_compass",
+      "visible": true,
+      "check": "Details opens from Home (device-observed inverted Y: drag 140->340)"
+    },
+    {
+      "action": "screenshot",
+      "file": "01-details-round8.png"
+    }
+  ]
+}
