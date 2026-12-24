@@ -518,6 +518,45 @@ a working cadence fix:**
   `docs/evidence/device/post-round10-boot-log.txt` (boot history A–E +
   diagnosis), screenshots `post-round10-screen-1120/1125/1252.png`.
 
+### Round-11 addendum — skyline day/night variant swap (root cause) + experiment-1 verdict (2026-12-24)
+
+**Skyline "night at noon" — root cause found and fixed (not the timer).**
+The round-10 live-clock fix was correct, but the skyline still showed
+night art at 13:00 and 14:35 local. Root cause: `frame_copy` in
+`components/app_ui/src/app_weather_ui.c` inverted the `frames.bin`
+variant slot. Packer contract (`tools/build_frame_blob.py`,
+`VARIANTS = ("day", "night")`): slot 0 = day, slot 1 = night; the code
+computed `(day ? 1 : 0)`, so daytime rendered the night sheet. Proven
+three independent ways: (1) blob slot-0 frames are byte-identical to the
+committed `frames/<state>_day/` PNGs; (2) sky-band palette luma measures
+slot 0 bright with a yellow sun (day art) and slot 1 dark navy with a
+pale moon (night art); (3) the packer and `tools/skyline_gen.py` palettes
+pin the same semantics. Fixed to `(day ? 0 : 1)` and guarded by
+`tests/test_skyline_blob.py` (blob geometry, byte-identity of all 320
+frames vs committed sources, clear-state palette sanity, source-mapping
+assertion). Lesson: the sim suite checks `day=` log flags, never pixels,
+so it passed throughout; the host backend shares the controller, so sim
+pixels were inverted too.
+
+**Experiment 1 (sdkconfig) verdict: MISS.** Moving the FreeRTOS tick to
+systimer LVL3 and the esp_timer ISR to CPU1 did not revive the timeout
+path: the 20-min deadline (armed ~14:16 local) never fired through
+14:39 (~43–44 min uptime, past the 39.75-min late-fire precedent). Both
+hypotheses (ISR masking, wedged CPU0 path) remain unconfirmed; the knobs
+were reverted. Next attribution step: single-variable builds (tick-only
+LVL3 vs affinity-only CPU1) or an instrumented build (tick heartbeat /
+runtime stats). Web research found no public ESP32-S31 tick-freeze match
+and no matching master fix since the pin; the pin is held (ESP-Iris
+validates exactly 7b9cc1ac + esp32s31).
+
+**Device state:** fix build installed ~15:10 local (boot
+14170982463802113173, ELF f8cd333c... exact, first cycle OK). **User
+visual read CONFIRMED (2026-12-24): "It is now day and the clock is
+ticking"** — DAY skyline in the afternoon AND the clock advances live.
+The ticking clock also narrows the timer-death blast radius: the GSP
+500 ms UI timer subsystem is alive; only the scheduler's
+timeout/deadline path is dead.
+
 ## Original open questions (resolved above)
 
 1. **Home hierarchy**: is the big clock the right hero (time largest, temp

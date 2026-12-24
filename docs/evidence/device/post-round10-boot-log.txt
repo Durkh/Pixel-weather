@@ -61,3 +61,26 @@ I (4468) pixel_weather: Pixel Weather ready
 I (8308) pixel_weather: scheduler: resolving (next attempt in 0 ms)
 I (14978) pixel_weather: scheduler: polling (next attempt in 1200000 ms)
 # ^ boot 2016925059636561863 (current): cycle completed ~6.7 s; screenshot post-round10-screen-1252.png
+#
+# ROUND-11 EXPERIMENT 1 (sdkconfig: tick systimer LVL3 + esp_timer ISR CPU1) — VERDICT: MISS
+# Build: CONFIG_ESP_TIMER_SHOW_EXPERIMENTAL=y, CONFIG_ESP_TIMER_ISR_AFFINITY_CPU1=y,
+#   CONFIG_FREERTOS_CORETIMER_SYSTIMER_LVL3=y; ELF sha256
+#   4012c1dc5f57ac8245d77fe3afcc3eba1289c41184388f26fd9ad10f3dc42d60 (== device, exact).
+# Boot 8071972649410765641 (~13:55:30 local): ready 4535 -> resolving 8695 -> SNTP synced
+#   13235 (epoch 1798131391) -> polling 15405. Deadline armed boot+15405 ms + 1200000 ms
+#   (~14:16:15 local). Observations: no second "resolving" at 14:19:40 (3.5 min past),
+#   14:30:40 (14.5 min past), 14:39:35 (23.3 min past; ~43-44 min uptime). The only
+#   late-fire precedent in the ring (boot C) fired at 2384777 ms (~39.75 min uptime);
+#   this boot passed that point with nothing.
+# Conclusion: moving the tick to systimer LVL3 and the esp_timer ISR to CPU1 did NOT
+#   revive the timeout path. Hypotheses (a) high-priority ISR masking the LVL1 tick and
+#   (b) wedged CPU0 interrupt path are both unconfirmed; attribution needs single-variable
+#   builds (tick-only vs affinity-only) or an instrumented build (tick heartbeat).
+# Knobs reverted from sdkconfig.defaults + build/sdkconfig after the verdict; the round-11
+#   fix build is baseline (ELF f8cd333c06ecdaecba45b03912ef89952173ed25d19cfaa14d200e536afda6c3).
+# Web research (2026-12-24, Explore agent + direct verification against the pinned tree):
+#   esp-idf#18808 task-dispatch stall fix (958dc8a, esp_timer_impl_claim_due_alarms) IS in
+#   the pinned checkout; #19393 hash was misattributed (no matching commit — unverifiable);
+#   #19400 needs PM (not enabled); no public ESP32-S31 tick-freeze match; no matching
+#   esp_timer/systimer/tick fix on master since the pin. Pin held (user granted change
+#   authority; ESP-Iris compatibility.md validates exactly 7b9cc1ac + esp32s31).
