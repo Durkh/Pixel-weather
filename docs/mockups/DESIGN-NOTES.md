@@ -405,6 +405,80 @@ confirmed GOOD — untouched (only the metric-row cell positions moved).
   firmware build GREEN (run 20261224-012131, bin 3,121,792 B, 1 warning =
   accepted vibe_mode partition-size note).
 
+## Round-10 production decisions (2026-12-24, device feedback)
+
+User feedback (verbatim): *"Remove the _label_ from the AQI, the
+\"moderate\" is too big for the box, make just \"AQI XX\" like before.
+Also, it is 8:00 and the home screeen shows a night time scene, is there
+no day scenes?"*
+
+- **AQI chip text reverted to "AQI XX" (user ruling).** The round-9
+  `"AQI %d · %s"` text overflowed the chip box at the moderate bucket.
+  The chip now reads just `AQI %d` (`AQI --` placeholder unchanged); the
+  category stays encoded exactly as in round 9 — the visible stacked
+  label's color (good/moderate/poor) and the `aqi_btn` bg tint. The
+  three-label visibility mechanism and bucket thresholds are untouched.
+- **Night-at-8:00 root cause: the poll scheduler stalled.** Day scenes
+  exist (local hour window [06:00, 18:00), `pw_sched_is_day`) — the logic
+  was correct. The retained device log showed a single cycle since boot
+  (7.5 h of uptime): the UI was frozen on the 01:40 snapshot
+  (`is_day=false`) under the live anchor clock (which is why the clock
+  correctly read 8:00). An RPC probe proved the worker task alive (a
+  forced cycle ran), isolating the failure to the one-shot `esp_timer`
+  armed at the POLLING publish: it never fired. Reproduced — the second
+  arming (city-restore cycle) also missed its deadline by 3.6 min. Two
+  independent armings, zero callbacks: systematic on this
+  device/build. Ruled out by source reads and greps: dispatch method
+  (default `ESP_TIMER_TASK`), queue semantics (worker idle, queue empty,
+  send cannot fail), power management (no `esp_pm`/light-sleep anywhere
+  in app or BSP), app-level interference. Root cause remains at IDF
+  level (pinned v6.2-dev IDF + ESP32-S31) — not further resolvable
+  without alarm-level instrumentation.
+- **Fix 1 — self-healing worker (pw_scheduler_task.c).** The worker's
+  queue wait is now bounded by the same monotonic deadline
+  (`esp_timer_get_time()`) the timer is armed with; when the deadline
+  expires with no event, the cycle runs anyway. The `esp_timer` stays
+  the primary wake; the deadline is the safety net, so the cadence no
+  longer has a single point of failure. A deadline already past at the
+  top of the loop polls non-blocking (a long cycle can overrun its own
+  deadline). The arm result stays deliberately unchecked: the
+  component's no-logging convention is test-enforced
+  (`test_scheduler_sources_have_no_logging` — request URLs can carry
+  city names), and with the bounded wait a failed arm is no longer a
+  fault. (An initial arm-failure `ESP_LOGE` was caught by that test and
+  removed — the bar was not lowered to accommodate the diagnostic.)
+- **Fix 2 — day/night from the live clock (app_weather_ui.c).** The
+  skyline variant, the day/night-aware state id and the auto-dim window
+  are derived every 2 Hz render tick from the live city-local clock —
+  `pw_sched_is_day(time(NULL), snapshot.utc_offset_seconds)` when the
+  wall clock is synced (the scheduler's own helper: single source of
+  truth for the [06:00, 18:00) window), else the flag the data already
+  carries (matching the scheduler core's unsynced semantics). A stale or
+  frozen snapshot can no longer show the night skyline (or dim the
+  panel) at 8:00. The notify-published `pub.is_day` remains as the
+  unsynced fallback.
+- **Geocode-id lesson (probe incident, disclosed).** During diagnosis a
+  diagnostic RPC sent city code `3478484` — a sim-seed-only value that
+  is **not** a valid geocoding id against the real API. The 400 hit the
+  core's NOT_FOUND path, which clears the in-memory city by design
+  (NEEDS_CITY). The city was restored with the name `"São Paulo"`
+  (resolving → polling verified in the log). Device probes must use
+  `lat,lng` (parsed directly, no HTTP) or a name verified against the
+  real API — never sim seed ids.
+- **Sim determinism (platform_pc.c).** With the controller now reading
+  the live wall clock, the preview pins `time()` to the seeded sample
+  instant (2026-12-22, `PW_SIM_HOUR`:30 São Paulo local) so scenario
+  outcomes never depend on the real time of day the sim runs. The sim
+  bridge paces frames with `CLOCK_MONOTONIC` and never reads wall time,
+  so the pin affects only the previewed app.
+- **Validation.** Host suite PASS (4/4 drivers — the no-logging test
+  initially flagged the arm-failure log; removed, convention upheld).
+  scenario-9-autodim-window PASS with the pinned clock (deinit log
+  `day=0` night skyline; auto-dim on → brightness sink 40%). Full suite
+  18/18 PASS (run-111-round10-suite, per-scenario report dirs).
+  Firmware build GREEN (run 20261224-100957, bin 3,122,384 B, 1 warning
+  = accepted vibe_mode partition-size note).
+
 ## Original open questions (resolved above)
 
 1. **Home hierarchy**: is the big clock the right hero (time largest, temp
