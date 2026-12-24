@@ -1,0 +1,3003 @@
+[+   4.3s] gateway: project=/home/ekank/Documents/mosaico/weather/projects/pixel_weather created shared Gateway at http://127.0.0.1:36033
+[+   4.3s] gateway data: /home/ekank/Documents/mosaico/weather/projects/pixel_weather/.gateway
+[+   4.7s] device: automatically selected 4553502d4952495301001c2904d0f84e endpoint=usb:location=1-3:1.0
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+I (11343195) esp_image: segment 0: paddr=00020020 vaddr=50100020 size=903cch (590796) map
+I (11343225) esp_image: segment 1: paddr=000b03f4 vaddr=2e000000 size=00024h (    36) 
+I (11343225) esp_image: segment 2: paddr=000b0420 vaddr=2f000000 size=0fbf8h ( 64504) 
+I (11343235) esp_image: segment 3: paddr=000c0020 vaddr=50000020 size=f8560h (1017184) map
+
+I (11343305) esp_image: segment 4: paddr=001b8588 vaddr=2f00fbf8 size=08c04h ( 35844) 
+I (11343305) esp_image: segment 5: paddr=001c1194 vaddr=2f018800 size=0657ch ( 25980) 
+I (11343315) mosaico_boot: Vibe Mode image verified; recording boot intent
+I (11343325) mosaico_boot: Vibe Mode boot intent committed
+
+
+
+
+
+
+ESP-Iris: log buffer overflow; 6595 bytes lost
+I (2171) present_target: target: mode=TE_SYNC panel=IO/GRAM gram=1 rotation=0 te=1 fb=0 drawbuf=34x1
+I (2172) present_target: pipeline: commit=te_push slot=34x1
+I (2177) present_te: TE blanking start auto-detected: gpio=43 idle=0 edge=rising
+I (2178) present_te: TE sync ready: gpio=43 blanking=rise..fall sync=rise irq=both
+I (2185) present_te: te_compose: logical=480x480 physical=480x480 rotate=0 ppa=0 buffers=1 pipeline=0 async_copy=0
+I (2196) presenter: presenter: contract=PARTITION endpoint=te_compose mode=te_compose areas=0 retain=0 previous=0 drawbuf=32640
+I (2216) vibe_ui: Vibe lightweight UI ready at 480x480
+I (2218) i2c_bus: I2C Bus V2 uses the externally initialized bus handle
+I (2238) esp_image: segment 0: paddr=00002020 vaddr=2f0740e0 size=0100ch (  4108) 
+I (2239) esp_image: segment 1: paddr=00003034 vaddr=2f06a2b0 size=01be8h (  7144) 
+I (2241) esp_image: segment 2: paddr=00004c24 vaddr=2f06cfb0 size=02e04h ( 11780) 
+W (2243) spi_common: GPIO 25 is conflict with others and be overwritten
+I (2249) factory: Vibe boot: AI=1 intent=1 (ESP_OK) selected=main_app state=2 (ESP_OK)
+I (2249) display_present:hw: Initializing hardware resources
+I (2260) display_present:hw: Hardware resources initialized successfully
+I (2257) bq27220: Firmware Version 2002
+
+I (2268) S31-Mosaico-NAND: SPI NAND initialized: mode=4 requested_hz=80000000 actual_khz=80000
+I (2276) mosaico_nand_storage: NAND logical read cache: page=2048 slots=64 psram_bytes=131072
+I (2278) present_te: TE schedule=slow/end edge=fall Tf/Tb/Ta/Ttx=16844/541/16303/23040 phase=[0,10107] blank_reuse=0 required=137%
+I (2254) factory: ESP-Mosaico Vibe Mode firmware is ready
+I (2285) bq27220: Hardware Version 0004
+I (2303) main_task: Returned from app_main()
+I (2325) co5300_spi: set brightness to 60% (hardware value: 153)
+I (2326) S31-Mosaico-LCD: CO5300 brightness set to 60%
+I (2326) mosaico_nand_storage: NAND LittleFS mounted read-write
+I (2358) bq27220: Battery profile readback verified (25 fields, learned_capacity=excluded)
+I (2360) bq27220: Skip battery profile update: verification=full
+I (2375) S31-Mosaico-Battery: BQ27220 online: address=0x55 SDA=56 SCL=3 4176 mV
+I (2376) S31-Mosaico-Battery: BQ27220 default profile active: 80 mAh EDV=3000/3410/3530 mV
+W (2394) ideas: Installed application matches 0 local IDEAs
+I (3093) wifi:(he)max.RxAMPDULenExponentExtension:3, max.RxAMPDUpre-EOFpaddingBytes:8388607(0x7fffff)
+I (3096) wifi:(mac)omc_ul_mu_data_disable_rx:1
+I (3097) wifi:(phy)ppe_thresholds_present:1, nominal_packet_padding:0
+I (3098) wifi:(phy)dcm tx(constellation:2, nss:0), dcm rx(constellation:2, nss:0)
+I (3098) wifi:(phy)rx_mcs_map:0xfffa, tx_mcs_map:0xfffa, stbc_tx:1, bfmer(su:1, mu:1), ldpc:1, max_rate:172
+I (3100) wifi:(phy)nsts:2, ru_index_bitmap:0x1(242:1, 484:0, 996:0, 2*996:0)
+I (3100) wifi:(phy)threshold_bits:12, nsts_num:2, ru_num:1, he_cap->len:25, ppe_threshold_len:3(6,11,4)
+I (3105) wifi:(ppe)RU242, NSTS0, PPE16:0, PPE8:7, nominal_packet_padding:2
+I (3113) wifi:(opr)bss color disabled:1
+I (3116) wifi:(opr)len:7, TWT Required:0, VHT Opr Info Present:0, 6GHz Opr Info Present:0, Co-Hosted BSS:0(max_indicator:0), Basic MCS and NSS:0xfffc
+I (3130) wifi:(opr)len:7, Default PE Duration:4, TXOP RTS Threshold:1023(0 us), ER-SU-Disable:0
+I (3138) wifi:(opr)len:7, BSS Color:0, disabled:1, Partial BSS Color:0
+I (3144) wifi:(spr)len:2, ctrl:0x3, PSR Disallowed:1, Non-SRG OBSS PD SR Disallowed:1
+I (3152) wifi:(spr)len:2, ctrl:0x3, Non-SRG Offset Present:0, SRG Info Present:0
+
+
+
+
+I (4395) wifi:new:<12,0>, old:<1,0>, ap:<255,255>, sta:<12,0>, prof:1, snd_ch_cfg:0x0
+I (4397) wifi:(connect)dot11_authmode:0x3, pairwise_cipher:CCMP, group_cipher:CCMP
+I (4398) wifi:state: init -> auth (0xb0)
+I (4400) wifi:state: auth -> assoc (0x0)
+I (4408) wifi:(assoc)RESP, Extended Capabilities length:11, operating_mode_notification:0
+I (4408) wifi:(assoc)RESP, Extended Capabilities, MBSSID:0, TWT Responder:0, OBSS Narrow Bandwidth RU In OFDMA Tolerance:0
+I (4410) wifi:(he)max.RxAMPDULenExponentExtension:3, max.RxAMPDUpre-EOFpaddingBytes:8388607(0x7fffff)
+I (4410) wifi:(mac)omc_ul_mu_data_disable_rx:1
+I (4411) wifi:(phy)ppe_thresholds_present:1, nominal_packet_padding:0
+I (4414) wifi:(phy)dcm tx(constellation:2, nss:0), dcm rx(constellation:2, nss:0)
+I (4423) wifi:(phy)rx_mcs_map:0xfffa, tx_mcs_map:0xfffa, stbc_tx:1, bfmer(su:1, mu:1), ldpc:1, max_rate:172
+I (4431) wifi:(phy)nsts:2, ru_index_bitmap:0x1(242:1, 484:0, 996:0, 2*996:0)
+I (4439) wifi:(phy)threshold_bits:12, nsts_num:2, ru_num:1, he_cap->len:25, ppe_threshold_len:3(6,11,4)
+I (4448) wifi:(ppe)RU242, NSTS0, PPE16:0, PPE8:7, nominal_packet_padding:2
+I (4456) wifi:(opr)bss color disabled:1
+I (4459) wifi:(opr)len:7, TWT Required:0, VHT Opr Info Present:0, 6GHz Opr Info Present:0, Co-Hosted BSS:0(max_indicator:0), Basic MCS and NSS:0xfffc
+I (4473) wifi:(opr)len:7, Default PE Duration:4, TXOP RTS Threshold:1023(0 us), ER-SU-Disable:0
+I (4481) wifi:(opr)len:7, BSS Color:0, disabled:1, Partial BSS Color:0
+I (4487) wifi:state: assoc -> run (0x10)
+I (4489) wifi:(he)ppe_thresholds_present:1, nominal_packet_padding(rx:0, cfg:2)
+I (4498) wifi:(trc)phytype:CBW20-LGI, snr:63, maxRate:172, highestRateIdx:1
+W (4503) wifi:(trc)band:2G, phymode:3, highestRateIdx:1, lowestRateIdx:11, dataSchedTableSize:14
+I (4512) wifi:(trc)band:2G, rate(L-MCS7, rateIdx:1), ampdu(rate:L-MCS7, schedIdx(1, stop:8)), snr:63, ampduState:wait operational
+I (4523) wifi:ifidx:0, rssi:-32, nf:-95, phytype(0x2, CBW20-LGI), phymode(0x7, 11ax), max_rate:172, he:1, vht:0, ht:1
+I (4534) wifi:(ht)max.RxAMPDULenExponent:3(65535 bytes), MMSS:4(2 us)
+I (4545) wifi:(extcap)mbssid:0, enhanced_mbssid_advertise:0, complete_nontxbssid_profiles:0, twt_responder: 0
+I (4550) wifi:connected with CLARO_206EB6, aid = 19, channel 12, BW20, bssid = d8:31:39:20:6e:b6
+I (4559) wifi:security: WPA2-PSK, phy: ax, rssi: -32, cipher(pairwise:CCMP, group:CCMP), pmf:0
+I (4567) wifi:pm start, type: 0, twt_start:0
+
+I (4570) wifi:pm start, type:0, aid:0x13, trans-BSSID:d8:31:39:20:6e:b6, BSSID[5]:0xb6, mbssid(max-indicator:0, index:0), he:1
+I (4581) wifi:set rx beacon pti, rx_bcn_pti: 0, bcn_timeout: 25000, mt_pti: 0, mt_time: 10000
+I (4589) wifi:[ADDBA]TX addba request, tid:0, dialogtoken:1, bufsize:32, A-MSDU:0(not supported), policy:1(IMR), ssn:0(0x0)
+I (4601) wifi:[ADDBA]TX addba request, tid:7, dialogtoken:2, bufsize:32, A-MSDU:0(not supported), policy:1(IMR), ssn:0(0x20)
+I (4612) wifi:[ADDBA]TX addba request, tid:5, dialogtoken:3, bufsize:32, A-MSDU:0(not supported), policy:1(IMR), ssn:0(0x0)
+W (4623) wifi:<ba-add>idx:0, ifx:0, tid:0, TAHI:0x100b66e, TALO:0x203931d8, (ssn:2, win:64, cur_ssn:2), CONF:0xc0000001
+I (4634) wifi:AP's beacon interval = 102400 us, DTIM period = 1
+I (4640) wifi:[ADDBA]RX addba response, status:0, tid:0/tb:1(0xa1), bufsize:32, batimeout:0, txa_wnd:32
+I (4648) wifi:[ADDBA]RX addba response, status:0, tid:7/tb:1(0xa1), bufsize:32, batimeout:0, txa_wnd:32
+I (4656) wifi:[ADDBA]RX addba response, status:0, tid:5/tb:1(0xa1), bufsize:32, batimeout:0, txa_wnd:32
+
+
+
+
+W (7179) factory_sysupdate: accepted unsigned system plan with 3 component(s)
+
+
+
+
+I (7596) esp_netif_handlers: sta ip: 192.168.0.211, mask: 255.255.255.0, gw: 192.168.0.1
+I (7598) mdns_mem: mDNS task will be created from SPIRAM
+I (7600) factory_network: mDNS service mosaico-d0f84e.local:19772
+I (7600) factory_network: factory Wi-Fi connected: SSID=CLARO_206EB6 IP=192.168.0.211
+I (7627) factory_sysupdate: erasing application before receive: offset=0x00210000 size=3129344
+
+W (7835) wifi:<ba-add>idx:1, ifx:0, tid:4, TAHI:0x100b66e, TALO:0x203931d8, (ssn:2, win:64, cur_ssn:2), CONF:0xc0004001
+W (9103) present_te: TE schedule=overrun/end edge=fall Tf/Tb/Ta/Ttx=16834/541/16293/52747 required=314%; no safe full-frame window
+I (9384) present_te: TE schedule=slow/end edge=fall Tf/Tb/Ta/Ttx=16847/542/16305/30817 phase=[0,2335] blank_reuse=0 required=183%
+
+W (9984) present_te: TE schedule=overrun/end edge=fall Tf/Tb/Ta/Ttx=16851/542/16309/75989 required=451%; no safe full-frame window
+I (10282) present_te: TE schedule=slow/end edge=fall Tf/Tb/Ta/Ttx=16850/541/16309/29531 phase=[0,3628] blank_reuse=0 required=176%
+W (11688) present_te: TE schedule=overrun/end edge=fall Tf/Tb/Ta/Ttx=16847/542/16305/44340 required=264%; no safe full-frame window
+
+I (11984) present_te: TE schedule=slow/end edge=fall Tf/Tb/Ta/Ttx=16845/541/16304/26884 phase=[0,6265] blank_reuse=0 required=160%
+W (13032) present_te: TE schedule=overrun/end edge=fall Tf/Tb/Ta/Ttx=16846/542/16304/89958 required=535%; no safe full-frame window
+I (13332) present_te: TE schedule=slow/end edge=fall Tf/Tb/Ta/Ttx=16834/542/16292/26852 phase=[0,6274] blank_reuse=0 required=160%
+
+I (14994) factory_sysupdate: application erase complete
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+W (15777) present_te: TE schedule=overrun/end edge=fall Tf/Tb/Ta/Ttx=16841/542/16299/47700 required=284%; no safe full-frame window
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+I (16285) present_te: TE schedule=slow/end edge=fall Tf/Tb/Ta/Ttx=16849/542/16307/26882 phase=[0,6274] blank_reuse=0 required=160%
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+W (16885) present_te: TE schedule=overrun/end edge=fall Tf/Tb/Ta/Ttx=16847/541/16306/39096 required=233%; no safe full-frame window
+
+
+
+
+
+
+
+
+
+
+
+
+
+I (17135) present_te: TE schedule=slow/end edge=fall Tf/Tb/Ta/Ttx=16842/541/16301/29992 phase=[0,3151] blank_reuse=0 required=179%
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+W (17433) present_te: TE schedule=overrun/end edge=fall Tf/Tb/Ta/Ttx=16857/539/16318/39760 required=236%; no safe full-frame window
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+I (18333) present_te: TE schedule=slow/end edge=fall Tf/Tb/Ta/Ttx=16842/540/16302/26956 phase=[0,6188] blank_reuse=0 required=161%
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+W (18632) present_te: TE schedule=overrun/end edge=fall Tf/Tb/Ta/Ttx=16840/540/16300/55770 required=332%; no safe full-frame window
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+I (19186) present_te: TE schedule=slow/end edge=fall Tf/Tb/Ta/Ttx=16858/541/16317/30484 phase=[0,2691] blank_reuse=0 required=181%
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+W (20286) present_te: TE schedule=overrun/end edge=fall Tf/Tb/Ta/Ttx=16854/543/16311/48133 required=286%; no safe full-frame window
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+I (20585) present_te: TE schedule=slow/end edge=fall Tf/Tb/Ta/Ttx=16850/543/16307/31629 phase=[0,1528] blank_reuse=0 required=188%
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+W (22322) present_te: TE schedule=overrun/end edge=fall Tf/Tb/Ta/Ttx=16856/542/16314/43259 required=257%; no safe full-frame window
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+I (22636) present_te: TE schedule=slow/end edge=fall Tf/Tb/Ta/Ttx=16845/543/16302/31279 phase=[0,1868] blank_reuse=0 required=186%
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+W (23735) present_te: TE schedule=overrun/end edge=fall Tf/Tb/Ta/Ttx=16842/541/16301/52975 required=315%; no safe full-frame window
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+I (24336) present_te: TE schedule=slow/end edge=fall Tf/Tb/Ta/Ttx=16838/541/16297/30423 phase=[0,2712] blank_reuse=0 required=181%
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+W (25186) present_te: TE schedule=overrun/end edge=fall Tf/Tb/Ta/Ttx=16846/542/16304/38253 required=228%; no safe full-frame window
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+I (26645) present_te: TE schedule=slow/end edge=fall Tf/Tb/Ta/Ttx=16847/541/16306/29305 phase=[0,3848] blank_reuse=0 required=174%
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+W (27136) present_te: TE schedule=overrun/end edge=fall Tf/Tb/Ta/Ttx=16842/542/16300/36044 required=215%; no safe full-frame window
+I (27317) factory_sysupdate: verifying main_app readback SHA-256
+
+I (28286) esp_image: segment 0: paddr=00210020 vaddr=501c0020 size=124f34h (1199924) map
+I (28546) esp_image: segment 1: paddr=00334f5c vaddr=2e000000 size=00024h (    36) 
+I (28547) esp_image: segment 2: paddr=00334f88 vaddr=2f000000 size=0b090h ( 45200) 
+I (28558) esp_image: segment 3: paddr=00340020 vaddr=50000020 size=1b33e0h (1782752) map
+I (28945) esp_image: segment 4: paddr=004f3408 vaddr=2f00b090 size=0fd58h ( 64856) 
+I (28960) esp_image: segment 5: paddr=00503168 vaddr=2f01ae00 size=07f54h ( 32596) 
+I (28968) factory_sysupdate: application image and readback verified
+
+I (29175) present_te: TE schedule=slow/end edge=fall Tf/Tb/Ta/Ttx=16843/543/16300/26782 phase=[0,6361] blank_reuse=0 required=160%
+I (29367) factory_sysupdate: erasing data partition before receive: label=ui_apps offset=0x00f00000 size=1048576
+W (29785) present_te: TE schedule=overrun/end edge=fall Tf/Tb/Ta/Ttx=16852/541/16311/110041 required=653%; no safe full-frame window
+
+I (30335) present_te: TE schedule=slow/end edge=fall Tf/Tb/Ta/Ttx=16846/543/16303/26950 phase=[0,6199] blank_reuse=0 required=160%
+W (30934) present_te: TE schedule=overrun/end edge=fall Tf/Tb/Ta/Ttx=16853/542/16311/45539 required=271%; no safe full-frame window
+I (31177) factory_sysupdate: data partition erase complete: label=ui_apps
+I (31184) present_te: TE schedule=slow/end edge=fall Tf/Tb/Ta/Ttx=16840/541/16299/26852 phase=[0,6287] blank_reuse=0 required=160%
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+W (31977) present_te: TE schedule=overrun/end edge=fall Tf/Tb/Ta/Ttx=16844/541/16303/39167 required=233%; no safe full-frame window
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+I (32232) present_te: TE schedule=slow/end edge=fall Tf/Tb/Ta/Ttx=16853/541/16312/30859 phase=[0,2306] blank_reuse=0 required=184%
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+W (32786) present_te: TE schedule=overrun/end edge=fall Tf/Tb/Ta/Ttx=16846/542/16304/39497 required=235%; no safe full-frame window
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+I (33926) present_te: TE schedule=slow/end edge=fall Tf/Tb/Ta/Ttx=16847/541/16306/29892 phase=[0,3261] blank_reuse=0 required=178%
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+I (34492) factory_sysupdate: verifying ui_apps readback SHA-256
+I (34766) factory_sysupdate: data image and readback verified: label=ui_apps
+
+I (34933) factory_sysupdate: system update commit started
+I (34934) factory_sysupdate: committing partition table
+I (34936) factory_sysupdate: protected component already matches; skipping write: id=1
+I (34937) factory_sysupdate: partition table committed and verified
+
+I (34941) factory_sysupdate: selecting ota_0 for next boot: label=main_app offset=0x00210000
+I (34981) factory_sysupdate: configured boot partition: label=main_app offset=0x00210000
+I (34985) factory_sysupdate: system update committed; restart scheduled
+
+
+
+W (35333) ideas: Installed application matches 0 local IDEAs
+
+
+
+
+
+
+ESP-Iris: log buffer overflow; 4238 bytes lost
+
+ESP-Iris: log buffer overflow; 128 bytes lost
+
+ESP-Iris: log buffer overflow; 72 bytes lost
+
+ESP-Iris: log buffer overflow; 99 bytes lost
+E (3547) gpio: gpio_install_isr_service(568): GPIO isr service already installed
+I (3557) gsp_decode_task: Started decode task: stack=4096 memory=internal priority=3 poll=100 ms
+I (3567) gsp_esp_runtime: Background decode started
+I (3567) gsp_esp: Started render task: stack=12288 memory=internal priority=4
+I (3577) display_present:hw: Initializing hardware resources
+I (3587) display_present:hw: Hardware resources initialized successfully
+I (3607) present_te: TE schedule=slow/end edge=fall Tf/Tb/Ta/Ttx=16832/542/16290/23040 phase=[0,10082] blank_reuse=0 required=137%
+I (3637) esp_gsp_esp_lcd: UI live: 1 scene(s), 480x480
+I (3637) pp: pp rom version: 395df10
+I (3637) net80211: net80211 rom version: 395df10
+I (3647) wifi:wifi driver task: 2f05649c, prio:23, stack:6656, core=0
+I (3647) wifi:wifi firmware version: fa44743
+I (3647) wifi:wifi certification version: v7.0
+I (3657) wifi:config NVS flash: enabled
+I (3657) wifi:config nano formatting: disabled
+I (3657) wifi:mac_version:HAL_MAC_ESP32AX_764,ut_version:N, band mode:0x1
+I (3667) wifi:Init data frame dynamic rx buffer num: 32
+I (3677) wifi:Init static rx mgmt buffer num: 5
+I (3677) wifi:Init management short buffer num: 32
+I (3687) wifi:Init dynamic tx buffer num: 32
+I (3687) wifi:Init static tx FG buffer num: 2
+I (3687) wifi:Init static rx buffer size: 1700 (rxctrl:64, csi:512)
+I (3697) wifi:Init static rx buffer num: 10
+I (3697) wifi:Init dynamic rx buffer num: 32
+I (3707) wifi_init: rx ba win: 6
+I (3707) wifi_init: accept mbox: 6
+I (3707) wifi_init: tcpip mbox: 32
+I (3717) wifi_init: udp mbox: 6
+I (3717) wifi_init: tcp mbox: 6
+I (3717) wifi_init: tcp tx win: 5760
+I (3727) wifi_init: tcp rx win: 5760
+I (3727) wifi_init: tcp mss: 1440
+I (3727) wifi_init: WiFi IRAM OP enabled
+I (3737) wifi_init: WiFi RX IRAM OP enabled
+I (3737) wifi_init: WiFi SLP IRAM OP enabled
+I (3737) phy_init: phy_version 100,dd4c590,Jul 14 2026,10:33:03
+W (3747) phy_init: failed to load RF calibration data (0xffffffff), falling back to full calibration
+W (3817) wifi:(phy)rate:0x0(  LP-1Mbps), pwr:20, txing:20
+W (3817) wifi:(phy)rate:0x1(  LP-2Mbps), pwr:20, txing:20
+W (3817) wifi:(phy)rate:0x2(LP-5.5Mbps), pwr:20, txing:20
+W (3827) wifi:(phy)rate:0x3( LP-11Mbps), pwr:20, txing:20
+W (3827) wifi:(phy)rate:0x5(  SP-2Mbps), pwr:20, txing:20
+W (3837) wifi:(phy)rate:0x6(SP-5.5Mbps), pwr:20, txing:20
+W (3837) wifi:(phy)rate:0x7( SP-11Mbps), pwr:20, txing:20
+W (3847) wifi:(phy)rate:0x8(    48Mbps), pwr:18, txing:18
+W (3847) wifi:(phy)rate:0x9(    24Mbps), pwr:19, txing:19
+W (3857) wifi:(phy)rate:0xa(    12Mbps), pwr:20, txing:20
+W (3857) wifi:(phy)rate:0xb(     6Mbps), pwr:20, txing:20
+W (3867) wifi:(phy)rate:0xc(    54Mbps), pwr:18, txing:18
+W (3867) wifi:(phy)rate:0xd(    36Mbps), pwr:19, txing:19
+W (3877) wifi:(phy)rate:0xe(    18Mbps), pwr:20, txing:20
+W (3877) wifi:(phy)rate:0xf(     9Mbps), pwr:20, txing:20
+W (3887) wifi:(phy)rate:0x10, mcs:0x0, pwr(bw20:20, bw40:19), txing:20
+W (3897) wifi:(phy)rate:0x11, mcs:0x1, pwr(bw20:20, bw40:19), txing:20
+W (3897) wifi:(phy)rate:0x12, mcs:0x2, pwr(bw20:20, bw40:19), txing:20
+W (3907) wifi:(phy)rate:0x13, mcs:0x3, pwr(bw20:20, bw40:19), txing:20
+W (3907) wifi:(phy)rate:0x14, mcs:0x4, pwr(bw20:19, bw40:18), txing:19
+W (3917) wifi:(phy)rate:0x15, mcs:0x5, pwr(bw20:19, bw40:18), txing:19
+W (3927) wifi:(phy)rate:0x16, mcs:0x6, pwr(bw20:18, bw40:17), txing:18
+W (3927) wifi:(phy)rate:0x17, mcs:0x7, pwr(bw20:18, bw40:17), txing:18
+W (3937) wifi:(phy)rate:0x18, mcs:0x8, pwr(bw20:16, bw40:16), txing:16
+W (3947) wifi:(phy)rate:0x19, mcs:0x9, pwr(bw20:15, bw40:15), txing:15
+I (3947) wifi:11ax coex: WDEVAX_PTI0(0x55777555), WDEVAX_PTI1(0x00003377).
+
+I (3957) wifi:mode : sta (1c:29:04:d0:f8:4e)
+I (3957) wifi:enable tsf
+I (4517) bmi270_api: BMI270 sensor created successfully
+I (4517) S31-Mosaico-Sensor: BMI270 initialized: address=0x69 shared_INT=2
+I (4517) app_orientation: orientation service started (~500 ms poll)
+I (4517) pixel_weather: Pixel Weather ready
+I (4527) main_task: Returned from app_main()
+
+I (5357) wifi:(he)max.RxAMPDULenExponentExtension:3, max.RxAMPDUpre-EOFpaddingBytes:8388607(0x7fffff)
+I (5367) wifi:(mac)omc_ul_mu_data_disable_rx:1
+I (5367) wifi:(phy)ppe_thresholds_present:1, nominal_packet_padding:0
+I (5367) wifi:(phy)dcm tx(constellation:2, nss:0), dcm rx(constellation:2, nss:0)
+I (5377) wifi:(phy)rx_mcs_map:0xfffa, tx_mcs_map:0xfffa, stbc_tx:1, bfmer(su:1, mu:1), ldpc:1, max_rate:172
+I (5387) wifi:(phy)nsts:2, ru_index_bitmap:0x1(242:1, 484:0, 996:0, 2*996:0)
+I (5397) wifi:(phy)threshold_bits:12, nsts_num:2, ru_num:1, he_cap->len:25, ppe_threshold_len:3(6,11,4)
+I (5407) wifi:(ppe)RU242, NSTS0, PPE16:0, PPE8:7, nominal_packet_padding:2
+I (5407) wifi:(opr)bss color disabled:1
+I (5417) wifi:(opr)len:7, TWT Required:0, VHT Opr Info Present:0, 6GHz Opr Info Present:0, Co-Hosted BSS:0(max_indicator:0), Basic MCS and NSS:0xfffc
+I (5427) wifi:(opr)len:7, Default PE Duration:4, TXOP RTS Threshold:1023(0 us), ER-SU-Disable:0
+I (5437) wifi:(opr)len:7, BSS Color:0, disabled:1, Partial BSS Color:0
+I (5437) wifi:(spr)len:2, ctrl:0x3, PSR Disallowed:1, Non-SRG OBSS PD SR Disallowed:1
+I (5447) wifi:(spr)len:2, ctrl:0x3, Non-SRG Offset Present:0, SRG Info Present:0
+I (5517) wifi:new:<12,0>, old:<1,0>, ap:<255,255>, sta:<12,0>, prof:1, snd_ch_cfg:0x0
+I (5517) wifi:(connect)dot11_authmode:0x3, pairwise_cipher:0x3, group_cipher:0x3
+I (5517) wifi:state: init -> auth (0xb0)
+I (5527) wifi:state: auth -> assoc (0x0)
+I (5537) wifi:(assoc)RESP, Extended Capabilities length:11, operating_mode_notification:0
+I (5537) wifi:(assoc)RESP, Extended Capabilities, MBSSID:0, TWT Responder:0, OBSS Narrow Bandwidth RU In OFDMA Tolerance:0
+I (5547) wifi:(he)max.RxAMPDULenExponentExtension:3, max.RxAMPDUpre-EOFpaddingBytes:8388607(0x7fffff)
+I (5557) wifi:(mac)omc_ul_mu_data_disable_rx:1
+I (5557) wifi:(phy)ppe_thresholds_present:1, nominal_packet_padding:0
+I (5567) wifi:(phy)dcm tx(constellation:2, nss:0), dcm rx(constellation:2, nss:0)
+I (5577) wifi:(phy)rx_mcs_map:0xfffa, tx_mcs_map:0xfffa, stbc_tx:1, bfmer(su:1, mu:1), ldpc:1, max_rate:172
+I (5587) wifi:(phy)nsts:2, ru_index_bitmap:0x1(242:1, 484:0, 996:0, 2*996:0)
+I (5587) wifi:(phy)threshold_bits:12, nsts_num:2, ru_num:1, he_cap->len:25, ppe_threshold_len:3(6,11,4)
+I (5597) wifi:(ppe)RU242, NSTS0, PPE16:0, PPE8:7, nominal_packet_padding:2
+I (5607) wifi:(opr)bss color disabled:1
+I (5607) wifi:(opr)len:7, TWT Required:0, VHT Opr Info Present:0, 6GHz Opr Info Present:0, Co-Hosted BSS:0(max_indicator:0), Basic MCS and NSS:0xfffc
+I (5617) wifi:(opr)len:7, Default PE Duration:4, TXOP RTS Threshold:1023(0 us), ER-SU-Disable:0
+I (5627) wifi:(opr)len:7, BSS Color:0, disabled:1, Partial BSS Color:0
+I (5637) wifi:state: assoc -> run (0x10)
+I (5637) wifi:(he)ppe_thresholds_present:1, nominal_packet_padding(rx:0, cfg:2)
+I (5647) wifi:(trc)phytype:CBW20-LGI, snr:63, maxRate:172, highestRateIdx:1
+W (5657) wifi:(trc)band:2G, phymode:3, highestRateIdx:1, lowestRateIdx:11, dataSchedTableSize:14
+I (5667) wifi:(trc)band:2G, rate(L-MCS7, rateIdx:1), ampdu(rate:L-MCS7, schedIdx(1, stop:8)), snr:63, ampduState:wait operational
+I (5677) wifi:ifidx:0, rssi:-32, nf:-95, phytype(0x2, CBW20-LGI), phymode(0x7, 11ax), max_rate:172, he:1, vht:0, ht:1
+I (5687) wifi:(ht)max.RxAMPDULenExponent:3(65535 bytes), MMSS:4(2 us)
+I (5697) wifi:(extcap)mbssid:0, enhanced_mbssid_advertise:0, complete_nontxbssid_profiles:0, twt_responder: 0
+I (5697) wifi:connected with CLARO_206EB6, aid = 19, channel 12, BW20, bssid = d8:31:39:20:6e:b6
+I (5707) wifi:security: WPA2-PSK, phy: ax, rssi: -32, cipher(pairwise:0x3, group:0x3), pmf:0
+I (5717) wifi:pm start, type: 1, twt_start:0
+
+I (5717) wifi:pm start, type:1, aid:0x13, trans-BSSID:d8:31:39:20:6e:b6, BSSID[5]:0xb6, mbssid(max-indicator:0, index:0), he:1
+I (5727) wifi:set rx beacon pti, rx_bcn_pti: 10, bcn_timeout: 25000, mt_pti: 10, mt_time: 10000
+I (5737) wifi:[ADDBA]TX addba request, tid:0, dialogtoken:1, bufsize:32, A-MSDU:0(not supported), policy:1(IMR), ssn:0(0x0)
+I (5747) wifi:[ADDBA]TX addba request, tid:7, dialogtoken:2, bufsize:32, A-MSDU:0(not supported), policy:1(IMR), ssn:0(0x20)
+I (5757) wifi:[ADDBA]TX addba request, tid:5, dialogtoken:3, bufsize:32, A-MSDU:0(not supported), policy:1(IMR), ssn:0(0x0)
+W (5777) wifi:<ba-add>idx:0, ifx:0, tid:0, TAHI:0x100b66e, TALO:0x203931d8, (ssn:2, win:64, cur_ssn:2), CONF:0xc0000001
+I (5787) wifi:AP's beacon interval = 102400 us, DTIM period = 1
+I (5787) wifi:[ADDBA]RX addba response, status:0, tid:0/tb:1(0xa1), bufsize:32, batimeout:0, txa_wnd:32
+I (5797) wifi:[ADDBA]RX addba response, status:0, tid:7/tb:1(0xa1), bufsize:32, batimeout:0, txa_wnd:32
+I (5807) wifi:[ADDBA]RX addba response, status:0, tid:5/tb:1(0xa1), bufsize:32, batimeout:0, txa_wnd:32
+
+I (6017) S31-Mosaico-LCD: CO5300 rotation set to 90 (touch synchronized)
+I (6017) app_orientation: upright: rotation 0 -> 90
+
+
+
+
+
+I (8137) esp_netif_handlers: sta ip: 192.168.0.211, mask: 255.255.255.0, gw: 192.168.0.1
+I (8137) pw_net: station connected, SNTP started
+I (8207) pixel_weather: scheduler: resolving (next attempt in 0 ms)
+
+I (10347) pw_net: SNTP synced, epoch 1798078902
+
+W (13217) present_te: TE schedule=overrun/end edge=fall Tf/Tb/Ta/Ttx=16846/543/16303/44426 required=264%; no safe full-frame window
+I (13727) present_te: TE schedule=slow/end edge=fall Tf/Tb/Ta/Ttx=16834/542/16292/24368 phase=[0,8758] blank_reuse=0 required=145%
+
+
+I (16437) pixel_weather: scheduler: polling (next attempt in 1200000 ms)
+I (16757) co5300_spi: set brightness to 60% (hardware value: 153)
+I (16757) S31-Mosaico-LCD: CO5300 brightness set to 60%
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+I (8318807) esp_image: segment 0: paddr=00020020 vaddr=50100020 size=903cch (590796) map
+I (8318837) esp_image: segment 1: paddr=000b03f4 vaddr=2e000000 size=00024h (    36) 
+I (8318837) esp_image: segment 2: paddr=000b0420 vaddr=2f000000 size=0fbf8h ( 64504) 
+I (8318847) esp_image: segment 3: paddr=000c0020 vaddr=50000020 size=f8560h (1017184) map
+I (8318917) esp_image: segment 4: paddr=001b8588 vaddr=2f00fbf8 size=08c04h ( 35844) 
+I (8318917) esp_image: segment 5: paddr=001c1194 vaddr=2f018800 size=0657ch ( 25980) 
+I (8318927) mosaico_boot: Vibe Mode image verified; recording boot intent
+I (8318937) mosaico_boot: Vibe Mode boot intent committed
+
+
+
+
+
+ESP-Iris: log buffer overflow; 6595 bytes lost
+I (2173) present_target: target: mode=TE_SYNC panel=IO/GRAM gram=1 rotation=0 te=1 fb=0 drawbuf=34x1
+I (2174) present_target: pipeline: commit=te_push slot=34x1
+I (2179) present_te: TE blanking start auto-detected: gpio=43 idle=0 edge=rising
+I (2180) present_te: TE sync ready: gpio=43 blanking=rise..fall sync=rise irq=both
+I (2187) present_te: te_compose: logical=480x480 physical=480x480 rotate=0 ppa=0 buffers=1 pipeline=0 async_copy=0
+I (2198) presenter: presenter: contract=PARTITION endpoint=te_compose mode=te_compose areas=0 retain=0 previous=0 drawbuf=32640
+I (2236) vibe_ui: Vibe lightweight UI ready at 480x480
+I (2238) i2c_bus: I2C Bus V2 uses the externally initialized bus handle
+I (2252) display_present:hw: Initializing hardware resources
+I (2253) display_present:hw: Hardware resources initialized successfully
+I (2258) esp_image: segment 0: paddr=00002020 vaddr=2f0740e0 size=0100ch (  4108) 
+I (2259) esp_image: segment 1: paddr=00003034 vaddr=2f06a2b0 size=01be8h (  7144) 
+I (2260) esp_image: segment 2: paddr=00004c24 vaddr=2f06cfb0 size=02e04h ( 11780) 
+
+W (2263) spi_common: GPIO 25 is conflict with others and be overwritten
+I (2266) present_te: TE schedule=slow/end edge=fall Tf/Tb/Ta/Ttx=16835/541/16294/23040 phase=[0,10089] blank_reuse=0 required=137%
+I (2268) factory: Vibe boot: AI=1 intent=1 (ESP_OK) selected=main_app state=2 (ESP_OK)
+I (2277) bq27220: Firmware Version 2002
+I (2279) factory: ESP-Mosaico Vibe Mode firmware is ready
+I (2285) S31-Mosaico-NAND: SPI NAND initialized: mode=4 requested_hz=80000000 actual_khz=80000
+I (2286) main_task: Returned from app_main()
+I (2294) mosaico_nand_storage: NAND logical read cache: page=2048 slots=64 psram_bytes=131072
+I (2300) co5300_spi: set brightness to 60% (hardware value: 153)
+I (2314) S31-Mosaico-LCD: CO5300 brightness set to 60%
+I (2300) bq27220: Hardware Version 0004
+I (2348) mosaico_nand_storage: NAND LittleFS mounted read-write
+I (2376) bq27220: Battery profile readback verified (25 fields, learned_capacity=excluded)
+I (2376) bq27220: Skip battery profile update: verification=full
+I (2391) S31-Mosaico-Battery: BQ27220 online: address=0x55 SDA=56 SCL=3 4193 mV
+I (2392) S31-Mosaico-Battery: BQ27220 default profile active: 80 mAh EDV=3000/3410/3530 mV
+W (2437) ideas: Installed application matches 0 local IDEAs
+I (3128) wifi:(he)max.RxAMPDULenExponentExtension:3, max.RxAMPDUpre-EOFpaddingBytes:8388607(0x7fffff)
+I (3130) wifi:(mac)omc_ul_mu_data_disable_rx:1
+I (3131) wifi:(phy)ppe_thresholds_present:1, nominal_packet_padding:0
+I (3131) wifi:(phy)dcm tx(constellation:2, nss:0), dcm rx(constellation:2, nss:0)
+I (3132) wifi:(phy)rx_mcs_map:0xfffa, tx_mcs_map:0xfffa, stbc_tx:1, bfmer(su:1, mu:1), ldpc:1, max_rate:172
+I (3133) wifi:(phy)nsts:2, ru_index_bitmap:0x1(242:1, 484:0, 996:0, 2*996:0)
+I (3134) wifi:(phy)threshold_bits:12, nsts_num:2, ru_num:1, he_cap->len:25, ppe_threshold_len:3(6,11,4)
+I (3140) wifi:(ppe)RU242, NSTS0, PPE16:0, PPE8:7, nominal_packet_padding:2
+I (3148) wifi:(opr)bss color disabled:1
+I (3151) wifi:(opr)len:7, TWT Required:0, VHT Opr Info Present:0, 6GHz Opr Info Present:0, Co-Hosted BSS:0(max_indicator:0), Basic MCS and NSS:0xfffc
+I (3165) wifi:(opr)len:7, Default PE Duration:4, TXOP RTS Threshold:1023(0 us), ER-SU-Disable:0
+I (3173) wifi:(opr)len:7, BSS Color:0, disabled:1, Partial BSS Color:0
+I (3179) wifi:(spr)len:2, ctrl:0x3, PSR Disallowed:1, Non-SRG OBSS PD SR Disallowed:1
+I (3187) wifi:(spr)len:2, ctrl:0x3, Non-SRG Offset Present:0, SRG Info Present:0
+
+
+
+
+I (4404) wifi:new:<12,0>, old:<1,0>, ap:<255,255>, sta:<12,0>, prof:1, snd_ch_cfg:0x0
+I (4406) wifi:(connect)dot11_authmode:0x3, pairwise_cipher:CCMP, group_cipher:CCMP
+I (4407) wifi:state: init -> auth (0xb0)
+I (4410) wifi:state: auth -> assoc (0x0)
+I (4417) wifi:(assoc)RESP, Extended Capabilities length:11, operating_mode_notification:0
+I (4418) wifi:(assoc)RESP, Extended Capabilities, MBSSID:0, TWT Responder:0, OBSS Narrow Bandwidth RU In OFDMA Tolerance:0
+I (4419) wifi:(he)max.RxAMPDULenExponentExtension:3, max.RxAMPDUpre-EOFpaddingBytes:8388607(0x7fffff)
+I (4420) wifi:(mac)omc_ul_mu_data_disable_rx:1
+I (4420) wifi:(phy)ppe_thresholds_present:1, nominal_packet_padding:0
+I (4424) wifi:(phy)dcm tx(constellation:2, nss:0), dcm rx(constellation:2, nss:0)
+I (4432) wifi:(phy)rx_mcs_map:0xfffa, tx_mcs_map:0xfffa, stbc_tx:1, bfmer(su:1, mu:1), ldpc:1, max_rate:172
+I (4441) wifi:(phy)nsts:2, ru_index_bitmap:0x1(242:1, 484:0, 996:0, 2*996:0)
+I (4449) wifi:(phy)threshold_bits:12, nsts_num:2, ru_num:1, he_cap->len:25, ppe_threshold_len:3(6,11,4)
+I (4457) wifi:(ppe)RU242, NSTS0, PPE16:0, PPE8:7, nominal_packet_padding:2
+I (4465) wifi:(opr)bss color disabled:1
+I (4468) wifi:(opr)len:7, TWT Required:0, VHT Opr Info Present:0, 6GHz Opr Info Present:0, Co-Hosted BSS:0(max_indicator:0), Basic MCS and NSS:0xfffc
+I (4482) wifi:(opr)len:7, Default PE Duration:4, TXOP RTS Threshold:1023(0 us), ER-SU-Disable:0
+I (4490) wifi:(opr)len:7, BSS Color:0, disabled:1, Partial BSS Color:0
+I (4496) wifi:state: assoc -> run (0x10)
+I (4499) wifi:(he)ppe_thresholds_present:1, nominal_packet_padding(rx:0, cfg:2)
+I (4507) wifi:(trc)phytype:CBW20-LGI, snr:50, maxRate:172, highestRateIdx:1
+W (4513) wifi:(trc)band:2G, phymode:3, highestRateIdx:1, lowestRateIdx:11, dataSchedTableSize:14
+I (4521) wifi:(trc)band:2G, rate(L-MCS7, rateIdx:1), ampdu(rate:L-MCS7, schedIdx(1, stop:8)), snr:50, ampduState:wait operational
+I (4532) wifi:ifidx:0, rssi:-45, nf:-95, phytype(0x2, CBW20-LGI), phymode(0x7, 11ax), max_rate:172, he:1, vht:0, ht:1
+I (4543) wifi:(ht)max.RxAMPDULenExponent:3(65535 bytes), MMSS:4(2 us)
+I (4555) wifi:(extcap)mbssid:0, enhanced_mbssid_advertise:0, complete_nontxbssid_profiles:0, twt_responder: 0
+I (4560) wifi:connected with CLARO_206EB6, aid = 19, channel 12, BW20, bssid = d8:31:39:20:6e:b6
+I (4568) wifi:security: WPA2-PSK, phy: ax, rssi: -45, cipher(pairwise:CCMP, group:CCMP), pmf:0
+I (4577) wifi:pm start, type: 0, twt_start:0
+
+I (4579) wifi:pm start, type:0, aid:0x13, trans-BSSID:d8:31:39:20:6e:b6, BSSID[5]:0xb6, mbssid(max-indicator:0, index:0), he:1
+I (4590) wifi:set rx beacon pti, rx_bcn_pti: 0, bcn_timeout: 25000, mt_pti: 0, mt_time: 10000
+I (4599) wifi:[ADDBA]TX addba request, tid:0, dialogtoken:1, bufsize:32, A-MSDU:0(not supported), policy:1(IMR), ssn:0(0x0)
+I (4610) wifi:[ADDBA]TX addba request, tid:7, dialogtoken:2, bufsize:32, A-MSDU:0(not supported), policy:1(IMR), ssn:0(0x20)
+I (4621) wifi:[ADDBA]TX addba request, tid:5, dialogtoken:3, bufsize:32, A-MSDU:0(not supported), policy:1(IMR), ssn:0(0x0)
+I (4632) wifi:AP's beacon interval = 102400 us, DTIM period = 1
+W (4638) wifi:<ba-add>idx:0, ifx:0, tid:0, TAHI:0x100b66e, TALO:0x203931d8, (ssn:2, win:64, cur_ssn:2), CONF:0xc0000001
+I (4649) wifi:[ADDBA]RX addba response, status:0, tid:0/tb:1(0xa1), bufsize:32, batimeout:0, txa_wnd:32
+I (4657) wifi:[ADDBA]RX addba response, status:0, tid:7/tb:1(0xa1), bufsize:32, batimeout:0, txa_wnd:32
+I (4666) wifi:[ADDBA]RX addba response, status:0, tid:5/tb:1(0xa1), bufsize:32, batimeout:0, txa_wnd:32
+
+
+
+W (7183) factory_sysupdate: accepted unsigned system plan with 3 component(s)
+
+
+
+
+I (7740) factory_sysupdate: erasing application before receive: offset=0x00210000 size=3125248
+
+W (8182) present_te: TE schedule=overrun/end edge=fall Tf/Tb/Ta/Ttx=16838/542/16296/133699 required=795%; no safe full-frame window
+I (8829) esp_netif_handlers: sta ip: 192.168.0.211, mask: 255.255.255.0, gw: 192.168.0.1
+I (8831) mdns_mem: mDNS task will be created from SPIRAM
+I (8834) factory_network: mDNS service mosaico-d0f84e.local:19772
+I (8835) factory_network: factory Wi-Fi connected: SSID=CLARO_206EB6 IP=192.168.0.211
+W (9127) wifi:<ba-add>idx:1, ifx:0, tid:4, TAHI:0x100b66e, TALO:0x203931d8, (ssn:2, win:64, cur_ssn:2), CONF:0xc0004001
+
+
+
+I (15026) factory_sysupdate: application erase complete
+
+
+
+
+
+
+
+
+
+
+
+I (15482) present_te: TE schedule=slow/end edge=fall Tf/Tb/Ta/Ttx=16859/545/16314/26599 phase=[0,6574] blank_reuse=0 required=158%
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+W (15737) present_te: TE schedule=overrun/end edge=fall Tf/Tb/Ta/Ttx=16851/542/16309/63887 required=380%; no safe full-frame window
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+I (16322) present_te: TE schedule=slow/end edge=fall Tf/Tb/Ta/Ttx=16843/542/16301/26621 phase=[0,6523] blank_reuse=0 required=159%
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+W (16885) present_te: TE schedule=overrun/end edge=fall Tf/Tb/Ta/Ttx=16849/541/16308/72804 required=433%; no safe full-frame window
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+I (19386) present_te: TE schedule=slow/end edge=fall Tf/Tb/Ta/Ttx=16846/542/16304/26615 phase=[0,6535] blank_reuse=0 required=158%
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+W (19687) present_te: TE schedule=overrun/end edge=fall Tf/Tb/Ta/Ttx=16836/542/16294/54143 required=322%; no safe full-frame window
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+I (21433) present_te: TE schedule=slow/end edge=fall Tf/Tb/Ta/Ttx=16845/542/16303/26599 phase=[0,6549] blank_reuse=0 required=158%
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+W (21689) present_te: TE schedule=overrun/end edge=fall Tf/Tb/Ta/Ttx=16842/538/16304/66306 required=394%; no safe full-frame window
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+I (23438) present_te: TE schedule=slow/end edge=fall Tf/Tb/Ta/Ttx=16847/541/16306/26608 phase=[0,6545] blank_reuse=0 required=158%
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+W (23738) present_te: TE schedule=overrun/end edge=fall Tf/Tb/Ta/Ttx=16863/544/16319/89066 required=529%; no safe full-frame window
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+I (27514) factory_sysupdate: verifying main_app readback SHA-256
+I (27538) present_te: TE schedule=slow/end edge=fall Tf/Tb/Ta/Ttx=16841/541/16300/26612 phase=[0,6529] blank_reuse=0 required=159%
+
+I (28511) esp_image: segment 0: paddr=00210020 vaddr=501c0020 size=124f54h (1199956) map
+I (28782) esp_image: segment 1: paddr=00334f7c vaddr=2e000000 size=00024h (    36) 
+I (28784) esp_image: segment 2: paddr=00334fa8 vaddr=2f000000 size=0b070h ( 45168) 
+I (28795) esp_image: segment 3: paddr=00340020 vaddr=50000020 size=1b2560h (1779040) map
+I (29193) esp_image: segment 4: paddr=004f2588 vaddr=2f00b070 size=0fd78h ( 64888) 
+I (29209) esp_image: segment 5: paddr=00502308 vaddr=2f01ae00 size=07f4ch ( 32588) 
+I (29218) factory_sysupdate: application image and readback verified
+
+I (29313) factory_sysupdate: erasing data partition before receive: label=ui_apps offset=0x00f00000 size=1048576
+W (29491) present_te: TE schedule=overrun/end edge=fall Tf/Tb/Ta/Ttx=16841/541/16300/191589 required=1138%; no safe full-frame window
+
+I (31069) factory_sysupdate: data partition erase complete: label=ui_apps
+
+
+
+
+
+
+
+
+
+
+
+I (31532) present_te: TE schedule=slow/end edge=fall Tf/Tb/Ta/Ttx=16851/542/16309/26590 phase=[0,6570] blank_reuse=0 required=158%
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+W (31789) present_te: TE schedule=overrun/end edge=fall Tf/Tb/Ta/Ttx=16848/542/16306/73856 required=439%; no safe full-frame window
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+I (32385) present_te: TE schedule=slow/end edge=fall Tf/Tb/Ta/Ttx=16850/544/16306/26809 phase=[0,6347] blank_reuse=0 required=160%
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+W (32638) present_te: TE schedule=overrun/end edge=fall Tf/Tb/Ta/Ttx=16842/540/16302/50368 required=300%; no safe full-frame window
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+I (34922) factory_sysupdate: verifying ui_apps readback SHA-256
+I (35206) factory_sysupdate: data image and readback verified: label=ui_apps
+
+I (35430) factory_sysupdate: system update commit started
+I (35431) factory_sysupdate: committing partition table
+I (35433) present_te: TE schedule=slow/end edge=fall Tf/Tb/Ta/Ttx=16847/542/16305/26613 phase=[0,6539] blank_reuse=0 required=158%
+I (35433) factory_sysupdate: protected component already matches; skipping write: id=1
+I (35435) factory_sysupdate: partition table committed and verified
+
+I (35439) factory_sysupdate: selecting ota_0 for next boot: label=main_app offset=0x00210000
+I (35476) factory_sysupdate: configured boot partition: label=main_app offset=0x00210000
+I (35479) factory_sysupdate: system update committed; restart scheduled
+
+
+
+W (35749) present_te: TE schedule=overrun/end edge=fall Tf/Tb/Ta/Ttx=16857/542/16315/54627 required=325%; no safe full-frame window
+
+
+
+
+
+
+
+ESP-Iris: log buffer overflow; 3899 bytes lost
+I (3462) present_target: pipeline: commit=te_push slot=34x1
+I (3502) present_te: TE blanking start auto-detected: gpio=43 idle=0 edge=rising
+I (3502) present_te: TE sync ready: gpio=43 blanking=rise..fall sync=rise irq=both
+I (3512) present_te: te_compose: logical=480x480 physical=480x480 rotate=0 ppa=0 buffers=1 pipeline=0 async_copy=0
+I (3522) presenter: presenter: contract=PARTITION endpoint=te_compose mode=te_compose areas=0 retain=0 previous=0 drawbuf=32640
+I (3532) gsp_lcd_display: Partition canvas: region_capacity=32640 bytes
+I (3532) gsp_lcd_display: Display bound: 480x480 contract=partition owner=gsp region-cost=3/24/512
+E (3542) gpio: gpio_install_isr_service(568): GPIO isr service already installed
+I (3552) gsp_decode_task: Started decode task: stack=4096 memory=internal priority=3 poll=100 ms
+I (3562) gsp_esp_runtime: Background decode started
+I (3562) gsp_esp: Started render task: stack=12288 memory=internal priority=4
+I (3572) display_present:hw: Initializing hardware resources
+I (3582) display_present:hw: Hardware resources initialized successfully
+I (3612) present_te: TE schedule=slow/end edge=fall Tf/Tb/Ta/Ttx=16836/542/16294/23040 phase=[0,10090] blank_reuse=0 required=137%
+I (3642) esp_gsp_esp_lcd: UI live: 1 scene(s), 480x480
+I (3642) pp: pp rom version: 395df10
+I (3642) net80211: net80211 rom version: 395df10
+I (3652) wifi:wifi driver task: 2f056d14, prio:23, stack:6656, core=0
+I (3652) wifi:wifi firmware version: fa44743
+I (3652) wifi:wifi certification version: v7.0
+I (3652) wifi:config NVS flash: enabled
+I (3652) wifi:config nano formatting: disabled
+I (3662) wifi:mac_version:HAL_MAC_ESP32AX_764,ut_version:N, band mode:0x1
+I (3672) wifi:Init data frame dynamic rx buffer num: 32
+I (3672) wifi:Init static rx mgmt buffer num: 5
+I (3672) wifi:Init management short buffer num: 32
+I (3682) wifi:Init dynamic tx buffer num: 32
+I (3682) wifi:Init static tx FG buffer num: 2
+I (3692) wifi:Init static rx buffer size: 1700 (rxctrl:64, csi:512)
+I (3692) wifi:Init static rx buffer num: 10
+I (3702) wifi:Init dynamic rx buffer num: 32
+I (3702) wifi_init: rx ba win: 6
+I (3702) wifi_init: accept mbox: 6
+I (3712) wifi_init: tcpip mbox: 32
+I (3712) wifi_init: udp mbox: 6
+I (3712) wifi_init: tcp mbox: 6
+I (3722) wifi_init: tcp tx win: 5760
+I (3722) wifi_init: tcp rx win: 5760
+I (3722) wifi_init: tcp mss: 1440
+I (3732) wifi_init: WiFi IRAM OP enabled
+I (3732) wifi_init: WiFi RX IRAM OP enabled
+I (3732) wifi_init: WiFi SLP IRAM OP enabled
+I (3742) phy_init: phy_version 100,dd4c590,Jul 14 2026,10:33:03
+W (3742) phy_init: failed to load RF calibration data (0xffffffff), falling back to full calibration
+W (3822) wifi:(phy)rate:0x0(  LP-1Mbps), pwr:20, txing:20
+W (3822) wifi:(phy)rate:0x1(  LP-2Mbps), pwr:20, txing:20
+W (3822) wifi:(phy)rate:0x2(LP-5.5Mbps), pwr:20, txing:20
+W (3832) wifi:(phy)rate:0x3( LP-11Mbps), pwr:20, txing:20
+W (3832) wifi:(phy)rate:0x5(  SP-2Mbps), pwr:20, txing:20
+W (3842) wifi:(phy)rate:0x6(SP-5.5Mbps), pwr:20, txing:20
+W (3842) wifi:(phy)rate:0x7( SP-11Mbps), pwr:20, txing:20
+W (3852) wifi:(phy)rate:0x8(    48Mbps), pwr:18, txing:18
+W (3852) wifi:(phy)rate:0x9(    24Mbps), pwr:19, txing:19
+W (3862) wifi:(phy)rate:0xa(    12Mbps), pwr:20, txing:20
+W (3862) wifi:(phy)rate:0xb(     6Mbps), pwr:20, txing:20
+W (3872) wifi:(phy)rate:0xc(    54Mbps), pwr:18, txing:18
+W (3872) wifi:(phy)rate:0xd(    36Mbps), pwr:19, txing:19
+W (3882) wifi:(phy)rate:0xe(    18Mbps), pwr:20, txing:20
+W (3882) wifi:(phy)rate:0xf(     9Mbps), pwr:20, txing:20
+W (3892) wifi:(phy)rate:0x10, mcs:0x0, pwr(bw20:20, bw40:19), txing:20
+W (3902) wifi:(phy)rate:0x11, mcs:0x1, pwr(bw20:20, bw40:19), txing:20
+W (3902) wifi:(phy)rate:0x12, mcs:0x2, pwr(bw20:20, bw40:19), txing:20
+W (3912) wifi:(phy)rate:0x13, mcs:0x3, pwr(bw20:20, bw40:19), txing:20
+W (3912) wifi:(phy)rate:0x14, mcs:0x4, pwr(bw20:19, bw40:18), txing:19
+W (3922) wifi:(phy)rate:0x15, mcs:0x5, pwr(bw20:19, bw40:18), txing:19
+W (3932) wifi:(phy)rate:0x16, mcs:0x6, pwr(bw20:18, bw40:17), txing:18
+W (3932) wifi:(phy)rate:0x17, mcs:0x7, pwr(bw20:18, bw40:17), txing:18
+W (3942) wifi:(phy)rate:0x18, mcs:0x8, pwr(bw20:16, bw40:16), txing:16
+W (3952) wifi:(phy)rate:0x19, mcs:0x9, pwr(bw20:15, bw40:15), txing:15
+I (3952) wifi:11ax coex: WDEVAX_PTI0(0x55777555), WDEVAX_PTI1(0x00003377).
+
+I (3962) wifi:mode : sta (1c:29:04:d0:f8:4e)
+I (3962) wifi:enable tsf
+I (4522) bmi270_api: BMI270 sensor created successfully
+I (4522) S31-Mosaico-Sensor: BMI270 initialized: address=0x69 shared_INT=2
+I (4522) app_orientation: orientation service started (~500 ms poll)
+I (4532) pixel_weather: Pixel Weather ready
+I (4532) main_task: Returned from app_main()
+
+I (5352) wifi:(he)max.RxAMPDULenExponentExtension:3, max.RxAMPDUpre-EOFpaddingBytes:8388607(0x7fffff)
+I (5352) wifi:(mac)omc_ul_mu_data_disable_rx:1
+I (5352) wifi:(phy)ppe_thresholds_present:1, nominal_packet_padding:0
+I (5362) wifi:(phy)dcm tx(constellation:2, nss:0), dcm rx(constellation:2, nss:0)
+I (5372) wifi:(phy)rx_mcs_map:0xfffa, tx_mcs_map:0xfffa, stbc_tx:1, bfmer(su:1, mu:1), ldpc:1, max_rate:172
+I (5382) wifi:(phy)nsts:2, ru_index_bitmap:0x1(242:1, 484:0, 996:0, 2*996:0)
+I (5382) wifi:(phy)threshold_bits:12, nsts_num:2, ru_num:1, he_cap->len:25, ppe_threshold_len:3(6,11,4)
+I (5392) wifi:(ppe)RU242, NSTS0, PPE16:0, PPE8:7, nominal_packet_padding:2
+I (5402) wifi:(opr)bss color disabled:1
+I (5402) wifi:(opr)len:7, TWT Required:0, VHT Opr Info Present:0, 6GHz Opr Info Present:0, Co-Hosted BSS:0(max_indicator:0), Basic MCS and NSS:0xfffc
+I (5412) wifi:(opr)len:7, Default PE Duration:4, TXOP RTS Threshold:1023(0 us), ER-SU-Disable:0
+I (5422) wifi:(opr)len:7, BSS Color:0, disabled:1, Partial BSS Color:0
+I (5432) wifi:(spr)len:2, ctrl:0x3, PSR Disallowed:1, Non-SRG OBSS PD SR Disallowed:1
+I (5442) wifi:(spr)len:2, ctrl:0x3, Non-SRG Offset Present:0, SRG Info Present:0
+I (5512) wifi:new:<12,0>, old:<1,0>, ap:<255,255>, sta:<12,0>, prof:1, snd_ch_cfg:0x0
+I (5512) wifi:(connect)dot11_authmode:0x3, pairwise_cipher:0x3, group_cipher:0x3
+I (5512) wifi:state: init -> auth (0xb0)
+I (5522) wifi:state: auth -> assoc (0x0)
+I (5522) wifi:(assoc)RESP, Extended Capabilities length:11, operating_mode_notification:0
+I (5522) wifi:(assoc)RESP, Extended Capabilities, MBSSID:0, TWT Responder:0, OBSS Narrow Bandwidth RU In OFDMA Tolerance:0
+I (5542) wifi:(he)max.RxAMPDULenExponentExtension:3, max.RxAMPDUpre-EOFpaddingBytes:8388607(0x7fffff)
+I (5542) wifi:(mac)omc_ul_mu_data_disable_rx:1
+I (5552) wifi:(phy)ppe_thresholds_present:1, nominal_packet_padding:0
+I (5552) wifi:(phy)dcm tx(constellation:2, nss:0), dcm rx(constellation:2, nss:0)
+I (5562) wifi:(phy)rx_mcs_map:0xfffa, tx_mcs_map:0xfffa, stbc_tx:1, bfmer(su:1, mu:1), ldpc:1, max_rate:172
+I (5572) wifi:(phy)nsts:2, ru_index_bitmap:0x1(242:1, 484:0, 996:0, 2*996:0)
+I (5582) wifi:(phy)threshold_bits:12, nsts_num:2, ru_num:1, he_cap->len:25, ppe_threshold_len:3(6,11,4)
+I (5592) wifi:(ppe)RU242, NSTS0, PPE16:0, PPE8:7, nominal_packet_padding:2
+I (5592) wifi:(opr)bss color disabled:1
+I (5602) wifi:(opr)len:7, TWT Required:0, VHT Opr Info Present:0, 6GHz Opr Info Present:0, Co-Hosted BSS:0(max_indicator:0), Basic MCS and NSS:0xfffc
+I (5612) wifi:(opr)len:7, Default PE Duration:4, TXOP RTS Threshold:1023(0 us), ER-SU-Disable:0
+I (5622) wifi:(opr)len:7, BSS Color:0, disabled:1, Partial BSS Color:0
+I (5632) wifi:state: assoc -> run (0x10)
+I (5632) wifi:(he)ppe_thresholds_present:1, nominal_packet_padding(rx:0, cfg:2)
+I (5642) wifi:(trc)phytype:CBW20-LGI, snr:50, maxRate:172, highestRateIdx:1
+W (5642) wifi:(trc)band:2G, phymode:3, highestRateIdx:1, lowestRateIdx:11, dataSchedTableSize:14
+I (5652) wifi:(trc)band:2G, rate(L-MCS7, rateIdx:1), ampdu(rate:L-MCS7, schedIdx(1, stop:8)), snr:50, ampduState:wait operational
+I (5662) wifi:ifidx:0, rssi:-45, nf:-95, phytype(0x2, CBW20-LGI), phymode(0x7, 11ax), max_rate:172, he:1, vht:0, ht:1
+I (5672) wifi:(ht)max.RxAMPDULenExponent:3(65535 bytes), MMSS:4(2 us)
+I (5682) wifi:(extcap)mbssid:0, enhanced_mbssid_advertise:0, complete_nontxbssid_profiles:0, twt_responder: 0
+I (5692) wifi:connected with CLARO_206EB6, aid = 19, channel 12, BW20, bssid = d8:31:39:20:6e:b6
+I (5702) wifi:security: WPA2-PSK, phy: ax, rssi: -45, cipher(pairwise:0x3, group:0x3), pmf:0
+I (5712) wifi:pm start, type: 1, twt_start:0
+
+I (5712) wifi:pm start, type:1, aid:0x13, trans-BSSID:d8:31:39:20:6e:b6, BSSID[5]:0xb6, mbssid(max-indicator:0, index:0), he:1
+I (5722) wifi:set rx beacon pti, rx_bcn_pti: 10, bcn_timeout: 25000, mt_pti: 10, mt_time: 10000
+I (5732) wifi:[ADDBA]TX addba request, tid:0, dialogtoken:1, bufsize:32, A-MSDU:0(not supported), policy:1(IMR), ssn:0(0x0)
+I (5742) wifi:[ADDBA]TX addba request, tid:7, dialogtoken:2, bufsize:32, A-MSDU:0(not supported), policy:1(IMR), ssn:0(0x20)
+I (5752) wifi:[ADDBA]TX addba request, tid:5, dialogtoken:3, bufsize:32, A-MSDU:0(not supported), policy:1(IMR), ssn:0(0x0)
+W (5762) wifi:<ba-add>idx:0, ifx:0, tid:0, TAHI:0x100b66e, TALO:0x203931d8, (ssn:2, win:64, cur_ssn:2), CONF:0xc0000001
+I (5772) wifi:AP's beacon interval = 102400 us, DTIM period = 1
+I (5782) wifi:[ADDBA]RX addba response, status:0, tid:0/tb:1(0xa1), bufsize:32, batimeout:0, txa_wnd:32
+I (5792) wifi:[ADDBA]RX addba response, status:0, tid:7/tb:1(0xa1), bufsize:32, batimeout:0, txa_wnd:32
+
+I (5802) wifi:[ADDBA]RX addba response, status:0, tid:5/tb:1(0xa1), bufsize:32, batimeout:0, txa_wnd:32
+I (6192) present_te: TE schedule=fast/start edge=rise Tf/Tb/Ta/Ttx=36927/0/36927/24377 phase=[12550,36927] blank_reuse=0 required=67%
+
+I (6702) present_te: TE schedule=slow/end edge=fall Tf/Tb/Ta/Ttx=16852/543/16309/24357 phase=[0,8804] blank_reuse=0 required=145%
+
+
+
+
+I (9122) esp_netif_handlers: sta ip: 192.168.0.211, mask: 255.255.255.0, gw: 192.168.0.1
+I (9122) pw_net: station connected, SNTP started
+I (9192) pixel_weather: scheduler: resolving (next attempt in 0 ms)
+
+I (10172) pw_net: SNTP synced, epoch 1798087257
+
+
+W (15302) present_te: TE schedule=overrun/end edge=fall Tf/Tb/Ta/Ttx=16841/542/16299/57793 required=344%; no safe full-frame window
+
+I (15812) present_te: TE schedule=slow/end edge=fall Tf/Tb/Ta/Ttx=16833/542/16291/24363 phase=[0,8761] blank_reuse=0 required=145%
+I (15912) pixel_weather: scheduler: polling (next attempt in 1200000 ms)
+I (16322) co5300_spi: set brightness to 30% (hardware value: 76)
+I (16322) S31-Mosaico-LCD: CO5300 brightness set to 30%
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
