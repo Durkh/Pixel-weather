@@ -1,0 +1,899 @@
+{
+  "schema_version": 1,
+  "status": "pass",
+  "tool_contract": {
+    "component_version": "1.12.1",
+    "simulator": {
+      "abi_version": 1,
+      "bridge_input_interceptor_version": 0,
+      "capabilities": 255,
+      "component_event_cursor_version": 1,
+      "component_events_version": 1,
+      "component_motion_version": 1,
+      "dropdown_option_text_version": 1,
+      "dynamic_backend_abi_version": 1,
+      "dynamic_backend_loader_supported": false,
+      "font_catalog_version": 1,
+      "font_outline_drivers": [
+        "truetype",
+        "cff"
+      ],
+      "keyboard_text_version": 1,
+      "resource_memory_version": 1,
+      "runtime_input_query_version": 1,
+      "runtime_version": "1.12.1",
+      "wait_component_version": 1
+    },
+    "version_match": true
+  },
+  "manifest": {
+    "version": 2,
+    "component_root": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/managed_components/espressif__esp-gsp",
+    "executable": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/build-sim/weather_backend",
+    "backend_library": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/build-sim/libweather_backend_backend.so",
+    "bundle": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/build-sim/weather_backend_assets/app.gspb",
+    "api_json": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/build-sim/weather_backend_assets/bundle_gsp.api.json",
+    "context": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/build-sim/weather_backend_assets/bundle_gsp.context.json"
+  },
+  "scenario": {
+    "schema_version": 1,
+    "timeout_seconds": 120,
+    "checks": [
+      "Home horizontal swipe pages to Hourly (page_flow paging works on Home)",
+      "Hourly horizontal swipe pages back to Home",
+      "Details opens from Home (device-observed inverted Y: drag 140->340)",
+      "horizontal swipe on Details cycles the wind variant (round-6 control)",
+      "horizontal swipe on Details does NOT page the flow behind it (round-6 fix)"
+    ],
+    "steps": [
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "drag",
+        "x1": 400,
+        "y1": 240,
+        "x2": 80,
+        "y2": 240
+      },
+      {
+        "action": "wait",
+        "frames": 10
+      },
+      {
+        "action": "expect_visible",
+        "name": "hourly_page",
+        "visible": true,
+        "check": "Home horizontal swipe pages to Hourly (page_flow paging works on Home)"
+      },
+      {
+        "action": "screenshot",
+        "file": "01-hourly.png"
+      },
+      {
+        "action": "drag",
+        "x1": 80,
+        "y1": 240,
+        "x2": 400,
+        "y2": 240
+      },
+      {
+        "action": "wait",
+        "frames": 10
+      },
+      {
+        "action": "expect_visible",
+        "name": "hourly_page",
+        "visible": false,
+        "check": "Hourly horizontal swipe pages back to Home"
+      },
+      {
+        "action": "expect_visible",
+        "name": "home_page",
+        "visible": true,
+        "check": "Hourly horizontal swipe pages back to Home"
+      },
+      {
+        "action": "screenshot",
+        "file": "02-home.png"
+      },
+      {
+        "action": "drag",
+        "x1": 240,
+        "y1": 140,
+        "x2": 240,
+        "y2": 340
+      },
+      {
+        "action": "wait",
+        "frames": 6
+      },
+      {
+        "action": "expect_visible",
+        "name": "details",
+        "visible": true,
+        "check": "Details opens from Home (device-observed inverted Y: drag 140->340)"
+      },
+      {
+        "action": "expect_visible",
+        "name": "wind_compass",
+        "visible": true
+      },
+      {
+        "action": "expect_visible",
+        "name": "wind_gusts",
+        "visible": false
+      },
+      {
+        "action": "drag",
+        "x1": 350,
+        "y1": 176,
+        "x2": 250,
+        "y2": 170
+      },
+      {
+        "action": "wait",
+        "frames": 6
+      },
+      {
+        "action": "expect_visible",
+        "name": "wind_compass",
+        "visible": false,
+        "check": "horizontal swipe on Details cycles the wind variant (round-6 control)"
+      },
+      {
+        "action": "expect_visible",
+        "name": "wind_gusts",
+        "visible": true,
+        "check": "horizontal swipe on Details cycles the wind variant (round-6 control)"
+      },
+      {
+        "action": "expect_visible",
+        "name": "hourly_page",
+        "visible": false,
+        "check": "horizontal swipe on Details does NOT page the flow behind it (round-6 fix)"
+      },
+      {
+        "action": "expect_visible",
+        "name": "home_page",
+        "visible": true,
+        "check": "horizontal swipe on Details does NOT page the flow behind it (round-6 fix)"
+      },
+      {
+        "action": "screenshot",
+        "file": "03-details-gusts-no-page.png"
+      },
+      {
+        "action": "drag",
+        "x1": 350,
+        "y1": 176,
+        "x2": 250,
+        "y2": 170
+      },
+      {
+        "action": "wait",
+        "frames": 6
+      },
+      {
+        "action": "expect_visible",
+        "name": "wind_history",
+        "visible": true,
+        "check": "horizontal swipe on Details does NOT page the flow behind it (round-6 fix)"
+      },
+      {
+        "action": "expect_visible",
+        "name": "hourly_page",
+        "visible": false,
+        "check": "horizontal swipe on Details does NOT page the flow behind it (round-6 fix)"
+      },
+      {
+        "action": "screenshot",
+        "file": "04-details-history-no-page.png"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "index": 1,
+      "action": "wait",
+      "status": "pass",
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 2,
+      "action": "drag",
+      "status": "pass",
+      "input": {
+        "method": "drag",
+        "params": {
+          "x1": 400,
+          "y1": 240,
+          "x2": 80,
+          "y2": 240
+        }
+      },
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 3,
+      "action": "wait",
+      "status": "pass",
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 4,
+      "action": "expect_visible",
+      "status": "pass",
+      "check": "Home horizontal swipe pages to Hourly (page_flow paging works on Home)",
+      "result": {
+        "name": "hourly_page",
+        "effective_visible": true,
+        "expected_visible": true,
+        "source": "runtime"
+      }
+    },
+    {
+      "index": 5,
+      "action": "screenshot",
+      "status": "pass",
+      "result": {
+        "height": 480,
+        "path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/docs/evidence/sim/run-111-round10-suite/scenario-14-details-swipe/01-hourly.png",
+        "width": 480
+      },
+      "artifact": {
+        "path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/docs/evidence/sim/run-111-round10-suite/scenario-14-details-swipe/01-hourly.png",
+        "sha256": "dc971a7f6f5d7c2fd62b6bb1e3d86f759d2c81e2608a855b3d9c1268a5de166f"
+      }
+    },
+    {
+      "index": 6,
+      "action": "drag",
+      "status": "pass",
+      "input": {
+        "method": "drag",
+        "params": {
+          "x1": 80,
+          "y1": 240,
+          "x2": 400,
+          "y2": 240
+        }
+      },
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 7,
+      "action": "wait",
+      "status": "pass",
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 8,
+      "action": "expect_visible",
+      "status": "pass",
+      "check": "Hourly horizontal swipe pages back to Home",
+      "result": {
+        "name": "hourly_page",
+        "effective_visible": false,
+        "expected_visible": false,
+        "source": "runtime"
+      }
+    },
+    {
+      "index": 9,
+      "action": "expect_visible",
+      "status": "pass",
+      "check": "Hourly horizontal swipe pages back to Home",
+      "result": {
+        "name": "home_page",
+        "effective_visible": true,
+        "expected_visible": true,
+        "source": "runtime"
+      }
+    },
+    {
+      "index": 10,
+      "action": "screenshot",
+      "status": "pass",
+      "result": {
+        "height": 480,
+        "path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/docs/evidence/sim/run-111-round10-suite/scenario-14-details-swipe/02-home.png",
+        "width": 480
+      },
+      "artifact": {
+        "path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/docs/evidence/sim/run-111-round10-suite/scenario-14-details-swipe/02-home.png",
+        "sha256": "0d8541de9f808362eee6cfb521e3186bbbe8b637f56adb9c1ba2da6f56e552a1"
+      }
+    },
+    {
+      "index": 11,
+      "action": "drag",
+      "status": "pass",
+      "input": {
+        "method": "drag",
+        "params": {
+          "x1": 240,
+          "y1": 140,
+          "x2": 240,
+          "y2": 340
+        }
+      },
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 12,
+      "action": "wait",
+      "status": "pass",
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 13,
+      "action": "expect_visible",
+      "status": "pass",
+      "check": "Details opens from Home (device-observed inverted Y: drag 140->340)",
+      "result": {
+        "name": "details",
+        "effective_visible": true,
+        "expected_visible": true,
+        "source": "runtime"
+      }
+    },
+    {
+      "index": 14,
+      "action": "expect_visible",
+      "status": "pass",
+      "result": {
+        "name": "wind_compass",
+        "effective_visible": true,
+        "expected_visible": true,
+        "source": "runtime"
+      }
+    },
+    {
+      "index": 15,
+      "action": "expect_visible",
+      "status": "pass",
+      "result": {
+        "name": "wind_gusts",
+        "effective_visible": false,
+        "expected_visible": false,
+        "source": "runtime"
+      }
+    },
+    {
+      "index": 16,
+      "action": "drag",
+      "status": "pass",
+      "input": {
+        "method": "drag",
+        "params": {
+          "x1": 350,
+          "y1": 176,
+          "x2": 250,
+          "y2": 170
+        }
+      },
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 17,
+      "action": "wait",
+      "status": "pass",
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 18,
+      "action": "expect_visible",
+      "status": "pass",
+      "check": "horizontal swipe on Details cycles the wind variant (round-6 control)",
+      "result": {
+        "name": "wind_compass",
+        "effective_visible": false,
+        "expected_visible": false,
+        "source": "runtime"
+      }
+    },
+    {
+      "index": 19,
+      "action": "expect_visible",
+      "status": "pass",
+      "check": "horizontal swipe on Details cycles the wind variant (round-6 control)",
+      "result": {
+        "name": "wind_gusts",
+        "effective_visible": true,
+        "expected_visible": true,
+        "source": "runtime"
+      }
+    },
+    {
+      "index": 20,
+      "action": "expect_visible",
+      "status": "pass",
+      "check": "horizontal swipe on Details does NOT page the flow behind it (round-6 fix)",
+      "result": {
+        "name": "hourly_page",
+        "effective_visible": false,
+        "expected_visible": false,
+        "source": "runtime"
+      }
+    },
+    {
+      "index": 21,
+      "action": "expect_visible",
+      "status": "pass",
+      "check": "horizontal swipe on Details does NOT page the flow behind it (round-6 fix)",
+      "result": {
+        "name": "home_page",
+        "effective_visible": true,
+        "expected_visible": true,
+        "source": "runtime"
+      }
+    },
+    {
+      "index": 22,
+      "action": "screenshot",
+      "status": "pass",
+      "result": {
+        "height": 480,
+        "path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/docs/evidence/sim/run-111-round10-suite/scenario-14-details-swipe/03-details-gusts-no-page.png",
+        "width": 480
+      },
+      "artifact": {
+        "path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/docs/evidence/sim/run-111-round10-suite/scenario-14-details-swipe/03-details-gusts-no-page.png",
+        "sha256": "2f6528396000e8d380fa6eca1720fd148120236c328c39eadc2690e9f20d3de0"
+      }
+    },
+    {
+      "index": 23,
+      "action": "drag",
+      "status": "pass",
+      "input": {
+        "method": "drag",
+        "params": {
+          "x1": 350,
+          "y1": 176,
+          "x2": 250,
+          "y2": 170
+        }
+      },
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 24,
+      "action": "wait",
+      "status": "pass",
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 25,
+      "action": "expect_visible",
+      "status": "pass",
+      "check": "horizontal swipe on Details does NOT page the flow behind it (round-6 fix)",
+      "result": {
+        "name": "wind_history",
+        "effective_visible": true,
+        "expected_visible": true,
+        "source": "runtime"
+      }
+    },
+    {
+      "index": 26,
+      "action": "expect_visible",
+      "status": "pass",
+      "check": "horizontal swipe on Details does NOT page the flow behind it (round-6 fix)",
+      "result": {
+        "name": "hourly_page",
+        "effective_visible": false,
+        "expected_visible": false,
+        "source": "runtime"
+      }
+    },
+    {
+      "index": 27,
+      "action": "screenshot",
+      "status": "pass",
+      "result": {
+        "height": 480,
+        "path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/docs/evidence/sim/run-111-round10-suite/scenario-14-details-swipe/04-details-history-no-page.png",
+        "width": 480
+      },
+      "artifact": {
+        "path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/docs/evidence/sim/run-111-round10-suite/scenario-14-details-swipe/04-details-history-no-page.png",
+        "sha256": "92d70cacc607b339c3fcd5d69b759bf375ed563d3d04450d3958f5ce909dfd75"
+      }
+    }
+  ],
+  "evidence_scope": "native application and simulator; visual quality and device acceptance are not measured",
+  "compilation_context": {
+    "schema_version": 1,
+    "compiler": {
+      "build_commit": "6207c4c35d9a63538a69d8fcdac8310c90b2cf88",
+      "compiler_features": {
+        "animation_deflate": 1,
+        "application_headers": 1,
+        "authoring_asset_info": 1,
+        "authoring_semantics": 1,
+        "bundle_byte_budget": 1,
+        "bundle_inspection": 1,
+        "cli_resource_overrides": 1,
+        "compile_context": 1,
+        "font_a8_rle": 1,
+        "font_text_metrics": 1,
+        "image_alpha_mask": 1,
+        "image_dither": 3,
+        "image_encoding_cache": 1,
+        "image_policy_modes": [
+          "auto",
+          "speed",
+          "size"
+        ],
+        "jpeg_disable_constraint": true,
+        "link_feature_report": 2,
+        "localization": 1,
+        "media_options": 1,
+        "raster_warp_grid": 1,
+        "rigs": 1,
+        "runtime_authoring_geometry": 1,
+        "runtime_link": 1,
+        "scene_inspection": 1,
+        "scene_swipe_target": 1,
+        "smooth_rotation": 1,
+        "source_component_detach": 1,
+        "source_transform_verify": 1,
+        "timelines": 2,
+        "video_import": 1
+      },
+      "config": {
+        "abi_version": 4,
+        "schema_version": 2
+      },
+      "format_variants": {
+        "gfb": {
+          "packed_a8": {
+            "major": 1,
+            "minor": 3
+          }
+        },
+        "grb": {
+          "deflate_animation": {
+            "major": 1,
+            "minor": 7
+          },
+          "jpeg_dither": {
+            "major": 1,
+            "minor": 9
+          },
+          "media_extensions": {
+            "major": 1,
+            "minor": 10
+          },
+          "native_animation": {
+            "major": 1,
+            "minor": 6
+          },
+          "span_animation": {
+            "major": 1,
+            "minor": 8
+          },
+          "vector": {
+            "major": 1,
+            "minor": 5
+          }
+        },
+        "gsb": {
+          "background_alpha": {
+            "major": 2,
+            "minor": 18
+          },
+          "cancel_reset": {
+            "major": 2,
+            "minor": 15
+          },
+          "glyph_opacity": {
+            "major": 2,
+            "minor": 17
+          },
+          "hierarchy": {
+            "major": 2,
+            "minor": 21
+          },
+          "image_warp": {
+            "major": 2,
+            "minor": 25
+          },
+          "input_cancel": {
+            "major": 2,
+            "minor": 19
+          },
+          "instance_order": {
+            "major": 2,
+            "minor": 20
+          },
+          "line_endpoints": {
+            "major": 2,
+            "minor": 14
+          },
+          "motion_extensions": {
+            "major": 2,
+            "minor": 26
+          },
+          "opacity_u8": {
+            "major": 2,
+            "minor": 13
+          },
+          "procedural": {
+            "major": 2,
+            "minor": 10
+          },
+          "procedural_controls": {
+            "major": 2,
+            "minor": 12
+          },
+          "procedural_extended": {
+            "major": 2,
+            "minor": 11
+          },
+          "swipe_target": {
+            "major": 2,
+            "minor": 27
+          },
+          "template_text_overflow": {
+            "major": 2,
+            "minor": 16
+          },
+          "text_wrap": {
+            "major": 2,
+            "minor": 23
+          },
+          "timeline": {
+            "major": 2,
+            "minor": 24
+          },
+          "vector": {
+            "major": 2,
+            "minor": 8
+          },
+          "vector_opacity": {
+            "major": 2,
+            "minor": 22
+          }
+        }
+      },
+      "formats": {
+        "gfb": {
+          "major": 1,
+          "minor": 2
+        },
+        "gmd": {
+          "major": 1,
+          "minor": 2
+        },
+        "grb": {
+          "major": 1,
+          "minor": 4
+        },
+        "gsb": {
+          "major": 2,
+          "minor": 7
+        },
+        "gspb": {
+          "major": 1,
+          "minor": 2
+        },
+        "gspb_deployable": {
+          "major": 1,
+          "minor": 4
+        },
+        "gsr": {
+          "major": 1,
+          "minor": 0
+        }
+      },
+      "gmd_runtime_abi": {
+        "major": 1,
+        "minor": 0
+      },
+      "gspc_version": "0.13.0",
+      "requirements_version": 2,
+      "schema_version": 1
+    },
+    "scenes": [
+      "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/components/app_ui/ui/main.json"
+    ],
+    "profile": {
+      "animation_frame_budget_bytes": 2097152,
+      "animation_max_players": 4,
+      "animation_speed_hardware_jpeg": false,
+      "hardware_jpeg": false,
+      "image_auto_allow_lossy": true,
+      "image_auto_min_pixels": 0,
+      "image_auto_min_savings_percent": 0,
+      "image_cache_budget_bytes": 0,
+      "image_cache_enabled": true,
+      "image_codec": "default",
+      "image_compress_min_pixels": 0,
+      "jpeg_quality": 85,
+      "name": "sim_bridge_rgb565",
+      "pixel_format": "rgb565",
+      "resource_alignment": 64,
+      "static_bake_min_commands": 0,
+      "stride_alignment": 64,
+      "tile_height": 64,
+      "tile_index_min_commands": 16,
+      "tile_width": 64
+    },
+    "slot_limits": {
+      "list_max_slots": 32,
+      "list_text_slots": 4,
+      "instance_states_per_slot": 8,
+      "max_dynamic_image_targets": 32,
+      "max_font_packs": 32
+    },
+    "project_limits": {
+      "scene_count": 0,
+      "list_count": 0,
+      "list_max_slots": 0,
+      "list_text_slots": 0,
+      "text_slots": 0,
+      "dynamic_image_slots": 0,
+      "component_instances": 0,
+      "stack_view_max_depth": 0,
+      "glyph_run_slots": 0,
+      "instance_states_per_slot": 0,
+      "asset_anims": 0
+    },
+    "passes": {
+      "occlusion_cull": true,
+      "redundant_fill_cull": true,
+      "rect_merge": true,
+      "static_bake": true
+    },
+    "components_dir": null,
+    "deployable": true,
+    "artifacts": {
+      "bundle": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/build-sim/weather_backend_assets/app.gspb",
+      "api_json": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/build-sim/weather_backend_assets/bundle_gsp.api.json",
+      "api_header": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/build-sim/weather_backend_assets/bundle_gsp.h"
+    }
+  },
+  "artifact": {
+    "bytes": 1385872,
+    "crc32": "0x2d2000cc",
+    "kind": "bundle"
+  },
+  "capabilities": {
+    "abi_version": 1,
+    "backend_extensions": {
+      "binary_content_type": "application/vnd.esp-gsp.binary",
+      "binary_uploads": [
+        "image",
+        "row-image",
+        "widget-image",
+        "canvas"
+      ],
+      "image_lifecycle_version": 1,
+      "max_binary_bytes": 16777216,
+      "max_retained_images": 128,
+      "reverse_notifications": [
+        "pointer",
+        "list_bind",
+        "list_bind_overflow",
+        "image_complete",
+        "image_release"
+      ],
+      "version": 1
+    },
+    "bridge_api_version": 4,
+    "bridge_canvas_patch_version": 1,
+    "bridge_dropdown_text_version": 1,
+    "bridge_fence_version": 1,
+    "bridge_image_version": 1,
+    "bridge_input_interceptor_version": 0,
+    "bridge_keyboard_text_version": 1,
+    "bridge_media_version": 1,
+    "bridge_pointer_version": 1,
+    "bridge_row_call_version": 1,
+    "bridge_version": 1,
+    "bridge_widget_version": 1,
+    "browser_input_allowed": false,
+    "browser_scene_control_allowed": false,
+    "capabilities": 255,
+    "component_event_cursor_version": 1,
+    "component_events_version": 1,
+    "component_motion_version": 1,
+    "current_scene": 0,
+    "effective_visible_version": 1,
+    "font_catalog_version": 1,
+    "font_outline_drivers": [
+      "truetype",
+      "cff"
+    ],
+    "height": 480,
+    "input_mode": "api-exclusive",
+    "input_ready": true,
+    "named_api": true,
+    "named_bounds_source": "compiled",
+    "named_property_read_version": 1,
+    "resource_memory_version": 1,
+    "runtime_input_query_version": 1,
+    "runtime_version": "1.12.1",
+    "scene_count": 1,
+    "screenshot_compare_version": 1,
+    "update_receipts_version": 1,
+    "update_session": "0fc40fc378dbd9ff-1-",
+    "wait_component_version": 1,
+    "wait_property_version": 1,
+    "width": 480
+  },
+  "check_coverage": {
+    "scope": "declared assertions only; not complete product coverage",
+    "complete": true,
+    "checks": [
+      {
+        "name": "Home horizontal swipe pages to Hourly (page_flow paging works on Home)",
+        "status": "pass",
+        "steps": [
+          4
+        ]
+      },
+      {
+        "name": "Hourly horizontal swipe pages back to Home",
+        "status": "pass",
+        "steps": [
+          8,
+          9
+        ]
+      },
+      {
+        "name": "Details opens from Home (device-observed inverted Y: drag 140->340)",
+        "status": "pass",
+        "steps": [
+          13
+        ]
+      },
+      {
+        "name": "horizontal swipe on Details cycles the wind variant (round-6 control)",
+        "status": "pass",
+        "steps": [
+          18,
+          19
+        ]
+      },
+      {
+        "name": "horizontal swipe on Details does NOT page the flow behind it (round-6 fix)",
+        "status": "pass",
+        "steps": [
+          20,
+          21,
+          25,
+          26
+        ]
+      }
+    ],
+    "unverified": []
+  },
+  "elapsed_seconds": 0.793
+}

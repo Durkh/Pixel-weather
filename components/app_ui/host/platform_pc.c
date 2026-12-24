@@ -14,6 +14,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include "app_network.h"
 #include "app_scheduler.h"
@@ -49,6 +50,29 @@ BaseType_t xSemaphoreGive(SemaphoreHandle_t mutex)
     return pthread_mutex_unlock(mutex) == 0 ? pdTRUE : pdFALSE;
 }
 
+/* ---- Pinned preview wall clock (round 10) --------------------------------- */
+
+/* The controller derives the skyline day/night variant and the auto-dim
+ * window from the live wall clock (round 10); without a pin, scenario
+ * outcomes would depend on the real time of day the preview happens to
+ * run. time() is pinned to the seeded snapshot date (2026-12-22, São
+ * Paulo = UTC-3) at the PW_SIM_HOUR local hour (default 14), so clock,
+ * skyline and auto-dim all agree with the sample data. The initializer
+ * matches the default hour so time() is valid even before seeding; the
+ * seed re-pins it when PW_SIM_HOUR differs. The sim bridge paces frames
+ * with CLOCK_MONOTONIC and never reads wall time, so the pin only affects
+ * the previewed app. */
+#define SIM_BASE_EPOCH 1797897600 /* 2026-12-22 00:00:00 UTC. */
+static time_t s_sim_epoch = SIM_BASE_EPOCH + 17 * 3600 + 30 * 60; /* 14:30 local. */
+
+time_t time(time_t *out)
+{
+    if (out != NULL) {
+        *out = s_sim_epoch;
+    }
+    return s_sim_epoch;
+}
+
 /* ---- Scheduler worker-task stub (sample data) ---------------------------- */
 
 static pw_scheduler_t s_fake_sched;
@@ -78,6 +102,9 @@ static void fake_sched_seed(void)
         }
     }
     const bool is_day = hour >= 6 && hour < 18;
+    /* Pin the preview wall clock to the seeded sample instant: 2026-12-22,
+     * hour:30 city-local (São Paulo = UTC-3, so UTC = local + 3 h). */
+    s_sim_epoch = SIM_BASE_EPOCH + (hour + 3) * 3600 + 30 * 60;
     /* A successful POLLING cycle in São Paulo: partly cloudy. */
     s_fake_sched.ops = NULL; /* The accessors never touch ops. */
     s_fake_sched.notify = NULL;

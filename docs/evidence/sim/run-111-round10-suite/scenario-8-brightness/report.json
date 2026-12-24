@@ -1,0 +1,894 @@
+{
+  "schema_version": 1,
+  "status": "pass",
+  "tool_contract": {
+    "component_version": "1.12.1",
+    "simulator": {
+      "abi_version": 1,
+      "bridge_input_interceptor_version": 0,
+      "capabilities": 255,
+      "component_event_cursor_version": 1,
+      "component_events_version": 1,
+      "component_motion_version": 1,
+      "dropdown_option_text_version": 1,
+      "dynamic_backend_abi_version": 1,
+      "dynamic_backend_loader_supported": false,
+      "font_catalog_version": 1,
+      "font_outline_drivers": [
+        "truetype",
+        "cff"
+      ],
+      "keyboard_text_version": 1,
+      "resource_memory_version": 1,
+      "runtime_input_query_version": 1,
+      "runtime_version": "1.12.1",
+      "wait_component_version": 1
+    },
+    "version_match": true
+  },
+  "manifest": {
+    "version": 2,
+    "component_root": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/managed_components/espressif__esp-gsp",
+    "executable": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/build-sim/weather_backend",
+    "backend_library": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/build-sim/libweather_backend_backend.so",
+    "bundle": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/build-sim/weather_backend_assets/app.gspb",
+    "api_json": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/build-sim/weather_backend_assets/bundle_gsp.api.json",
+    "context": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/build-sim/weather_backend_assets/bundle_gsp.context.json"
+  },
+  "scenario": {
+    "schema_version": 1,
+    "timeout_seconds": 90,
+    "checks": [
+      "System page opens from a downward swipe on Home",
+      "slider taps commit the brightness value (slider value property tracks the tap)",
+      "Auto Dim toggle starts off (NVS default) and flips on the first tap"
+    ],
+    "steps": [
+      {
+        "action": "wait",
+        "frames": 4
+      },
+      {
+        "action": "drag",
+        "x1": 240,
+        "y1": 340,
+        "x2": 240,
+        "y2": 140
+      },
+      {
+        "action": "wait",
+        "frames": 6
+      },
+      {
+        "action": "expect_visible",
+        "name": "system",
+        "visible": true,
+        "check": "System page opens from a downward swipe on Home"
+      },
+      {
+        "action": "expect_property",
+        "name": "autodim_toggle_widget",
+        "property": "checked",
+        "value": false,
+        "check": "Auto Dim toggle starts off (NVS default) and flips on the first tap"
+      },
+      {
+        "action": "screenshot",
+        "file": "t8-system.png"
+      },
+      {
+        "action": "tap",
+        "x": 240,
+        "y": 311,
+        "callbacks": [
+          "brightness_touch"
+        ]
+      },
+      {
+        "action": "wait_property",
+        "name": "system_brightness_slider",
+        "property": "value",
+        "value": 55,
+        "max_frames": 20,
+        "check": "slider taps commit the brightness value (slider value property tracks the tap)"
+      },
+      {
+        "action": "tap",
+        "x": 100,
+        "y": 311,
+        "callbacks": [
+          "brightness_touch"
+        ]
+      },
+      {
+        "action": "wait_property",
+        "name": "system_brightness_slider",
+        "property": "value",
+        "value": 23,
+        "max_frames": 20
+      },
+      {
+        "action": "tap",
+        "x": 400,
+        "y": 311,
+        "callbacks": [
+          "brightness_touch"
+        ]
+      },
+      {
+        "action": "wait_property",
+        "name": "system_brightness_slider",
+        "property": "value",
+        "value": 92,
+        "max_frames": 20
+      },
+      {
+        "action": "screenshot",
+        "file": "t8-brightness-dragged.png"
+      },
+      {
+        "action": "tap",
+        "x": 404,
+        "y": 384,
+        "callbacks": [
+          "autodim_toggle"
+        ]
+      },
+      {
+        "action": "wait_property",
+        "name": "autodim_toggle_widget",
+        "property": "checked",
+        "value": true,
+        "max_frames": 20
+      },
+      {
+        "action": "screenshot",
+        "file": "t8-autodim-on.png"
+      },
+      {
+        "action": "tap",
+        "x": 404,
+        "y": 384,
+        "callbacks": [
+          "autodim_toggle"
+        ]
+      },
+      {
+        "action": "wait_property",
+        "name": "autodim_toggle_widget",
+        "property": "checked",
+        "value": false,
+        "max_frames": 20
+      },
+      {
+        "action": "screenshot",
+        "file": "t8-autodim-off.png"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "index": 1,
+      "action": "wait",
+      "status": "pass",
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 2,
+      "action": "drag",
+      "status": "pass",
+      "input": {
+        "method": "drag",
+        "params": {
+          "x1": 240,
+          "y1": 340,
+          "x2": 240,
+          "y2": 140
+        }
+      },
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 3,
+      "action": "wait",
+      "status": "pass",
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 4,
+      "action": "expect_visible",
+      "status": "pass",
+      "check": "System page opens from a downward swipe on Home",
+      "result": {
+        "name": "system",
+        "effective_visible": true,
+        "expected_visible": true,
+        "source": "runtime"
+      }
+    },
+    {
+      "index": 5,
+      "action": "expect_property",
+      "status": "pass",
+      "check": "Auto Dim toggle starts off (NVS default) and flips on the first tap",
+      "result": {
+        "name": "autodim_toggle_widget",
+        "property": "checked",
+        "result_code": 0,
+        "scene_id": 0,
+        "source": "runtime",
+        "value": false,
+        "value_kind": "bool"
+      }
+    },
+    {
+      "index": 6,
+      "action": "screenshot",
+      "status": "pass",
+      "result": {
+        "height": 480,
+        "path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/docs/evidence/sim/run-111-round10-suite/scenario-8-brightness/t8-system.png",
+        "width": 480
+      },
+      "artifact": {
+        "path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/docs/evidence/sim/run-111-round10-suite/scenario-8-brightness/t8-system.png",
+        "sha256": "ee0173e7e32b117b2db6543236cc7a1df5051f353462fff21d9b0ec9996fac5d"
+      }
+    },
+    {
+      "index": 7,
+      "action": "tap",
+      "status": "pass",
+      "callbacks": {
+        "expected": [
+          "brightness_touch"
+        ],
+        "observed": [
+          "brightness_touch"
+        ],
+        "events": [
+          {
+            "action_id": 1,
+            "arg": 55,
+            "callback": "brightness_touch",
+            "item": 0,
+            "list": 65535,
+            "scene_id": 0
+          }
+        ],
+        "frames_observed": 6,
+        "before": []
+      },
+      "input": {
+        "method": "tap",
+        "params": {
+          "x": 240,
+          "y": 311
+        }
+      },
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 8,
+      "action": "wait_property",
+      "status": "pass",
+      "check": "slider taps commit the brightness value (slider value property tracks the tap)",
+      "result": {
+        "frames_waited": 1,
+        "name": "system_brightness_slider",
+        "property": "value",
+        "result_code": 0,
+        "scene_id": 0,
+        "source": "runtime",
+        "status": "matched",
+        "value": 55,
+        "value_kind": "i32"
+      }
+    },
+    {
+      "index": 9,
+      "action": "tap",
+      "status": "pass",
+      "callbacks": {
+        "expected": [
+          "brightness_touch"
+        ],
+        "observed": [
+          "brightness_touch"
+        ],
+        "events": [
+          {
+            "action_id": 1,
+            "arg": 23,
+            "callback": "brightness_touch",
+            "item": 0,
+            "list": 65535,
+            "scene_id": 0
+          }
+        ],
+        "frames_observed": 6,
+        "before": []
+      },
+      "input": {
+        "method": "tap",
+        "params": {
+          "x": 100,
+          "y": 311
+        }
+      },
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 10,
+      "action": "wait_property",
+      "status": "pass",
+      "result": {
+        "frames_waited": 1,
+        "name": "system_brightness_slider",
+        "property": "value",
+        "result_code": 0,
+        "scene_id": 0,
+        "source": "runtime",
+        "status": "matched",
+        "value": 23,
+        "value_kind": "i32"
+      }
+    },
+    {
+      "index": 11,
+      "action": "tap",
+      "status": "pass",
+      "callbacks": {
+        "expected": [
+          "brightness_touch"
+        ],
+        "observed": [
+          "brightness_touch"
+        ],
+        "events": [
+          {
+            "action_id": 1,
+            "arg": 92,
+            "callback": "brightness_touch",
+            "item": 0,
+            "list": 65535,
+            "scene_id": 0
+          }
+        ],
+        "frames_observed": 6,
+        "before": []
+      },
+      "input": {
+        "method": "tap",
+        "params": {
+          "x": 400,
+          "y": 311
+        }
+      },
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 12,
+      "action": "wait_property",
+      "status": "pass",
+      "result": {
+        "frames_waited": 1,
+        "name": "system_brightness_slider",
+        "property": "value",
+        "result_code": 0,
+        "scene_id": 0,
+        "source": "runtime",
+        "status": "matched",
+        "value": 92,
+        "value_kind": "i32"
+      }
+    },
+    {
+      "index": 13,
+      "action": "screenshot",
+      "status": "pass",
+      "result": {
+        "height": 480,
+        "path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/docs/evidence/sim/run-111-round10-suite/scenario-8-brightness/t8-brightness-dragged.png",
+        "width": 480
+      },
+      "artifact": {
+        "path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/docs/evidence/sim/run-111-round10-suite/scenario-8-brightness/t8-brightness-dragged.png",
+        "sha256": "3c539ecfe08e220dc46d9e14ba26b237f5c84a140235b6bad532a7d3e011caa9"
+      }
+    },
+    {
+      "index": 14,
+      "action": "tap",
+      "status": "pass",
+      "callbacks": {
+        "expected": [
+          "autodim_toggle"
+        ],
+        "observed": [
+          "autodim_toggle"
+        ],
+        "events": [
+          {
+            "action_id": 0,
+            "arg": 0,
+            "callback": "autodim_toggle",
+            "item": 0,
+            "list": 65535,
+            "scene_id": 0
+          }
+        ],
+        "frames_observed": 6,
+        "before": []
+      },
+      "input": {
+        "method": "tap",
+        "params": {
+          "x": 404,
+          "y": 384
+        }
+      },
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 15,
+      "action": "wait_property",
+      "status": "pass",
+      "result": {
+        "frames_waited": 1,
+        "name": "autodim_toggle_widget",
+        "property": "checked",
+        "result_code": 0,
+        "scene_id": 0,
+        "source": "runtime",
+        "status": "matched",
+        "value": true,
+        "value_kind": "bool"
+      }
+    },
+    {
+      "index": 16,
+      "action": "screenshot",
+      "status": "pass",
+      "result": {
+        "height": 480,
+        "path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/docs/evidence/sim/run-111-round10-suite/scenario-8-brightness/t8-autodim-on.png",
+        "width": 480
+      },
+      "artifact": {
+        "path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/docs/evidence/sim/run-111-round10-suite/scenario-8-brightness/t8-autodim-on.png",
+        "sha256": "2c1802444dab97536fb55fe6873fe25cb87ee45b34da1a3ee9c31e7880343174"
+      }
+    },
+    {
+      "index": 17,
+      "action": "tap",
+      "status": "pass",
+      "callbacks": {
+        "expected": [
+          "autodim_toggle"
+        ],
+        "observed": [
+          "autodim_toggle"
+        ],
+        "events": [
+          {
+            "action_id": 0,
+            "arg": 0,
+            "callback": "autodim_toggle",
+            "item": 0,
+            "list": 65535,
+            "scene_id": 0
+          }
+        ],
+        "frames_observed": 6,
+        "before": []
+      },
+      "input": {
+        "method": "tap",
+        "params": {
+          "x": 404,
+          "y": 384
+        }
+      },
+      "result": {
+        "ok": true
+      }
+    },
+    {
+      "index": 18,
+      "action": "wait_property",
+      "status": "pass",
+      "result": {
+        "frames_waited": 1,
+        "name": "autodim_toggle_widget",
+        "property": "checked",
+        "result_code": 0,
+        "scene_id": 0,
+        "source": "runtime",
+        "status": "matched",
+        "value": false,
+        "value_kind": "bool"
+      }
+    },
+    {
+      "index": 19,
+      "action": "screenshot",
+      "status": "pass",
+      "result": {
+        "height": 480,
+        "path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/docs/evidence/sim/run-111-round10-suite/scenario-8-brightness/t8-autodim-off.png",
+        "width": 480
+      },
+      "artifact": {
+        "path": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/docs/evidence/sim/run-111-round10-suite/scenario-8-brightness/t8-autodim-off.png",
+        "sha256": "ceba50d3d38ba9d63e08be1a9e79caa5e5ee8d967805e17c284569275fa31967"
+      }
+    }
+  ],
+  "evidence_scope": "native application and simulator; visual quality and device acceptance are not measured",
+  "compilation_context": {
+    "schema_version": 1,
+    "compiler": {
+      "build_commit": "6207c4c35d9a63538a69d8fcdac8310c90b2cf88",
+      "compiler_features": {
+        "animation_deflate": 1,
+        "application_headers": 1,
+        "authoring_asset_info": 1,
+        "authoring_semantics": 1,
+        "bundle_byte_budget": 1,
+        "bundle_inspection": 1,
+        "cli_resource_overrides": 1,
+        "compile_context": 1,
+        "font_a8_rle": 1,
+        "font_text_metrics": 1,
+        "image_alpha_mask": 1,
+        "image_dither": 3,
+        "image_encoding_cache": 1,
+        "image_policy_modes": [
+          "auto",
+          "speed",
+          "size"
+        ],
+        "jpeg_disable_constraint": true,
+        "link_feature_report": 2,
+        "localization": 1,
+        "media_options": 1,
+        "raster_warp_grid": 1,
+        "rigs": 1,
+        "runtime_authoring_geometry": 1,
+        "runtime_link": 1,
+        "scene_inspection": 1,
+        "scene_swipe_target": 1,
+        "smooth_rotation": 1,
+        "source_component_detach": 1,
+        "source_transform_verify": 1,
+        "timelines": 2,
+        "video_import": 1
+      },
+      "config": {
+        "abi_version": 4,
+        "schema_version": 2
+      },
+      "format_variants": {
+        "gfb": {
+          "packed_a8": {
+            "major": 1,
+            "minor": 3
+          }
+        },
+        "grb": {
+          "deflate_animation": {
+            "major": 1,
+            "minor": 7
+          },
+          "jpeg_dither": {
+            "major": 1,
+            "minor": 9
+          },
+          "media_extensions": {
+            "major": 1,
+            "minor": 10
+          },
+          "native_animation": {
+            "major": 1,
+            "minor": 6
+          },
+          "span_animation": {
+            "major": 1,
+            "minor": 8
+          },
+          "vector": {
+            "major": 1,
+            "minor": 5
+          }
+        },
+        "gsb": {
+          "background_alpha": {
+            "major": 2,
+            "minor": 18
+          },
+          "cancel_reset": {
+            "major": 2,
+            "minor": 15
+          },
+          "glyph_opacity": {
+            "major": 2,
+            "minor": 17
+          },
+          "hierarchy": {
+            "major": 2,
+            "minor": 21
+          },
+          "image_warp": {
+            "major": 2,
+            "minor": 25
+          },
+          "input_cancel": {
+            "major": 2,
+            "minor": 19
+          },
+          "instance_order": {
+            "major": 2,
+            "minor": 20
+          },
+          "line_endpoints": {
+            "major": 2,
+            "minor": 14
+          },
+          "motion_extensions": {
+            "major": 2,
+            "minor": 26
+          },
+          "opacity_u8": {
+            "major": 2,
+            "minor": 13
+          },
+          "procedural": {
+            "major": 2,
+            "minor": 10
+          },
+          "procedural_controls": {
+            "major": 2,
+            "minor": 12
+          },
+          "procedural_extended": {
+            "major": 2,
+            "minor": 11
+          },
+          "swipe_target": {
+            "major": 2,
+            "minor": 27
+          },
+          "template_text_overflow": {
+            "major": 2,
+            "minor": 16
+          },
+          "text_wrap": {
+            "major": 2,
+            "minor": 23
+          },
+          "timeline": {
+            "major": 2,
+            "minor": 24
+          },
+          "vector": {
+            "major": 2,
+            "minor": 8
+          },
+          "vector_opacity": {
+            "major": 2,
+            "minor": 22
+          }
+        }
+      },
+      "formats": {
+        "gfb": {
+          "major": 1,
+          "minor": 2
+        },
+        "gmd": {
+          "major": 1,
+          "minor": 2
+        },
+        "grb": {
+          "major": 1,
+          "minor": 4
+        },
+        "gsb": {
+          "major": 2,
+          "minor": 7
+        },
+        "gspb": {
+          "major": 1,
+          "minor": 2
+        },
+        "gspb_deployable": {
+          "major": 1,
+          "minor": 4
+        },
+        "gsr": {
+          "major": 1,
+          "minor": 0
+        }
+      },
+      "gmd_runtime_abi": {
+        "major": 1,
+        "minor": 0
+      },
+      "gspc_version": "0.13.0",
+      "requirements_version": 2,
+      "schema_version": 1
+    },
+    "scenes": [
+      "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/components/app_ui/ui/main.json"
+    ],
+    "profile": {
+      "animation_frame_budget_bytes": 2097152,
+      "animation_max_players": 4,
+      "animation_speed_hardware_jpeg": false,
+      "hardware_jpeg": false,
+      "image_auto_allow_lossy": true,
+      "image_auto_min_pixels": 0,
+      "image_auto_min_savings_percent": 0,
+      "image_cache_budget_bytes": 0,
+      "image_cache_enabled": true,
+      "image_codec": "default",
+      "image_compress_min_pixels": 0,
+      "jpeg_quality": 85,
+      "name": "sim_bridge_rgb565",
+      "pixel_format": "rgb565",
+      "resource_alignment": 64,
+      "static_bake_min_commands": 0,
+      "stride_alignment": 64,
+      "tile_height": 64,
+      "tile_index_min_commands": 16,
+      "tile_width": 64
+    },
+    "slot_limits": {
+      "list_max_slots": 32,
+      "list_text_slots": 4,
+      "instance_states_per_slot": 8,
+      "max_dynamic_image_targets": 32,
+      "max_font_packs": 32
+    },
+    "project_limits": {
+      "scene_count": 0,
+      "list_count": 0,
+      "list_max_slots": 0,
+      "list_text_slots": 0,
+      "text_slots": 0,
+      "dynamic_image_slots": 0,
+      "component_instances": 0,
+      "stack_view_max_depth": 0,
+      "glyph_run_slots": 0,
+      "instance_states_per_slot": 0,
+      "asset_anims": 0
+    },
+    "passes": {
+      "occlusion_cull": true,
+      "redundant_fill_cull": true,
+      "rect_merge": true,
+      "static_bake": true
+    },
+    "components_dir": null,
+    "deployable": true,
+    "artifacts": {
+      "bundle": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/build-sim/weather_backend_assets/app.gspb",
+      "api_json": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/build-sim/weather_backend_assets/bundle_gsp.api.json",
+      "api_header": "/home/ekank/Documents/mosaico/weather/projects/pixel_weather/build-sim/weather_backend_assets/bundle_gsp.h"
+    }
+  },
+  "artifact": {
+    "bytes": 1385872,
+    "crc32": "0x2d2000cc",
+    "kind": "bundle"
+  },
+  "capabilities": {
+    "abi_version": 1,
+    "backend_extensions": {
+      "binary_content_type": "application/vnd.esp-gsp.binary",
+      "binary_uploads": [
+        "image",
+        "row-image",
+        "widget-image",
+        "canvas"
+      ],
+      "image_lifecycle_version": 1,
+      "max_binary_bytes": 16777216,
+      "max_retained_images": 128,
+      "reverse_notifications": [
+        "pointer",
+        "list_bind",
+        "list_bind_overflow",
+        "image_complete",
+        "image_release"
+      ],
+      "version": 1
+    },
+    "bridge_api_version": 4,
+    "bridge_canvas_patch_version": 1,
+    "bridge_dropdown_text_version": 1,
+    "bridge_fence_version": 1,
+    "bridge_image_version": 1,
+    "bridge_input_interceptor_version": 0,
+    "bridge_keyboard_text_version": 1,
+    "bridge_media_version": 1,
+    "bridge_pointer_version": 1,
+    "bridge_row_call_version": 1,
+    "bridge_version": 1,
+    "bridge_widget_version": 1,
+    "browser_input_allowed": false,
+    "browser_scene_control_allowed": false,
+    "capabilities": 255,
+    "component_event_cursor_version": 1,
+    "component_events_version": 1,
+    "component_motion_version": 1,
+    "current_scene": 0,
+    "effective_visible_version": 1,
+    "font_catalog_version": 1,
+    "font_outline_drivers": [
+      "truetype",
+      "cff"
+    ],
+    "height": 480,
+    "input_mode": "api-exclusive",
+    "input_ready": true,
+    "named_api": true,
+    "named_bounds_source": "compiled",
+    "named_property_read_version": 1,
+    "resource_memory_version": 1,
+    "runtime_input_query_version": 1,
+    "runtime_version": "1.12.1",
+    "scene_count": 1,
+    "screenshot_compare_version": 1,
+    "update_receipts_version": 1,
+    "update_session": "d432e8ab7086f94e-1-",
+    "wait_component_version": 1,
+    "wait_property_version": 1,
+    "width": 480
+  },
+  "check_coverage": {
+    "scope": "declared assertions only; not complete product coverage",
+    "complete": true,
+    "checks": [
+      {
+        "name": "System page opens from a downward swipe on Home",
+        "status": "pass",
+        "steps": [
+          4
+        ]
+      },
+      {
+        "name": "slider taps commit the brightness value (slider value property tracks the tap)",
+        "status": "pass",
+        "steps": [
+          8
+        ]
+      },
+      {
+        "name": "Auto Dim toggle starts off (NVS default) and flips on the first tap",
+        "status": "pass",
+        "steps": [
+          5
+        ]
+      }
+    ],
+    "unverified": []
+  },
+  "elapsed_seconds": 0.922
+}
