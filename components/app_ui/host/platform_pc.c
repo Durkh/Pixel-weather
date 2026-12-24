@@ -169,7 +169,11 @@ static void fake_sched_seed(void)
         hp->precipitation_mm = seed_precip[i];
         hp->wind_speed_kmh = seed_wind[i];
         hp->wind_gusts_kmh = seed_gust[i];
-        hp->weather_code = 2; /* partly cloudy */
+        /* Index 3 exercises the WMO 0 (Clear sky) path: the condition
+         * label and row icon must not fall into the absent-code fallback
+         * (round-12 guard fix — wmo_condition/wmo_to_icon key on code < 0,
+         * so 0 maps with the 1-3 clear group). */
+        hp->weather_code = (i == 3) ? 0 : 2;
     }
     /* Today's daily point (round-9): exercises the Details "Precip. today"
      * chip and one Multi-Day row in the sim. */
