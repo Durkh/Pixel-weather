@@ -274,6 +274,67 @@ untouched.
   scenario-1 PASS (run-93), scenario-2 PASS (run-95); 4 host suites PASS;
   firmware build GREEN.
 
+## Round-8 production decisions (2026-12-23, device feedback)
+
+User feedback: clock still not working; the pressure text ran outside its
+box; Details bottom chips were missing icons; the "time of day" box never
+worked (device showed >20h but the sun was still up); and the wind
+direction read "E" beside the speed while the compass pointed "WNW" —
+which is right? Home metric glyphs, the System page and all swipes were
+confirmed GOOD — untouched (only the metric-row cell positions moved).
+
+- **Clock root cause: the device never SNTP-synced.** `esp_sntp_init()`
+  with no explicit servers relies on the DHCP option 42 NTP list; the
+  user's router provides none, so there was never a real sync to re-anchor
+  to and the clock ran on the unsynced keep-alive from a stale snapshot
+  anchor (the round-6/7 machinery worked, but had nothing to lock onto). A
+  3000-line device log snapshot contained zero SNTP sync events. Fix:
+  configure an explicit public pool (`time.google.com`, then
+  `time.cloudflare.com`) on the first IP event and log the synced epoch
+  (`SNTP synced, epoch <n>`) so the clock state is directly observable in
+  device logs — the round-8 diagnosis had to infer it. (Iris
+  `clock_offset_us` / TIME_SYNC are monotonic host↔device only, not wall
+  clock, so app-level SNTP is the only wall-clock source.)
+- **Home metric row moved left (user: pressure ran outside the box).**
+  Wind cell x 152→128 (icon) and 188→162 (label, text now value-only
+  "12 km/h"); pressure icon 332→266, label 364→300 with width 100→124. The
+  widest value ("1014 hPa", ~95 px at 18 px bold) now ends ~397, inside the
+  424 px row.
+- **Details bottom chips gained icons.** New PWIC entries 13/14/15
+  (`eye`/`uv`/`raindrop`, accent-only glyphs in the chip accents
+  #22D3EE/#FBBF24/#22D3EE, appended last so indices 0–12 stay stable).
+  Each chip authors its 24×24 image BEFORE the labels (paint order) at
+  x 10; the labels shift x 12→40 with width reduced. The controller
+  submits the accent PNGs once at create (`chip_icons_submit`).
+- **Details sun arc is now real data (it was a static mockup).** The arc
+  labels and marker were authored constants with no code path — the "time
+  of day" box never worked. The forecast URL now requests
+  `daily.sunrise,sunset`; the parser stores city-local minutes-since-
+  midnight in `snapshot.sunrise_min`/`sunset_min` (NaN when absent, e.g. an
+  old NVS cache — the blob magic/size guard makes a grown snapshot
+  auto-refetch). `sun_arc_render()` positions the marker on the same
+  ellipse as the arc dots (x = 104 − 78 cos, y = 140 − 66 sin,
+  panel-local) from the shown city-local minute-of-day, sets the
+  sunrise/sunset/duration labels, and re-renders only when the minute
+  changes (`sun_last_min` memo). Before sunrise / after sunset the marker
+  parks at the corresponding horizon end.
+- **Wind direction: both readings are right (user question).** The "E"
+  label is the meteorological FROM bearing (Open-Meteo `wind_direction_10m`:
+  wind FROM the east); the needle points downwind — WHERE the wind blows TO
+  (FROM + 180°, here WNW-ish). They answer different questions; no code
+  change. (The needle remains quantized to 3.6° steps by the range_0_100
+  codec — the round-7 lesson.)
+- **LESSON — sim waits count frames, not wall time.** The 500 ms skyline
+  tick never fired in short scenarios (headless frames advance at ~60 fps
+  wall-clock pace), so sun-arc/chip checks need a long wait (≥ ~45 frames).
+  The sim host clock is the real host clock, so time-driven positions (the
+  sun marker) are not statically assertable via `expect_property` — they are
+  verified through report observation plus the host parser tests instead.
+- **Validation.** scenario-16 (NEW) PASS (run-104): Details opens, the three
+  chip icons are visible; regressions scenario-15/2/1 PASS (run-105/106/107);
+  4 host suites PASS (sunrise/sunset parse + NaN degradation); firmware
+  build GREEN (accepted partition-size warning only).
+
 ## Original open questions (resolved above)
 
 1. **Home hierarchy**: is the big clock the right hero (time largest, temp
