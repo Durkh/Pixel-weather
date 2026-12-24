@@ -802,16 +802,31 @@ static void skyline_tick(esp_gsp_handle_t ui, void *user_ctx)
     if (!pub.has_snapshot) {
         return;
     }
+    /* Round-10: day/night comes from the LIVE city-local clock, not the
+     * snapshot flag. The scheduler restamps the flag only on fetch
+     * boundaries, and a stalled poll froze the whole screen on a 01:40
+     * night snapshot at 08:00 (device round 10). While the wall clock is
+     * synced, recompute with the scheduler's own window helper (the single
+     * source of truth for [06:00, 18:00)); while unsynced, keep the flag
+     * the data already carries — exactly like the scheduler core. */
+    const bool synced = time(NULL) >= PW_SCHED_CLOCK_MIN_EPOCH;
+    const bool day = synced
+                         ? pw_sched_is_day((int64_t)time(NULL),
+                                           pub.snapshot.utc_offset_seconds)
+                         : pub.is_day;
     /* Auto Dim edge: re-derive the panel value only when the night window
-     * flips (the 2 Hz tick is the only clock available in the controller). */
-    const bool night = pub.snapshot.is_day ? false
-                                           : night_hour((int)pub.snapshot.hour);
+     * flips (the 2 Hz tick is the only clock available in the controller).
+     * Round-10: the live day flag and shown local hour replace the frozen
+     * snapshot pair, so a stale snapshot cannot dim the panel at 08:00. */
+    const bool night = day ? false : night_hour(app->hour);
     if (night != app->night_dim) {
         app->night_dim = night;
         brightness_apply(app, night);
     }
-    pw_state_id_t state = (pw_state_id_t)pub.state;
-    const bool day = pub.is_day;
+    /* The state id is day/night-aware (clear-sky art differs); recompute it
+     * from the live flag so the skyline variant and its art always agree. */
+    const pw_state_id_t state = (pw_state_id_t)pw_weather_state_from_code(
+        pub.snapshot.weather_code, day, pub.snapshot.visibility_m);
     if (app->last_state != (uint8_t)state || app->last_day != day) {
         /* State changed: restart at frame 0 of the new variant. */
         app->frame_index = 0;
@@ -1690,9 +1705,11 @@ void app_weather_ui_on_scheduler_state(app_weather_ui_handle_t handle,
          * (red). An invalid/absent AQI falls back to the green "AQI --"
          * placeholder so the chip never goes blank before the first fetch
          * (no fake numbers). All three labels start hidden in the scene:
-         * gspc only emits set_visible for objects authored hidden:true. */
+         * gspc only emits set_visible for objects authored hidden:true.
+         * Round-10 user ruling: the chip text is just "AQI XX" — the
+         * category word overflowed the box; the bucket stays encoded in
+         * the label color and the chip tint. */
         {
-            static const char *const aqi_words[3] = {"GOOD", "MODERATE", "POOR"};
             static const uint32_t aqi_bgs[3] = {0x00321E, 0x332200, 0x33000A};
             static esp_err_t (*const aqi_text[3])(esp_gsp_handle_t,
                                                   const char *) = {
@@ -1709,8 +1726,7 @@ void app_weather_ui_on_scheduler_state(app_weather_ui_handle_t handle,
                                : s->aqi_european <= 60 ? 1
                                                        : 2;
             if (have_aqi) {
-                snprintf(buf, sizeof(buf), "AQI %d · %s", (int)s->aqi_european,
-                         aqi_words[bucket]);
+                snprintf(buf, sizeof(buf), "AQI %d", (int)s->aqi_european);
             } else {
                 snprintf(buf, sizeof(buf), "AQI --");
             }

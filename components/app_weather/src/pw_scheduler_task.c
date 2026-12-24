@@ -9,6 +9,12 @@
  *  - a one-shot esp_timer is armed from the published retry delay and posts
  *    TICK events; esp_timer is monotonic, so the 20-minute cadence is stable
  *    across NTP clock jumps,
+ *  - round-10 hardening: the worker's queue wait is bounded by the same
+ *    monotonic deadline the timer is armed with, so a missed esp_timer
+ *    callback self-heals into a cycle run instead of freezing polling.
+ *    On device round 10 an armed one-shot never fired (two independent
+ *    arming events, zero callbacks over 7.5 h of uptime); the timer stays
+ *    the primary wake, the bounded wait is the safety net,
  *  - all core calls are serialized through the worker task (single owner):
  *    external actions arrive as queued events — RETRY resumes the machine
  *    after settings change (e.g. the Wi-Fi page saved credentials) without
@@ -61,6 +67,11 @@ static bool s_running;
 /* Last instance seen by glue_notify; NULL between start and the first notify.
  * Written in the worker task, read only through the notify-context accessors. */
 static pw_scheduler_t *s_current;
+/* Monotonic deadline (esp_timer_get_time() µs) of the next scheduled attempt;
+ * 0 = wait indefinitely. Set by glue_notify (worker-task context) and read by
+ * the worker loop only — single owner, no locking. Backs the bounded queue
+ * wait that self-heals a missed esp_timer callback (round-10 hardening). */
+static int64_t s_next_attempt_us;
 
 /* Runs in the worker task (the only context that touches the core). */
 static void glue_notify(pw_sched_state_t state, bool has_error, int64_t retry_delay_ms,
@@ -68,8 +79,16 @@ static void glue_notify(pw_sched_state_t state, bool has_error, int64_t retry_de
 {
     (void)ctx;
     s_current = &s_scheduler; /* Publish the instance for the accessors below. */
+    s_next_attempt_us =
+        (retry_delay_ms > 0)
+            ? esp_timer_get_time() + (int64_t)retry_delay_ms * 1000
+            : 0;
     if (s_timer != NULL) {
         if (retry_delay_ms > 0) {
+            /* The arm result is deliberately not checked: the bounded worker
+             * wait carries the cadence when a timer ever fails to fire (the
+             * component convention forbids logging here, and a failed arm is
+             * no longer a fault — the deadline below is the safety net). */
             (void)esp_timer_start_once(s_timer, (int64_t)retry_delay_ms * 1000);
         } else {
             (void)esp_timer_stop(s_timer);
@@ -108,8 +127,40 @@ static void scheduler_task(void *arg)
     (void)arg;
     sched_event_t event;
     for (;;) {
-        if (xQueueReceive(s_queue, &event, portMAX_DELAY) != pdTRUE) {
-            continue;
+        /* Round-10 hardening: bound the wait by the published deadline. The
+         * one-shot esp_timer is the primary wake; when it misses the
+         * deadline (observed on device round 10: an armed one-shot never
+         * fired), the wait below expires and the cycle runs anyway, so the
+         * cadence has no single point of failure. The deadline is a
+         * monotonic esp_timer_get_time() reading — immune to NTP clock
+         * jumps exactly like the timer it backs up. */
+        TickType_t wait = portMAX_DELAY;
+        if (s_next_attempt_us > 0) {
+            const int64_t remaining_us =
+                s_next_attempt_us - esp_timer_get_time();
+            if (remaining_us > 0) {
+                wait = pdMS_TO_TICKS((remaining_us + 999) / 1000);
+                if (wait == 0) {
+                    wait = 1; /* Sub-tick remainder: re-check on the next tick. */
+                }
+            } else {
+                /* Deadline already past (e.g. a long cycle overran it):
+                 * poll once so the self-heal below runs the cycle now
+                 * instead of blocking on a stale deadline. */
+                wait = 0;
+            }
+        }
+        const bool received = (xQueueReceive(s_queue, &event, wait) == pdTRUE);
+        if (!received) {
+            if (s_next_attempt_us > 0 &&
+                esp_timer_get_time() >= s_next_attempt_us) {
+                /* Deadline passed with no event: self-heal a missed timer.
+                 * A cycle that is still running cannot happen — this worker
+                 * is the only cycle executor and it is here, not in the
+                 * switch below. */
+                (void)pw_scheduler_on_timer(&s_scheduler);
+            }
+            continue; /* No event and no deadline: wait again. */
         }
         switch (event.type) {
         case EVENT_START:
@@ -187,6 +238,7 @@ esp_err_t pw_scheduler_task_start(const pw_scheduler_ops_t *ops,
         return ESP_ERR_NO_MEM;
     }
     s_running = true;
+    s_next_attempt_us = 0; /* No deadline carried over from a previous run. */
     const sched_event_t start = {.type = EVENT_START};
     (void)xQueueSend(s_queue, &start, 0); /* Fresh queue: cannot be full. */
     return ESP_OK;
