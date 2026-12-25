@@ -1,0 +1,6 @@
+I (16376) pixel_weather: scheduler: polling (next attempt in 1200000 ms)
+I (8628806) pixel_weather: AI button: force sync requested
+I (8628806) pixel_weather: scheduler: resolving (next attempt in 0 ms)
+I (8635706) pixel_weather: scheduler: polling (next attempt in 1200000 ms)
+I (8636616) pixel_weather: AI button: force sync on cooldown
+I (8639476) pixel_weather: AI button: force sync on cooldown
