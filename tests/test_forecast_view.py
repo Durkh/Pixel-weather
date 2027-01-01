@@ -15,6 +15,7 @@ def test_view_math():
         subprocess.run(['cc', '-std=c11', '-Wall', '-Wextra', '-Werror',
                         '-I', UI / 'src', '-I', UI / 'host/shim',
                         '-I', ROOT / 'components/app_weather/include',
+                        ROOT / 'components/app_weather/src/pw_time.c',
                         ROOT / 'tests/host/forecast_view.c', '-lm', '-o', binary], check=True)
         subprocess.run([binary], check=True)
 

@@ -161,7 +161,7 @@ static void fake_sched_seed(void)
         pw_hourly_point_t *hp = &s->hourly[i];
         hp->year = 2026;
         hp->month = 12;
-        hp->day = 22;
+        hp->day = (int16_t)(22 + (hour + i) / 24);
         hp->hour = (int16_t)((hour + i) % 24);
         hp->minute = 0;
         hp->is_day = is_day;
