@@ -1270,7 +1270,7 @@ static void event_call(struct app_weather_ui *app, const esp_gsp_event_t *event)
             ++row;
         }
         const size_t index = app->scan_offset + row;
-        if (row >= SCAN_ROWS || index >= app->scan_count || app->scan_pending ||
+        if (row >= SCAN_ROWS || index >= app->scan_count ||
             pw_wifi_connect_state() != PW_WIFI_CONN_IDLE) {
             break;
         }
@@ -1281,6 +1281,9 @@ static void event_call(struct app_weather_ui *app, const esp_gsp_event_t *event)
             wifi_status_set(app, "Keyboard error");
             break;
         }
+        /* Freeze the displayed result set. A background scan may finish
+         * during password entry and reorder or remove the selected row. */
+        app->scan_pending = false;
         app->scan_selected = (uint16_t)index;
         wifi_status_set(app, "Enter password");
         remember_error(app, gsp_weather_wifi_networks_set_visible(app->ui, false));

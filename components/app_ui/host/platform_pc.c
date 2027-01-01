@@ -240,11 +240,28 @@ static const pw_net_scan_result_t FAKE_SCAN[] = {
     {.ssid = "Cafe Colonial", .rssi = -63, .authmode = 3},
     {.ssid = "NET Servicos", .rssi = -71, .authmode = 3},
     {.ssid = "Claro-WiFi", .rssi = -84, .authmode = 5},
+    {.ssid = "Studio", .rssi = -85, .authmode = 3},
+    {.ssid = "Visitor", .rssi = -86, .authmode = 3},
 };
 #define FAKE_SCAN_COUNT (sizeof(FAKE_SCAN) / sizeof(FAKE_SCAN[0]))
 
 static uint32_t s_scan_gen;
 static bool s_scan_valid;
+static struct timespec s_scan_due;
+static bool s_scan_delayed;
+
+static void finish_scan_if_due(void)
+{
+    struct timespec now;
+    if (!s_scan_delayed || clock_gettime(CLOCK_MONOTONIC, &now) != 0 ||
+        now.tv_sec < s_scan_due.tv_sec ||
+        (now.tv_sec == s_scan_due.tv_sec && now.tv_nsec < s_scan_due.tv_nsec)) {
+        return;
+    }
+    s_scan_delayed = false;
+    ++s_scan_gen;
+    s_scan_valid = true;
+}
 
 /* Preview is always "connected to the sample network" so the System page
  * Wi-Fi row renders its connected state, like the device after boot. */
@@ -265,13 +282,24 @@ void pw_net_ssid_get(char *out, size_t cap)
 
 uint32_t pw_net_scan_generation(void)
 {
+    finish_scan_if_due();
     return s_scan_gen;
 }
 
 esp_err_t pw_net_scan_start(void)
 {
-    /* The preview completes scans instantly; the controller's 400 ms poll
-     * still observes the generation change and refreshes the list. */
+    /* Exercise a cached selection while the second scan is still pending. */
+    const char *slow = getenv("PW_SIM_SLOW_RESCAN");
+    if (s_scan_valid && slow && strcmp(slow, "1") == 0) {
+        if (!s_scan_delayed) {
+            if (clock_gettime(CLOCK_MONOTONIC, &s_scan_due) != 0) {
+                return ESP_ERR_INVALID_STATE;
+            }
+            s_scan_due.tv_sec += 6;
+            s_scan_delayed = true;
+        }
+        return ESP_OK;
+    }
     s_scan_gen++;
     s_scan_valid = true;
     return ESP_OK;
@@ -279,11 +307,15 @@ esp_err_t pw_net_scan_start(void)
 
 size_t pw_net_scan_copy(pw_net_scan_result_t *out, size_t cap)
 {
+    finish_scan_if_due();
     if (out == NULL || cap == 0 || !s_scan_valid) {
         return 0;
     }
     const size_t n = cap < FAKE_SCAN_COUNT ? cap : FAKE_SCAN_COUNT;
     memcpy(out, FAKE_SCAN, n * sizeof(FAKE_SCAN[0]));
+    if (s_scan_gen > 1 && n == FAKE_SCAN_COUNT) {
+        snprintf(out[n - 1].ssid, sizeof(out[n - 1].ssid), "Updated visitor");
+    }
     return n;
 }
 
