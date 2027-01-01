@@ -43,6 +43,7 @@
 #include "app_settings.h"
 #include "app_weather.h"
 #include "pw_wifi_connect.h"
+#include "pw_forecast_view.h"
 #include "esp_attr.h"
 #include "esp_log.h"
 #include "esp_gsp.h"
@@ -138,7 +139,7 @@ struct app_weather_ui {
     /* Wi-Fi scan results (copied from app_network when the overlay opens). */
     void *scan_timer;       /* Render-task poll for a completed scan. */
     void *connect_timer;    /* Render-task poll for the connect result. */
-    esp_gsp_list_t scan_list; /* Wi-Fi scan list handle (bound once at create). */
+    size_t scan_offset;
     pw_net_scan_result_t scan[PW_NET_SCAN_MAX];
     size_t scan_count;
     uint16_t scan_selected; /* SSID index selected for password entry. */
@@ -147,10 +148,8 @@ struct app_weather_ui {
     uint32_t scan_gen_shown; /* Last scan generation rendered into the list. */
     uint8_t scan_poll_ticks; /* Poll budget before giving up on a scan. */
     char city_code[64];     /* City code most recently applied. */
-    /* Forecast icon submission cache (render task): the icon slot of the
-     * last submitted row per page, so a 2 Hz tick only re-submits on change. */
-    uint8_t hourly_icon_slot;  /* Last hourly row submitted (0xFF = none). */
-    uint8_t daily_icon_slot;   /* Last multi-day row submitted (0xFF = none). */
+    uint8_t hourly_icons[6];
+    uint8_t daily_icons[5];
     /* Details sun arc (round-8): the marker position is driven by the
      * snapshot's real sunrise/sunset (daily.sunrise/sunset, city-local
      * minutes). `sun_last_min` memoizes the last minute-of-day the
@@ -420,9 +419,7 @@ static void forecast_icons_tick(struct app_weather_ui *app)
         return;
     }
     const size_t hn = pub.snapshot.hourly_count;
-    const uint8_t hslot = (uint8_t)(hn > 0 ? hn - 1 : 0);
-    if (hslot != app->hourly_icon_slot) {
-        app->hourly_icon_slot = hslot;
+    {
         static const uint16_t binds[6] = {
             GSP_WEATHER_BIND_HOURLY_ICON_0, GSP_WEATHER_BIND_HOURLY_ICON_1, GSP_WEATHER_BIND_HOURLY_ICON_2,
             GSP_WEATHER_BIND_HOURLY_ICON_3, GSP_WEATHER_BIND_HOURLY_ICON_4, GSP_WEATHER_BIND_HOURLY_ICON_5,
@@ -431,13 +428,14 @@ static void forecast_icons_tick(struct app_weather_ui *app)
             const uint32_t icon = i < hn
                                       ? wmo_to_icon(pub.snapshot.hourly[i].weather_code) + PWIC_ROW_BASE
                                       : PWIC_CLOUD + PWIC_ROW_BASE;
-            icon_submit(app, binds[i], icon);
+            if (app->hourly_icons[i] != icon) {
+                icon_submit(app, binds[i], icon);
+                app->hourly_icons[i] = icon;
+            }
         }
     }
     const size_t dn = pub.snapshot.daily_count;
-    const uint8_t dslot = (uint8_t)(dn > 0 ? dn - 1 : 0);
-    if (dslot != app->daily_icon_slot) {
-        app->daily_icon_slot = dslot;
+    {
         static const uint16_t binds[5] = {
             GSP_WEATHER_BIND_DAILY_ICON_0, GSP_WEATHER_BIND_DAILY_ICON_1, GSP_WEATHER_BIND_DAILY_ICON_2,
             GSP_WEATHER_BIND_DAILY_ICON_3, GSP_WEATHER_BIND_DAILY_ICON_4,
@@ -446,7 +444,10 @@ static void forecast_icons_tick(struct app_weather_ui *app)
             const uint32_t icon = i < dn
                                       ? wmo_to_icon(pub.snapshot.daily[i].weather_code) + PWIC_ROW_BASE
                                       : PWIC_CLOUD + PWIC_ROW_BASE;
-            icon_submit(app, binds[i], icon);
+            if (app->daily_icons[i] != icon) {
+                icon_submit(app, binds[i], icon);
+                app->daily_icons[i] = icon;
+            }
         }
     }
 }
@@ -806,23 +807,15 @@ static void skyline_tick(esp_gsp_handle_t ui, void *user_ctx)
     if (!pub.has_snapshot) {
         return;
     }
-    /* Round-10: day/night comes from the LIVE city-local clock, not the
-     * snapshot flag. The scheduler restamps the flag only on fetch
-     * boundaries, and a stalled poll froze the whole screen on a 01:40
-     * night snapshot at 08:00 (device round 10). While the wall clock is
-     * synced, recompute with the scheduler's own window helper (the single
-     * source of truth for [06:00, 18:00)); while unsynced, keep the flag
-     * the data already carries — exactly like the scheduler core. */
-    const bool synced = time(NULL) >= PW_SCHED_CLOCK_MIN_EPOCH;
-    const bool day = synced
-                         ? pw_sched_is_day((int64_t)time(NULL),
-                                           pub.snapshot.utc_offset_seconds)
-                         : pub.is_day;
+    const int minute_of_day = app->hour * 60 + app->minute;
+    const bool fallback = app->clock_valid ? app->hour >= PW_SCHED_DAY_START_HOUR &&
+                                               app->hour < PW_SCHED_DAY_END_HOUR : pub.is_day;
+    const bool day = pw_view_day(&pub.snapshot, minute_of_day, fallback);
     /* Auto Dim edge: re-derive the panel value only when the night window
      * flips (the 2 Hz tick is the only clock available in the controller).
      * Round-10: the live day flag and shown local hour replace the frozen
      * snapshot pair, so a stale snapshot cannot dim the panel at 08:00. */
-    const bool night = day ? false : night_hour(app->hour);
+    const bool night = night_hour(app->hour);
     if (night != app->night_dim) {
         app->night_dim = night;
         brightness_apply(app, night);
@@ -839,7 +832,6 @@ static void skyline_tick(esp_gsp_handle_t ui, void *user_ctx)
     /* Sun arc (round-8): re-render only when the shown city-local minute
      * changes (the 2 Hz tick is the only clock here; clock_tick already
      * resolved the shown time into app->hour/minute). */
-    const int minute_of_day = app->hour * 60 + app->minute;
     if (minute_of_day != app->sun_last_min) {
         app->sun_last_min = minute_of_day;
         sun_arc_render(app, &pub.snapshot, minute_of_day);
@@ -890,58 +882,73 @@ static void overlay_close(struct app_weather_ui *app)
         break;
     }
     app->overlay = OVERLAY_NONE;
-    /* Detach the keyboard whenever an overlay closes. */
-    remember_error(app, esp_gsp_keyboard_attach(app->ui,
-                                                GSP_WEATHER_ACT_ID_ONSCREEN_KEYBOARD_KEY,
+    if (app->password_entered) {
+        remember_error(app, gsp_weather_wifi_pass_box_set_visible(app->ui, false));
+        remember_error(app, esp_gsp_set_text(app->ui, GSP_WEATHER_BIND_WIFI_PASS, ""));
+    }
+    app->scan_pending = false;
+    remember_error(app, esp_gsp_keyboard_attach(app->ui, ESP_GSP_KEYBOARD_NONE,
                                                 ESP_GSP_KEYBOARD_NONE));
     keyboard_set_visible(app, false);
     app->password_entered = false;
 }
 
-/* Row binder for the Wi-Fi scan list (render-task context). Fills each
- * recycled row with "SSID  (rssi dBm)" from the controller's scan cache; the
- * cache is only mutated by wifi_scan_refresh on the UI task, so the binder
- * reads it without additional locking (list reconciliation is render-task
- * owned, per esp_gsp.h). */
-static gsp_err_t wifi_scan_row_bind(esp_gsp_handle_t gsp, esp_gsp_row_t row,
-                                    uint32_t item_index, void *user_ctx)
+enum { SCAN_ROWS = 6 };
+_Static_assert(PW_NET_SCAN_MAX <= SCAN_ROWS * 2, "Two network pages");
+
+static void wifi_show_rows(struct app_weather_ui *app)
 {
-    struct app_weather_ui *app = (struct app_weather_ui *)user_ctx;
-    if (item_index >= app->scan_count) {
-        return GSP_ERR_INVALID_ARG;
+    static esp_err_t (*const visible[SCAN_ROWS])(esp_gsp_handle_t, bool) = {
+        gsp_weather_wifi_slot_0_set_visible, gsp_weather_wifi_slot_1_set_visible,
+        gsp_weather_wifi_slot_2_set_visible, gsp_weather_wifi_slot_3_set_visible,
+        gsp_weather_wifi_slot_4_set_visible, gsp_weather_wifi_slot_5_set_visible,
+    };
+    static const uint16_t network[SCAN_ROWS] = {
+        GSP_WEATHER_BIND_NETWORK_0, GSP_WEATHER_BIND_NETWORK_1, GSP_WEATHER_BIND_NETWORK_2,
+        GSP_WEATHER_BIND_NETWORK_3, GSP_WEATHER_BIND_NETWORK_4, GSP_WEATHER_BIND_NETWORK_5,
+    };
+    static const uint16_t signal[SCAN_ROWS] = {
+        GSP_WEATHER_BIND_SIGNAL_0, GSP_WEATHER_BIND_SIGNAL_1, GSP_WEATHER_BIND_SIGNAL_2,
+        GSP_WEATHER_BIND_SIGNAL_3, GSP_WEATHER_BIND_SIGNAL_4, GSP_WEATHER_BIND_SIGNAL_5,
+    };
+    for (size_t i = 0; i < SCAN_ROWS; i++) {
+        const size_t index = app->scan_offset + i;
+        remember_error(app, visible[i](app->ui, index < app->scan_count));
+        if (index < app->scan_count) {
+            const pw_net_scan_result_t *r = &app->scan[index];
+            char strength[16];
+            snprintf(strength, sizeof(strength), "%d dBm", (int)r->rssi);
+            remember_error(app, esp_gsp_set_text(app->ui, network[i], r->ssid));
+            remember_error(app, esp_gsp_set_text(app->ui, signal[i], strength));
+        }
     }
-    const pw_net_scan_result_t *r = &app->scan[item_index];
-    char text[56];
-    snprintf(text, sizeof(text), "%s  (%d dBm)", r->ssid, (int)r->rssi);
-    return esp_gsp_row_text(gsp, row, text) == ESP_GSP_OK ? GSP_OK
-                                                          : GSP_ERR_UNSUPPORTED;
+    remember_error(app, gsp_weather_wifi_pages_set_visible(app->ui, app->scan_count > SCAN_ROWS));
+    remember_error(app, gsp_weather_wifi_page_set_text(app->ui, app->scan_offset ? "PREVIOUS" : "MORE"));
+    remember_error(app, gsp_weather_wifi_networks_set_visible(app->ui, true));
 }
 
 static void wifi_scan_refresh(struct app_weather_ui *app)
 {
     app->scan_count = pw_net_scan_copy(app->scan, PW_NET_SCAN_MAX);
-    app->scan_selected = 0;
-    /* The list handle is bound once at create and stays valid until the UI
-     * is destroyed; data changes go through set_total/refresh, never a
-     * rebind (esp_gsp.h list contract). */
-    remember_error(app, esp_gsp_list_set_total(app->ui, app->scan_list,
-                                               (uint32_t)app->scan_count));
-    remember_error(app, esp_gsp_list_refresh(app->ui, app->scan_list));
-    if (app->scan_count > 0) {
-        remember_error(app, gsp_weather_wifi_scan_set_selected(app->ui, 0));
-    }
+    app->scan_offset = 0;
+    wifi_show_rows(app);
 }
 
 /* Kick an async scan and arm the render-task poll. The generation is sampled
  * before starting so a completion (gen++) is distinguishable from cached
- * results. No-op beyond the sample when the station cannot scan (e.g. it is
- * currently associated): the cached list simply stays. */
+ * results. Background scans keep an associated station online. */
 static void wifi_scan_kick(struct app_weather_ui *app)
 {
+    if (app->scan_pending || pw_wifi_connect_state() != PW_WIFI_CONN_IDLE) {
+        return;
+    }
     app->scan_gen_shown = pw_net_scan_generation();
     if (pw_net_scan_start() == ESP_OK) {
         app->scan_pending = true;
         app->scan_poll_ticks = 0;
+        wifi_status_set(app, "Scanning...");
+    } else {
+        wifi_status_set(app, "Busy - rescan");
     }
 }
 
@@ -957,9 +964,11 @@ static void scan_tick(esp_gsp_handle_t ui, void *user_ctx)
     }
     if (pw_net_scan_generation() != app->scan_gen_shown) {
         wifi_scan_refresh(app);
+        wifi_status_set(app, app->scan_count ? "" : "No networks");
         app->scan_gen_shown = pw_net_scan_generation();
         app->scan_pending = false;
     } else if (++app->scan_poll_ticks >= 30) { /* ~12 s at 400 ms */
+        wifi_status_set(app, "Scan timed out");
         app->scan_pending = false;
     }
 }
@@ -1010,17 +1019,7 @@ static void overlay_open(struct app_weather_ui *app, uint8_t overlay)
     switch (overlay) {
     case OVERLAY_WIFI:
         remember_error(app, gsp_weather_wifi_overlay_set_visible(app->ui, true));
-        /* Clear any status left by a previous attempt; reflect an attempt
-         * that is still in flight from a previous overlay session. While
-         * the station is associated no scan can run (driver limitation),
-         * so say so instead of showing a silently empty list (round-5). */
-        if (pw_wifi_connect_state() != PW_WIFI_CONN_IDLE) {
-            wifi_status_set(app, "Connecting...");
-        } else if (pw_net_is_connected()) {
-            wifi_status_set(app, "Connected — scan needs disconnect");
-        } else {
-            wifi_status_set(app, "");
-        }
+        wifi_status_set(app, "Connecting...");
         wifi_scan_refresh(app);   /* Show any cached results immediately. */
         wifi_scan_kick(app);      /* Start a fresh scan; poll refreshes it. */
         break;
@@ -1028,9 +1027,10 @@ static void overlay_open(struct app_weather_ui *app, uint8_t overlay)
         remember_error(app, gsp_weather_city_overlay_set_visible(app->ui, true));
         /* Attach the shared keyboard to the city field: one keyboard instance
          * bound to the active input context (ledger ruling). */
-        remember_error(app, esp_gsp_keyboard_attach(app->ui,
+        remember_error(app, esp_gsp_keyboard_attach_ex(app->ui,
                                                      GSP_WEATHER_ACT_ID_ONSCREEN_KEYBOARD_KEY,
-                                                     GSP_WEATHER_BIND_CITY_INPUT));
+                                                     GSP_WEATHER_BIND_CITY_INPUT, sizeof(app->city_code) - 1));
+        remember_error(app, gsp_weather_city_status_set_text(app->ui, "Tap SAVE or DONE to apply"));
         keyboard_set_visible(app, true);
         break;
     case OVERLAY_DETAILS:
@@ -1195,7 +1195,8 @@ static void wifi_connect_selected(struct app_weather_ui *app)
         pw_wifi_connect_request(app->scan[app->scan_selected].ssid, password);
     memset(password, 0, sizeof(password)); /* The worker owns the copy now. */
     if (err != ESP_OK) {
-        return; /* Busy or invalid: a visible retry path stays open. */
+        wifi_status_set(app, "Try again");
+        return;
     }
     wifi_status_set(app, "Connecting...");
 }
@@ -1206,13 +1207,16 @@ static void city_save_code(struct app_weather_ui *app)
 {
     char code[64];
     if (esp_gsp_keyboard_text(app->ui, code, sizeof(code)) != ESP_GSP_OK ||
-        code[0] == '\0') {
+        code[strspn(code, " ")] == 0) {
+        remember_error(app, gsp_weather_city_status_set_text(app->ui, "Enter a city first"));
         return;
     }
-    (void)pw_city_code_set(code);
+    if (pw_city_code_set(code) != ESP_OK || pw_scheduler_task_set_city_code(code) != ESP_OK) {
+        remember_error(app, gsp_weather_city_status_set_text(app->ui, "Could not apply. Try again."));
+        return;
+    }
     city_code_write(app, code);
     overlay_close(app);
-    (void)pw_scheduler_task_set_city_code(code);
 }
 
 static void event_call(struct app_weather_ui *app, const esp_gsp_event_t *event)
@@ -1228,14 +1232,7 @@ static void event_call(struct app_weather_ui *app, const esp_gsp_event_t *event)
         overlay_open(app, OVERLAY_DETAILS);
         break;
     case GSP_WEATHER_ACT_ID_WIFI_RESCAN:
-        /* A scan cannot run while associated; mirror the overlay-open
-         * status so RESCAN is never a silent no-op (round-5). */
-        if (pw_net_is_connected() &&
-            pw_wifi_connect_state() == PW_WIFI_CONN_IDLE) {
-            wifi_status_set(app, "Connected — scan needs disconnect");
-        } else {
-            wifi_scan_kick(app);
-        }
+        wifi_scan_kick(app);
         break;
     case GSP_WEATHER_ACT_ID_WIFI_CANCEL:
         overlay_close(app);
@@ -1246,23 +1243,51 @@ static void event_call(struct app_weather_ui *app, const esp_gsp_event_t *event)
     case GSP_WEATHER_ACT_ID_WIFI_CONNECT:
         wifi_connect_selected(app);
         break;
-    case GSP_WEATHER_ACT_ID_WIFI_SELECT: {
-        /* A scan row was tapped: select it and attach the keyboard. */
-        if (event->item < app->scan_count) {
-            app->scan_selected = (uint16_t)event->item;
-            remember_error(app, gsp_weather_wifi_scan_set_selected(app->ui,
-                                                                   event->item));
-            /* Round-9: name the tapped network in the password box (the
-             * authored "SSID" placeholder never identified it). */
-            remember_error(app, gsp_weather_wifi_ssid_label_set_text(
-                                    app->ui, app->scan[event->item].ssid));
-            remember_error(app, gsp_weather_wifi_pass_box_set_visible(app->ui, true));
-            remember_error(app, esp_gsp_keyboard_attach(app->ui,
-                                                        GSP_WEATHER_ACT_ID_ONSCREEN_KEYBOARD_KEY,
-                                                        GSP_WEATHER_BIND_WIFI_PASS));
-            keyboard_set_visible(app, true);
-            app->password_entered = true;
+    case GSP_WEATHER_ACT_ID_WIFI_MORE:
+        if (app->scan_count > SCAN_ROWS) {
+            app->scan_offset = app->scan_offset ? 0 : SCAN_ROWS;
+            wifi_show_rows(app);
         }
+        break;
+    case GSP_WEATHER_ACT_ID_WIFI_BACK:
+        if (pw_wifi_connect_state() == PW_WIFI_CONN_IDLE) {
+            overlay_open(app, OVERLAY_WIFI);
+        }
+        break;
+    case GSP_WEATHER_ACT_ID_WIFI_SELECT_0:
+    case GSP_WEATHER_ACT_ID_WIFI_SELECT_1:
+    case GSP_WEATHER_ACT_ID_WIFI_SELECT_2:
+    case GSP_WEATHER_ACT_ID_WIFI_SELECT_3:
+    case GSP_WEATHER_ACT_ID_WIFI_SELECT_4:
+    case GSP_WEATHER_ACT_ID_WIFI_SELECT_5: {
+        static const uint16_t actions[SCAN_ROWS] = {
+            GSP_WEATHER_ACT_ID_WIFI_SELECT_0, GSP_WEATHER_ACT_ID_WIFI_SELECT_1,
+            GSP_WEATHER_ACT_ID_WIFI_SELECT_2, GSP_WEATHER_ACT_ID_WIFI_SELECT_3,
+            GSP_WEATHER_ACT_ID_WIFI_SELECT_4, GSP_WEATHER_ACT_ID_WIFI_SELECT_5,
+        };
+        size_t row = 0;
+        while (row < SCAN_ROWS && actions[row] != event->action_id) {
+            ++row;
+        }
+        const size_t index = app->scan_offset + row;
+        if (row >= SCAN_ROWS || index >= app->scan_count || app->scan_pending ||
+            pw_wifi_connect_state() != PW_WIFI_CONN_IDLE) {
+            break;
+        }
+        const esp_gsp_err_t err = esp_gsp_keyboard_attach_ex(
+            app->ui, GSP_WEATHER_ACT_ID_ONSCREEN_KEYBOARD_KEY, GSP_WEATHER_BIND_WIFI_PASS, 63);
+        if (err != ESP_GSP_OK) {
+            remember_error(app, err);
+            wifi_status_set(app, "Keyboard error");
+            break;
+        }
+        app->scan_selected = (uint16_t)index;
+        wifi_status_set(app, "Enter password");
+        remember_error(app, gsp_weather_wifi_networks_set_visible(app->ui, false));
+        remember_error(app, gsp_weather_wifi_ssid_label_set_text(app->ui, app->scan[index].ssid));
+        remember_error(app, gsp_weather_wifi_pass_box_set_visible(app->ui, true));
+        keyboard_set_visible(app, true);
+        app->password_entered = true;
         break;
     }
     case GSP_WEATHER_ACT_ID_CITY_SAVE:
@@ -1339,8 +1364,8 @@ esp_gsp_err_t app_weather_ui_create(esp_gsp_handle_t ui,
     }
     app->ui = ui;
     app->last_state = 0xFF;
-    app->hourly_icon_slot = 0xFF; /* force the first forecast_icons_tick submit */
-    app->daily_icon_slot = 0xFF;
+    memset(app->hourly_icons, 0xff, sizeof(app->hourly_icons));
+    memset(app->daily_icons, 0xff, sizeof(app->daily_icons));
     app->sun_last_min = INT_MIN; /* force the first sun-arc render */
     /* Brightness: session value prefilled from the Vibe preference (fallback
      * 80); the Auto Dim toggle restores its persisted state. The panel sink
@@ -1378,19 +1403,6 @@ esp_gsp_err_t app_weather_ui_create(esp_gsp_handle_t ui,
         (void)esp_gsp_timer_delete(ui, app->skyline_timer);
         free(app);
         return ESP_GSP_ERR_NO_MEM;
-    }
-    /* Bind the Wi-Fi scan list once; the handle stays valid until the UI is
-     * destroyed (a list without a runtime row template cannot be bound —
-     * the scene authors more items than visible rows for this reason). */
-    app->scan_list = esp_gsp_list_bind_component(ui, GSP_WEATHER_OBJ_KEY_WIFI_SCAN,
-                                                 wifi_scan_row_bind, app);
-    if (app->scan_list == ESP_GSP_LIST_NONE) {
-        (void)esp_gsp_timer_delete(ui, app->connect_timer);
-        (void)esp_gsp_timer_delete(ui, app->scan_timer);
-        (void)esp_gsp_timer_delete(ui, app->skyline_timer);
-        (void)pw_wifi_connect_shutdown();
-        free(app);
-        return ESP_GSP_ERR_NOT_SUPPORTED;
     }
     esp_gsp_err_t err = esp_gsp_on_event(ui, event_handler, app);
     if (err != ESP_GSP_OK) {
@@ -1763,13 +1775,7 @@ void app_weather_ui_on_scheduler_state(app_weather_ui_handle_t handle,
             remember_error(app,
                            gsp_weather_details_precip_set_text(app->ui, buf));
         }
-        /* Details wind variants (round-9): the gust bars and the
-         * wind-history chart are real data now (they were static mockup
-         * art). Gusts: +1H/+2H/+3H on the 130 px track, full scale
-         * 45 km/h (hourly[1..3]; hourly[0] is the current hour, already
-         * shown by the details_wind readout). History: the next 8 hourly
-         * wind speeds on the columns, full scale 50 km/h, growing up from
-         * the y=122 baseline; an absent value collapses its bar (h=0). */
+        /* Gusts use the next three hours. The speed plot starts at NOW. */
         {
             static esp_err_t (*const gust_w[3])(esp_gsp_handle_t, int32_t) = {
                 gsp_weather_gust_bar_0_set_w, gsp_weather_gust_bar_1_set_w,
@@ -1779,16 +1785,6 @@ void app_weather_ui_on_scheduler_state(app_weather_ui_handle_t handle,
                 gsp_weather_gust_label_0_set_text,
                 gsp_weather_gust_label_1_set_text,
                 gsp_weather_gust_label_2_set_text};
-            static esp_err_t (*const hist_y[8])(esp_gsp_handle_t, int32_t) = {
-                gsp_weather_hist_bar_0_set_y, gsp_weather_hist_bar_1_set_y,
-                gsp_weather_hist_bar_2_set_y, gsp_weather_hist_bar_3_set_y,
-                gsp_weather_hist_bar_4_set_y, gsp_weather_hist_bar_5_set_y,
-                gsp_weather_hist_bar_6_set_y, gsp_weather_hist_bar_7_set_y};
-            static esp_err_t (*const hist_h[8])(esp_gsp_handle_t, int32_t) = {
-                gsp_weather_hist_bar_0_set_h, gsp_weather_hist_bar_1_set_h,
-                gsp_weather_hist_bar_2_set_h, gsp_weather_hist_bar_3_set_h,
-                gsp_weather_hist_bar_4_set_h, gsp_weather_hist_bar_5_set_h,
-                gsp_weather_hist_bar_6_set_h, gsp_weather_hist_bar_7_set_h};
             const size_t gn = s->hourly_count > 1
                                   ? (s->hourly_count - 1 < 3 ? s->hourly_count - 1
                                                              : 3)
@@ -1809,24 +1805,21 @@ void app_weather_ui_on_scheduler_state(app_weather_ui_handle_t handle,
                 snprintf(buf, sizeof(buf), "%.0f km/h", (double)gust);
                 remember_error(app, gust_text[i](app->ui, buf));
             }
-            const size_t hn = s->hourly_count < PW_HOURLY_SLOTS
-                                  ? s->hourly_count
-                                  : PW_HOURLY_SLOTS;
-            for (size_t i = 0; i < hn; i++) {
-                const float spd = s->hourly[i].wind_speed_kmh;
-                int32_t hgt = 0;
-                if (!isnan(spd)) {
-                    hgt = (int32_t)(spd * 90.0f / 50.0f + 0.5f);
-                    if (hgt < 3) {
-                        hgt = 3;
-                    }
-                    if (hgt > 90) {
-                        hgt = 90;
-                    }
-                }
-                remember_error(app, hist_y[i](app->ui, 122 - hgt));
-                remember_error(app, hist_h[i](app->ui, hgt));
+            int32_t points[PW_HOURLY_SLOTS];
+            const float top = pw_view_wind(s, points);
+            if (top > 0) {
+                snprintf(buf, sizeof(buf), "%.0f", (double)top);
+                remember_error(app, gsp_weather_wind_top_set_text(app->ui, buf));
+                snprintf(buf, sizeof(buf), "%.0f", (double)top / 2);
+                remember_error(app, gsp_weather_wind_mid_set_text(app->ui, buf));
+                snprintf(buf, sizeof(buf), "Speed (km/h)");
+                remember_error(app, gsp_weather_wind_plot_set_series(
+                                        app->ui, points, PW_HOURLY_SLOTS));
+            } else {
+                snprintf(buf, sizeof(buf), "No wind forecast");
             }
+            remember_error(app, gsp_weather_wind_scale_set_text(app->ui, buf));
+            remember_error(app, gsp_weather_plot_layer_set_visible(app->ui, top > 0));
         }
         /* Hourly rows: time / condition / precip bar+% / temp. hourly_count
          * starts at the current hour and runs forward (app_weather.h). */
@@ -1897,7 +1890,7 @@ void app_weather_ui_on_scheduler_state(app_weather_ui_handle_t handle,
                 gsp_weather_daily_range_4_set_w};
             const size_t n = s->daily_count > 5 ? 5 : s->daily_count;
             /* Week range: map each day's min/max across the 5-day window.
-             * The 120 px track starts at row-x 262; the bar keeps a 12 px
+             * The 120 px track starts at row-x 234; the bar keeps a 12 px
              * minimum so a single-day window stays visible. */
             float week_lo = NAN, week_hi = NAN;
             for (size_t i = 0; i < n; i++) {
@@ -1958,7 +1951,7 @@ void app_weather_ui_on_scheduler_state(app_weather_ui_handle_t handle,
                     if (off + w > 120) {
                         w = 120 - off;
                     }
-                    remember_error(app, d_range_x[i](app->ui, 262 + off));
+                    remember_error(app, d_range_x[i](app->ui, 234 + off));
                     remember_error(app, d_range_w[i](app->ui, w));
                 }
             }

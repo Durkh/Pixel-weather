@@ -279,24 +279,19 @@ def build_hourly(flow_idx):
              ("17:00", "23°", "20%"), ("18:00", "22°", "30%"),
              ("19:00", "21°", "30%"), ("20:00", "20°", "20%")]):
         row = panel(SAFE, y, W - 2 * SAFE, 48, parent=hourly)
-        # Mockup geometry (generate_mockups.py hourly()): icon slot at 14,
-        # time at 70, condition over the 150-wide precip bar at 150, pop %
-        # after the bar, temp right-aligned at row-local 404. The icon slot
-        # is a runtime image bind (tools/build_icons.py -> icons.bin); the
-        # controller submits one PNG per row on its 2 Hz tick.
         image(14, 12, 24, 24, "../assets/icons/icon_sun.png",
               name=f"hourly_icon_{i}", bind=f"hourly_icon_{i}", parent=row)
-        label(70, 6, 70, 26, hour, size=20, bold=True,
+        label(52, 11, 70, 26, hour, size=20, bold=True,
               name=f"hourly_time_{i}", bind=f"hourly_time_{i}", parent=row)
-        label(150, 9, 150, 20, "Clear", size=16, color=DIM,
+        label(132, 6, 150, 20, "Clear", size=16, color=DIM,
               name=f"hourly_cond_{i}", bind=f"hourly_cond_{i}", parent=row)
-        container(150, 32, 150, 6, color="#1C2434", radius=3, parent=row)
+        container(132, 32, 150, 6, color="#1C2434", radius=3, parent=row)
         pct = max(4, int(pop.rstrip("%")) * 150 // 100)
-        container(150, 32, pct, 6, color=CYAN, radius=3,
+        container(132, 32, pct, 6, color=CYAN, radius=3,
                   name=f"hourly_popbar_{i}", parent=row, dynamic=["w"])
-        label(282, 26, 44, 18, pop, size=14, color=CYAN,
+        label(290, 24, 48, 18, pop, size=14, color=CYAN,
               name=f"hourly_pop_{i}", bind=f"hourly_pop_{i}", parent=row)
-        label(350, 8, 54, 32, temp, size=24, bold=True,
+        label(342, 8, 68, 32, temp, size=24, bold=True,
               align="right", name=f"hourly_temp_{i}", bind=f"hourly_temp_{i}",
               parent=row)
         y += 54
@@ -312,36 +307,32 @@ def build_multiday(flow_idx):
     label(SAFE, 30, 300, 34, "MULTI-DAY", size=26, bold=True, parent=multiday)
     label(SAFE, 66, 380, 22, "5-day outlook · temperature range", size=14,
           color=DIM, parent=multiday)
-    # Reserved label columns: min right-aligned at x=250, track 262..382,
-    # max from x=394 (user overlap fix).
-    y = 100
+    y = 104
     for i, (day, lo, hi, pop) in enumerate(
             [("MON", 18, 27, "10%"), ("TUE", 19, 28, "20%"),
              ("WED", 18, 26, "60%"), ("THU", 17, 24, "80%"),
              ("FRI", 16, 23, "40%")]):
-        row = panel(SAFE, y, W - 2 * SAFE, 54, parent=multiday)
+        row = panel(SAFE, y, W - 2 * SAFE, 62, parent=multiday)
         # Runtime icon slot (see hourly rows); placeholder = icon_sun.
-        image(16, 15, 24, 24, "../assets/icons/icon_sun.png",
+        image(16, 19, 24, 24, "../assets/icons/icon_sun.png",
               name=f"daily_icon_{i}", bind=f"daily_icon_{i}", parent=row)
-        label(56, 14, 70, 26, day, size=20, bold=True,
+        label(52, 18, 56, 26, day, size=20, bold=True,
               name=f"daily_day_{i}", bind=f"daily_day_{i}", parent=row)
-        label(118, 18, 44, 22, pop, size=15,
+        label(114, 20, 50, 22, pop, size=15,
               color=CYAN if pop != "0%" else DIM,
               name=f"daily_pop_{i}", bind=f"daily_pop_{i}", parent=row)
-        track_x0, track_w = 262, 120
+        track_x0, track_w = 234, 120
         tx0 = track_x0 + (lo - 15) * track_w // 13
         tx1 = track_x0 + (hi - 15) * track_w // 13
-        container(track_x0, 24, track_w, 6, color="#1C2434", radius=3,
+        container(track_x0, 28, track_w, 6, color="#1C2434", radius=3,
                   parent=row)
-        container(tx0, 22, max(tx1 - tx0, 8), 10, color=ORANGE, radius=4,
+        container(tx0, 26, max(tx1 - tx0, 8), 10, color=ORANGE, radius=4,
                   name=f"daily_range_{i}", parent=row, dynamic=["x", "w"])
-        label(210, 16, 40, 22, f"{lo}°", size=17, color=DIM, align="right",
+        label(170, 20, 52, 22, f"{lo}°", size=17, color=DIM, align="right",
               name=f"daily_lo_{i}", bind=f"daily_lo_{i}", parent=row)
-        label(394, 16, 44, 22, f"{hi}°", size=17, bold=True,
+        label(366, 20, 50, 22, f"{hi}°", size=17, bold=True,
               name=f"daily_hi_{i}", bind=f"daily_hi_{i}", parent=row)
-        y += 60
-    label(120, 398, 240, 20, "MIN  ·  WEEK RANGE  ·  MAX", size=12,
-          color="#6E788A", align="center", parent=multiday)
+        y += 70
     # No vertical-exit chips on Multi-Day (committed-scene ruling, see
     # build_hourly).
     return multiday
@@ -353,7 +344,8 @@ def build_details():
     # (controller gesture); they must never leak to the page_flow behind.
     details = layer(0, 0, W, H, name="details", hidden=True,
                     block_scene_swipe=True, dynamic=["visible"])
-    scrim(0, 0, W, H, 189, parent=details)  # art dimmed to ~26%
+    scrim(0, 0, W, H, 189, parent=details)
+    scrim(0, 0, W, 64, 255, parent=details)
     label(SAFE, 30, 300, 34, "DETAILS", size=26, bold=True, parent=details)
 
     # --- Sun arc panel (round-7: panels moved up 12 px so the wind
@@ -426,12 +418,12 @@ def build_details():
           parent=compass)
 
     # Variant 1: gusts (hidden). Round-9: real gusts — the rows are
-    # NOW/+1H/+2H (hourly[0..2] wind_gusts_10m); the bar widths and the
+    # +1H/+2H/+3H (hourly[1..3] wind_gusts_10m); the bar widths and the
     # km/h labels are runtime values (dynamic w / text bind). The authored
     # widths/text are the pre-fetch placeholder.
     gusts = container(0, 0, 204, 200, parent=wind_panel, name="wind_gusts",
                       hidden=True, dynamic=["visible"])
-    for i, tag in enumerate(["NOW", "+1H", "+2H"]):
+    for i, tag in enumerate(["+1H", "+2H", "+3H"]):
         label(14, 36 + i * 40, 90, 20, tag, size=13, color=DIM,
               parent=gusts)
         container(52, 40 + i * 40, 130, 10, color="#1C2434", radius=5,
@@ -441,25 +433,32 @@ def build_details():
         label(52, 52 + i * 40, 130, 18, "-- km/h", size=13, color=WHITE,
               name=f"gust_label_{i}", bind=f"gust_label_{i}", parent=gusts)
 
-    # Variant 2: wind history (hidden). Round-9: real next-8h wind speed
-    # (hourly wind_speed_10m); the bars grow up from the y=122 baseline via
-    # dynamic y/h. The authored heights are the pre-fetch placeholder.
+    # Normalized wind speeds with a runtime km/h maximum.
     history = container(0, 0, 204, 200, parent=wind_panel, name="wind_history",
                         hidden=True, dynamic=["visible"])
-    for i, hgt in enumerate([30, 44, 26, 52, 38, 60, 34, 48]):
-        container(20 + i * 22, 122 - hgt, 14, hgt, color=SKY, radius=3,
-                  name=f"hist_bar_{i}", parent=history, dynamic=["y", "h"])
-    label(14, 130, 180, 18, "next 8 hours · km/h", size=12, color=DIM,
-          parent=history)
+    label(10, 32, 176, 18, "--", size=13, color=DIM, name="wind_scale",
+          bind="wind_scale", parent=history)
+    plot = layer(0, 0, 204, 158, parent=history, name="plot_layer", hidden=True,
+                 dynamic=["visible"])
+    add({"type": "chart", "name": "wind_plot", "parent": plot,
+         "x": 42, "y": 58, "w": 144, "h": 72, "min": 0, "max": 100,
+         "grid_lines": 3, "bg_color": "#1C2434", "fg_color": SKY,
+         "thickness": 2, "series": [{"name": "speed", "points": [0] * 8}]})
+    for y, name in [(49, "wind_top"), (85, "wind_mid")]:
+        label(2, y, 34, 18, "", size=12, color=DIM, align="right",
+              name=name, bind=name, parent=plot)
+    label(2, 121, 34, 18, "0", size=12, color=DIM, align="right", parent=plot)
+    for x, tag in [(34, "NOW"), (94, "+3H"), (162, "+7H")]:
+        label(x, 134, 42, 18, tag, size=12, color=DIM, parent=plot)
 
     # Panel header LAST so it paints on top of the opaque variant containers
     # (round-7 paint-order fix; same rule as the System rows).
     label(14, 12, 80, 22, "WIND", size=15, color=CYAN, bold=True,
           parent=wind_panel)
     for i in range(3):
-        add({"type": "button", "parent": wind_panel, "x": 140 + i * 24,
-             "y": 9, "w": 16, "h": 16, "bg_color": CYAN if i == 0 else "#465060",
-             "radius": 8, "callback": f"wind_v{i}", "name": f"wind_dot_{i}",
+        add({"type": "button", "parent": wind_panel, "x": 97 + i * 36,
+             "y": 7, "w": 22, "h": 22, "bg_color": CYAN if i == 0 else "#465060",
+             "radius": 11, "callback": f"wind_v{i}", "name": f"wind_dot_{i}",
              "dynamic": ["bg_color"]})
 
     # Speed/direction readouts (shared by all variants): moved DOWN below
@@ -517,7 +516,7 @@ def build_system():
     container(16, 20, 26, 26, color=GREEN, radius=13, parent=wifi_row,
               name="wifi_dot", dynamic=["bg_color"])
     label(60, 14, 200, 26, "Wi-Fi", size=20, bold=True, parent=wifi_row)
-    label(60, 42, 260, 22, "Connected · MosaicoNet", size=15, color=DIM,
+    label(60, 42, 260, 22, "Disconnected", size=15, color=DIM,
           name="system_wifi", bind="system_wifi", parent=wifi_row)
     label(W - 2 * SAFE - 80 - 16, 26, 64, 26, "OPEN", size=16, color=CYAN,
           bold=True, align="right", parent=wifi_row)
@@ -528,7 +527,7 @@ def build_system():
     city_row = panel(SAFE, 168, W - 2 * SAFE, 76, parent=system)
     container(16, 20, 26, 26, color=ORANGE, radius=13, parent=city_row)
     label(60, 14, 200, 26, "City", size=20, bold=True, parent=city_row)
-    label(60, 42, 300, 22, "São Paulo · set from host config", size=15,
+    label(60, 42, 244, 22, "Choose a city", size=15,
           color=DIM, name="system_city", bind="system_city", parent=city_row)
     label(W - 2 * SAFE - 96 - 16, 26, 80, 26, "CHANGE", size=16, color=CYAN,
           bold=True, align="right", parent=city_row)
@@ -569,7 +568,7 @@ def build_system():
          "track_size": 32, "radius": 16, "bg_color": "#003C1E",
          "fg_color": GREEN, "knob_color": WHITE,
          "callback": "autodim_toggle"})
-    label(W - SAFE - 66, 376, 20, 16, "ON", size=12, color=GREEN, bold=True,
+    label(W - SAFE - 128, 376, 42, 16, "ON", size=12, color=GREEN, bold=True,
           align="center", name="autodim_label", bind="autodim_label",
           parent=system)
 
@@ -581,55 +580,55 @@ def build_system():
 # ============================================================= WIFI OVERLAY
 def build_wifi_overlay():
     ov = layer(0, 0, W, H, name="wifi_overlay", hidden=True, color=BLACK,
-               opacity=128, block_scene_swipe=True, clip_children=True,
+               opacity=255, block_scene_swipe=True, clip_children=True,
                dynamic=["visible"])
     label(SAFE, 26, 280, 30, "WI-FI SETUP", size=24, bold=True, parent=ov)
     cancel = button(356, 26, 96, 34, "wifi_cancel", name="wifi_cancel",
                     parent=ov, color="#1A2436", radius=8)
     label(0, 6, 96, 22, "CANCEL", size=14, color=DIM, bold=True,
           align="center", parent=cancel)
-    label(SAFE, 60, 420, 20, "Tap a network, then type the password",
-          size=12, color=DIM, parent=ov)
+    networks = layer(0, 0, W, H, parent=ov, name="wifi_networks", dynamic=["visible"])
+    label(SAFE, 60, 420, 20, "Select a network to connect",
+          size=13, color=DIM, parent=networks)
+    for i in range(6):
+        slot = layer(SAFE, 88 + i * 54, W - 2 * SAFE, 48, parent=networks,
+                     name=f"wifi_slot_{i}", hidden=True, dynamic=["visible"])
+        row = button(0, 0, W - 2 * SAFE, 48, f"wifi_select_{i}",
+                     parent=slot, color=PANEL, radius=10)
+        label(16, 12, 294, 24, "", size=16, name=f"network_{i}",
+              bind=f"network_{i}", parent=row)
+        label(316, 14, 92, 20, "", size=14, align="right", color=DIM,
+              name=f"signal_{i}", bind=f"signal_{i}", parent=row)
+    pages = layer(36, 418, 120, 38, name="wifi_pages", hidden=True, parent=networks,
+                  dynamic=["visible"])
+    more = button(0, 0, 120, 38, "wifi_more", parent=pages)
+    label(0, 8, 120, 22, "MORE", size=14, color=CYAN, bold=True,
+          align="center", name="wifi_page", bind="wifi_page", parent=more)
+    rescan = button(324, 418, 120, 38, "wifi_rescan", name="wifi_rescan",
+                    parent=networks, color="#1A2436", radius=8)
+    label(0, 8, 120, 22, "RESCAN", size=14, color=CYAN, bold=True,
+          align="center", parent=rescan)
 
-    # Scan list (controller binds runtime scan results; a row tap fires the
-    # wifi_select CALL event carrying the item index). The authored item
-    # count is the row template: the controller binds a real row binder
-    # (esp_gsp_list_bind_component + esp_gsp_row_text) and resizes with
-    # esp_gsp_list_set_total once a scan completes. 12 = PW_NET_SCAN_MAX.
-    add({"type": "list", "parent": ov, "x": SAFE, "y": 88, "w": W - 2 * SAFE,
-         "h": 92, "item_height": 44,
-         "items": [f"Network {i + 1:02d}" for i in range(12)],
-         "name": "wifi_scan", "callback": "wifi_select", "font_size": 16,
-         "bg_color": PANEL, "fg_color": WHITE, "border_color": PANEL_BORDER,
-         "border_width": 1, "radius": 10})
-
-    # Password box (hidden until a network is selected)
-    pbox = container(SAFE, 188, W - 2 * SAFE, 46, color="#060A12", radius=10,
-                     parent=ov, name="wifi_pass_box", hidden=True,
-                     dynamic=["visible"], border_color=CYAN, border_width=1)
-    # Round-9: shows the tapped network's SSID (the controller sets it on
-    # wifi_select); the literal "SSID" placeholder never identified the
-    # network. The width stops before the input field at x=96.
-    label(12, 13, 82, 20, "", size=13, color=WHITE, name="wifi_ssid_label",
+    pbox = layer(SAFE, 78, W - 2 * SAFE, 156, parent=ov, name="wifi_pass_box",
+                 hidden=True, dynamic=["visible"])
+    label(0, 0, 424, 26, "", size=18, color=WHITE, name="wifi_ssid_label",
           bind="wifi_ssid_label", parent=pbox)
-    label(96, 8, 200, 30, "Password", size=17, color="#5A6478",
-          name="wifi_pass_input", bind="wifi_pass", parent=pbox, input=True)
-    go = button(306, 7, 84, 32, "wifi_connect", name="wifi_connect",
+    field = container(0, 36, 424, 52, color="#060A12", radius=10, parent=pbox,
+                      border_color=CYAN, border_width=2)
+    label(16, 11, 392, 30, "Password", size=17, color=WHITE,
+          name="wifi_pass_input", bind="wifi_pass", parent=field, input=True)
+    back = button(0, 112, 128, 40, "wifi_back", parent=pbox)
+    label(0, 9, 128, 22, "NETWORKS", size=14, color=CYAN, bold=True,
+          align="center", parent=back)
+    go = button(296, 112, 128, 40, "wifi_connect", name="wifi_connect",
                 parent=pbox, color="#00522E", radius=8)
-    label(0, 5, 84, 22, "CONNECT", size=13, color=GREEN, bold=True,
+    label(0, 9, 128, 22, "CONNECT", size=14, color=GREEN, bold=True,
           align="center", parent=go)
 
-    # Footer: RESCAN right (v4), hint left
-    rescan = button(332, 430, 120, 36, "wifi_rescan", name="wifi_rescan",
-                    parent=ov, color="#1A2436", radius=8)
-    label(0, 7, 120, 22, "RESCAN", size=14, color=CYAN, bold=True,
-          align="center", parent=rescan)
-    label(SAFE, 438, 260, 20, "Credentials stay on this device", size=12,
-          color="#6E788A", parent=ov)
     # Status line beside the title ("Connecting...", "Connect failed",
     # scan-unavailable notices); the controller keeps it visible while the
     # keyboard is shown. Added last so it stays on top of the list rows.
-    label(190, 34, 160, 20, "", size=13, color=DIM, align="right",
+    label(176, 34, 172, 20, "", size=13, color=DIM, align="right",
           name="wifi_status", bind="wifi_status", parent=ov)
     return ov
 
@@ -643,16 +642,15 @@ def build_city_overlay():
                     parent=ov, color="#1A2436", radius=8)
     label(0, 6, 96, 22, "CANCEL", size=14, color=DIM, bold=True,
           align="center", parent=cancel)
-    label(SAFE, 62, 424, 20, "Fallback entry — primary setup is host config:",
+    label(SAFE, 62, 424, 20, "Enter a city name, location ID or coordinates.",
           size=13, color=DIM, parent=ov)
-    label(SAFE, 82, 424, 20, "Vibe Settings > Shared information, or the "
-          "set_city RPC", size=13, color=DIM, parent=ov)
+    label(SAFE, 82, 424, 20, "Use a comma between latitude and longitude.", size=13, color=DIM, parent=ov)
 
     # Input field with cyan border (user types via the shared keyboard)
     field = container(SAFE, 112, W - 2 * SAFE, 52, color="#060A12", radius=10,
                       parent=ov, border_color=CYAN, border_width=2)
-    label(16, 11, W - 2 * SAFE - 32, 30, "City code or lat,lng", size=19,
-          color="#5A6478", name="city_input", bind="city_input", parent=field,
+    label(16, 11, W - 2 * SAFE - 32, 30, "City or coordinates", size=19,
+          color=WHITE, name="city_input", bind="city_input", parent=field,
           input=True)
 
     label(SAFE, 172, 424, 20, "3448439  ·  -23.55,-46.63  ·  São Paulo",
@@ -661,8 +659,8 @@ def build_city_overlay():
                   parent=ov, color="#00522E", radius=8)
     label(0, 7, 120, 22, "SAVE", size=14, color=GREEN, bold=True,
           align="center", parent=save)
-    label(SAFE + 140, 206, 280, 20, "Swiping is locked during setup",
-          size=12, color="#6E788A", parent=ov)
+    label(SAFE + 140, 206, 280, 20, "Tap SAVE or DONE to apply",
+          size=13, color=DIM, name="city_status", bind="city_status", parent=ov)
     return ov
 
 
@@ -673,15 +671,15 @@ def build_keyboard():
     runtime visibility property (gspc rejects dynamic visible for
     keyboards), so the controller toggles kb_layer and attaches the
     keyboard to the active input bind when an overlay opens."""
-    kb_layer = layer(0, 242, W, 238, name="kb_layer", hidden=True,
+    kb_layer = layer(20, 242, W - 40, 218, name="kb_layer", hidden=True,
                      dynamic=["visible"])
-    add({"type": "keyboard", "parent": kb_layer, "x": 0, "y": 0, "w": W,
-         "h": 238, "name": "onscreen_keyboard",
-         "font_size": 12, "bg_color": "#05070C", "fg_color": WHITE,
+    add({"type": "keyboard", "parent": kb_layer, "x": 0, "y": 0, "w": W - 40,
+         "h": 218, "name": "onscreen_keyboard",
+         "font_size": 16, "bg_color": "#05070C", "fg_color": WHITE,
          "key_color": "#1A2436", "function_color": "#0E3A4A",
          "ok_color": "#00522E", "key_radius": 6,
          "ok_label": "DONE", "delete_label": "DEL",
-         "space_label": "space", "shift_label": "shift",
+         "space_label": "SPACE", "shift_label": "Shift",
          "symbols_label": "123", "letters_label": "ABC"})
     return kb_layer
 

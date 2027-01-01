@@ -177,7 +177,7 @@ static void fake_sched_seed(void)
     }
     /* Today's daily point (round-9): exercises the Details "Precip. today"
      * chip and one Multi-Day row in the sim. */
-    s->daily_count = 1;
+    s->daily_count = 5;
     s->daily[0].year = 2026;
     s->daily[0].month = 12;
     s->daily[0].day = 22;
@@ -185,6 +185,14 @@ static void fake_sched_seed(void)
     s->daily[0].temperature_min_c = 20.3f;
     s->daily[0].precipitation_sum_mm = 2.7f;
     s->daily[0].weather_code = 95;
+    for (int i = 1; i < 5; ++i) {
+        s->daily[i] = s->daily[0];
+        s->daily[i].day += i;
+        s->daily[i].temperature_max_c -= i;
+        s->daily[i].temperature_min_c -= i * 0.6f;
+        s->daily[i].precipitation_sum_mm = i * 2;
+        s->daily[i].weather_code = i - 1;
+    }
     /* Real São Paulo mid-summer sunrise/sunset (minutes since midnight,
      * timezone=auto) so the Details sun arc is exercised in the sim. */
     s->sunrise_min = 5 * 60 + 12;  /* 05:12 */
@@ -235,9 +243,9 @@ static const pw_net_scan_result_t FAKE_SCAN[] = {
 };
 #define FAKE_SCAN_COUNT (sizeof(FAKE_SCAN) / sizeof(FAKE_SCAN[0]))
 
-static uint32_t s_scan_gen = 1; /* One "scan" already completed at boot. */
-static bool s_scan_valid = true;
-static bool s_connected;
+static uint32_t s_scan_gen;
+static bool s_scan_valid;
+
 /* Preview is always "connected to the sample network" so the System page
  * Wi-Fi row renders its connected state, like the device after boot. */
 static char s_ssid[PW_NET_SSID_MAX] = "Mosaico-Lab";
@@ -262,9 +270,6 @@ uint32_t pw_net_scan_generation(void)
 
 esp_err_t pw_net_scan_start(void)
 {
-    if (s_connected) {
-        return ESP_ERR_INVALID_ARG; /* Mirrors the device: no scan while associated. */
-    }
     /* The preview completes scans instantly; the controller's 400 ms poll
      * still observes the generation change and refreshes the list. */
     s_scan_gen++;
@@ -291,7 +296,7 @@ esp_err_t pw_net_connect_blocking(const char *ssid, const char *password)
         return ESP_ERR_INVALID_ARG;
     }
     fprintf(stderr, "weather_backend: connected to '%s' (preview)\n", ssid);
-    s_connected = true;
+
     snprintf(s_ssid, sizeof(s_ssid), "%s", ssid);
     s_scan_valid = false; /* Same as the device: a connection stales the cache. */
     return ESP_OK;
