@@ -15,6 +15,7 @@
  *    servers (round-8 device evidence: the device never synced and the clock
  *    ran on the snapshot fallback). esp_sntp_init() is idempotent. */
 #include <stdlib.h>
+#include <stdatomic.h>
 #include <string.h>
 
 #include "app_network.h"
@@ -31,7 +32,10 @@
 static const char *TAG = "pw_net";
 
 static bool s_initialized;
-static volatile bool s_connected;
+static atomic_bool s_connected;
+/* The scheduler and setup worker share one station. Only one blocking
+ * connection attempt may own it at a time. */
+static atomic_flag s_connecting = ATOMIC_FLAG_INIT;
 static bool s_sntp_started;
 
 /* SNTP servers: the DHCP-provided option 42 list first, then public pools
@@ -101,6 +105,9 @@ static void scan_done_handler(void *arg, esp_event_base_t base, int32_t event_id
         taskEXIT_CRITICAL(&s_scan_lock);
         return;
     }
+    /* Only the event loop owns the staging area. Publish a complete batch
+     * under the same lock used by pw_net_scan_copy(). */
+    static pw_net_scan_result_t staged[PW_SCAN_CAP];
     uint8_t n = 0;
     for (uint16_t i = 0; i < number; i++) {
         if (records[i].ssid[0] == '\0') { /* Hidden SSIDs are not listable. */
@@ -109,7 +116,7 @@ static void scan_done_handler(void *arg, esp_event_base_t base, int32_t event_id
         if (strlen((const char *)records[i].ssid) >= PW_NET_SSID_MAX) {
             continue;
         }
-        pw_net_scan_result_t *dst = &s_scan[n];
+        pw_net_scan_result_t *dst = &staged[n];
         strlcpy(dst->ssid, (const char *)records[i].ssid, sizeof(dst->ssid));
         dst->rssi = records[i].rssi;
         dst->authmode = records[i].authmode;
@@ -117,15 +124,16 @@ static void scan_done_handler(void *arg, esp_event_base_t base, int32_t event_id
     }
     /* Insertion-sort by descending RSSI (few entries; no alloc). */
     for (size_t i = 1; i < n; i++) {
-        pw_net_scan_result_t key = s_scan[i];
+        pw_net_scan_result_t key = staged[i];
         size_t j = i;
-        while (j > 0 && s_scan[j - 1].rssi < key.rssi) {
-            s_scan[j] = s_scan[j - 1];
+        while (j > 0 && staged[j - 1].rssi < key.rssi) {
+            staged[j] = staged[j - 1];
             j--;
         }
-        s_scan[j] = key;
+        staged[j] = key;
     }
     taskENTER_CRITICAL(&s_scan_lock);
+    memcpy(s_scan, staged, n * sizeof(*staged));
     s_scan_count = n;
     s_scan_valid = true;
     s_scan_gen++;
@@ -225,11 +233,11 @@ esp_err_t pw_net_connect(const char *ssid, const char *password)
     }
     wifi_config_t config = {0};
     size_t len = strlen(ssid);
-    if (len >= sizeof(config.sta.ssid)) {
+    if (len > sizeof(config.sta.ssid)) {
         return ESP_ERR_INVALID_ARG;
     }
     memcpy(config.sta.ssid, ssid, len);
-    if (password != NULL) {
+    if (password != NULL && password[0] != '\0') {
         len = strlen(password);
         if (len >= sizeof(config.sta.password)) {
             return ESP_ERR_INVALID_ARG;
@@ -239,6 +247,7 @@ esp_err_t pw_net_connect(const char *ssid, const char *password)
         config.sta.threshold.authmode = WIFI_AUTH_WPA_PSK;
     }
     const esp_err_t err = esp_wifi_set_config(WIFI_IF_STA, &config);
+    memset(&config, 0, sizeof(config));
     if (err != ESP_OK) {
         return err;
     }
@@ -246,8 +255,6 @@ esp_err_t pw_net_connect(const char *ssid, const char *password)
     taskENTER_CRITICAL(&s_ssid_lock);
     strlcpy(s_ssid, ssid, sizeof(s_ssid));
     taskEXIT_CRITICAL(&s_ssid_lock);
-    /* Clear the password copy as soon as the driver holds it. */
-    memset(&config, 0, sizeof(config));
     return esp_wifi_connect();
 }
 
@@ -266,8 +273,22 @@ void pw_net_ssid_get(char *out, size_t cap)
     taskEXIT_CRITICAL(&s_ssid_lock);
 }
 
-esp_err_t pw_net_connect_blocking(const char *ssid, const char *password)
+static esp_err_t connect_and_wait(const char *ssid, const char *password)
 {
+    /* A previous IP must never be counted as success for new credentials. */
+    if (s_connected) {
+        const esp_err_t disconnect_err = esp_wifi_disconnect();
+        if (disconnect_err != ESP_OK) {
+            return disconnect_err;
+        }
+        const int64_t deadline = esp_timer_get_time() + 2000000;
+        while (s_connected) {
+            if (esp_timer_get_time() >= deadline) {
+                return ESP_ERR_TIMEOUT;
+            }
+            vTaskDelay(pdMS_TO_TICKS(20));
+        }
+    }
     const esp_err_t err = pw_net_connect(ssid, password);
     if (err != ESP_OK) {
         return err;
@@ -284,13 +305,24 @@ esp_err_t pw_net_connect_blocking(const char *ssid, const char *password)
     return ESP_OK;
 }
 
+esp_err_t pw_net_connect_blocking(const char *ssid, const char *password)
+{
+    if (ssid == NULL || !ssid[0] || strlen(ssid) >= PW_NET_SSID_MAX ||
+        (password && strlen(password) > 63)) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    if (atomic_flag_test_and_set(&s_connecting)) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    const esp_err_t err = connect_and_wait(ssid, password);
+    atomic_flag_clear(&s_connecting);
+    return err;
+}
+
 esp_err_t pw_net_scan_start(void)
 {
     if (!s_initialized) {
         return ESP_ERR_INVALID_STATE;
-    }
-    if (s_connected) {
-        return ESP_ERR_INVALID_ARG; /* A station cannot scan while associated. */
     }
     /* All-SSID, all-channel active scan; hidden SSIDs are skipped by the
      * driver (show_hidden = false) and filtered again in the handler. */

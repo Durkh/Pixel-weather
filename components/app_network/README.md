@@ -15,18 +15,22 @@ Minimal Wi-Fi station networking for Pixel Weather (Task 6).
 - Starts SNTP on the first IP so `time()` reflects NTP for the scheduler's
   day/night computation and snapshot timestamps.
 
+- Runs asynchronous scans even while connected. The event loop publishes
+  sorted records for the UI to copy. Selecting a new network only disconnects
+  the previous one when the worker starts the requested connection.
+
 ## Non-responsibilities
 
 - **No credential storage.** Wi-Fi config storage is RAM-only; credentials
   come from `app_settings` (Vibe shared keys are read-only; app-entered pairs
   live in the app-private NVS namespace). Nothing is ever logged.
-- No scanning, no provisioning UI, no reconnect policy — the poll scheduler
+- No provisioning UI, no reconnect policy — the poll scheduler
   retries on its own cadence and reconnects from the current prefs each cycle.
 
 ## Dependencies
 
 `esp_event`, `esp_netif`, `esp_wifi`, `esp_timer`, `lwip` (SNTP), `log`.
-Depended on by `main` only (the scheduler consumes it through injected ops,
+Depended on by `main` and `app_ui` (the scheduler consumes it through injected ops,
 so `app_weather` has no sibling dependency).
 
 ## Minimal usage

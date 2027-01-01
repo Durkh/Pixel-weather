@@ -59,11 +59,8 @@ esp_err_t pw_net_connect_blocking(const char *ssid, const char *password);
 
 /* Latest Wi-Fi scan results, for the Wi-Fi overlay list (Task 7).
  *
- * pw_net_scan_start() must run AFTER pw_net_connect_blocking() failed or
- * returned already (a station cannot scan while associated; the scan is
- * cancelled automatically when a connection succeeds). Results arrive
- * asynchronously via WIFI_EVENT_SCAN_DONE; poll pw_net_scan_copy() from the
- * UI task (it returns ESP_ERR_INVALID_STATE until a scan has completed).
+ * Background scans are supported while associated. The driver can reject
+ * a scan during a connection attempt. Results arrive via WIFI_EVENT_SCAN_DONE.
  *
  * A scan result is the driver's raw record: SSID as broadcast, Rssi as
  * reported, authmode as scanned. The UI renders SSID + signal bars; the
@@ -78,10 +75,10 @@ typedef struct {
 } pw_net_scan_result_t;
 
 /* Request an async scan (task context; ESP_ERR_INVALID_STATE before init).
- * Returns ESP_ERR_INVALID_ARG when called while the station is connected. */
+ * A busy driver may reject the request. */
 esp_err_t pw_net_scan_start(void);
 
-/* Copy up to `cap` cached results into `out`; returns ESP_ERR_INVALID_STATE
+/* Copy up to `cap` cached results into `out`; returns zero
  * until a scan has completed, otherwise the number of entries written
  * (sorted by descending RSSI). */
 size_t pw_net_scan_copy(pw_net_scan_result_t *out, size_t cap);
