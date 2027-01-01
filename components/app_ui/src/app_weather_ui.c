@@ -321,6 +321,15 @@ static void skyline_submit(struct app_weather_ui *ui, pw_state_id_t state,
         esp_gsp_set_image(ui->ui, GSP_WEATHER_BIND_SKYLINE, frame, size);
     remember_error(ui, err);
     if (err == ESP_GSP_OK) {
+        /* Keep the bundled clear-day placeholder hidden until a real
+         * snapshot has supplied the first skyline frame. */
+        if (!ui->frames_submitted) {
+            const esp_gsp_err_t show = gsp_weather_skyline_set_visible(ui->ui, true);
+            if (show != ESP_GSP_OK) {
+                remember_error(ui, show);
+                return;
+            }
+        }
         ui->frame_index = i + 1;
         ui->frames_submitted++;
         ui->last_state = (uint8_t)state;
@@ -1962,6 +1971,7 @@ void app_weather_ui_on_scheduler_state(app_weather_ui_handle_t handle,
         remember_error(app, gsp_weather_home_stale_set_visible(app->ui, pub.stale));
     } else {
         remember_error(app, gsp_weather_home_temp_set_text(app->ui, "--°"));
-        remember_error(app, gsp_weather_home_condition_set_text(app->ui, "--"));
+        remember_error(app, gsp_weather_home_condition_set_text(app->ui, "Waiting for data"));
+        remember_error(app, gsp_weather_home_condition_shadow_set_text(app->ui, "Waiting for data"));
     }
 }

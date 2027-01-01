@@ -172,7 +172,7 @@ def skyline():
     (see build_frame_blob.py). Placeholder shows clear_day frame 0."""
     add({"type": "image", "parent": -1, "x": 0, "y": 0, "w": W, "h": H,
          "image": SKYLINE_PLACEHOLDER, "fit": "cover",
-         "name": "skyline", "bind": "skyline"})
+         "name": "skyline", "bind": "skyline", "hidden": True, "dynamic": ["visible"]})
 
 
 # ============================================================== HOME PAGE
@@ -180,11 +180,11 @@ def build_home(flow_idx):
     home = layer(0, 0, W, H, name="home_page", parent=flow_idx)
 
     # Temperature hero (largest element) + clock companion + date
-    label(SAFE, 16, 240, 90, "24°C", size=76, bold=True,
+    label(SAFE, 16, 240, 90, "--°", size=76, bold=True,
           name="home_temp", bind="home_temp", parent=home)
-    label(SAFE, 106, 160, 44, "14:32", size=38, bold=True,
+    label(SAFE, 106, 160, 44, "--:--", size=38, bold=True,
           name="home_clock", bind="home_clock", parent=home)
-    label(SAFE + 4, 152, 300, 24, "MON, DEC 21  ·  SÃO PAULO", size=17,
+    label(SAFE + 4, 152, 300, 24, "", size=17,
           color=DIM, name="home_date", bind="home_date", parent=home)
 
     # AQI chip (tappable -> Details). Round-9: the promised runtime color
@@ -192,22 +192,20 @@ def build_home(flow_idx):
     # fg_color is NOT runtime-mutable in GSP, so three stacked category
     # labels carry the colors (the controller shows one, hides the others)
     # and the chip background tints to match (aqi_btn bg_color dynamic).
-    # All three start hidden: gspc only emits a set_visible setter for
-    # objects carrying hidden:true, and the controller paints the chip on
-    # its first publish (green "AQI --" placeholder until real AQI lands).
+    # The initial AQI -- label keeps the Details shortcut identifiable.
     aqi_btn = button(300, 26, 152, 40, "nav_details", name="aqi_btn",
                      parent=home, color="#00321E", radius=10,
                      dynamic=["bg_color"])
     label(0, 6, 152, 28, "AQI --", size=15, color=GREEN, bold=True,
           align="center", name="home_aqi_good", bind="home_aqi_good",
-          parent=aqi_btn, hidden=True)
+          parent=aqi_btn, dynamic=["visible"])
     label(0, 6, 152, 28, "AQI --", size=15, color=ORANGE, bold=True,
           align="center", name="home_aqi_moderate", bind="home_aqi_moderate",
           parent=aqi_btn, hidden=True)
     label(0, 6, 152, 28, "AQI --", size=15, color="#F87171", bold=True,
           align="center", name="home_aqi_poor", bind="home_aqi_poor",
           parent=aqi_btn, hidden=True)
-    label(W - SAFE - 150, 76, 150, 20, "Updated 14:20", size=12,
+    label(W - SAFE - 150, 76, 150, 20, "", size=12,
           color="#78829A", align="right", name="home_updated",
           bind="home_updated", parent=home)
 
@@ -215,14 +213,14 @@ def build_home(flow_idx):
     # Round-9: the shadows carry binds so the controller keeps them in
     # sync with the main labels (a stale shadow peeked out when the text
     # length changed).
-    label(SAFE + 3, 224, 300, 36, "Clear sky", size=26, color=BLACK, bold=True,
+    label(SAFE + 3, 224, 300, 36, "Waiting for data", size=26, color=BLACK, bold=True,
           name="home_condition_shadow", bind="home_condition_shadow",
           parent=home)
-    label(SAFE + 2, 222, 300, 36, "Clear sky", size=26, bold=True,
+    label(SAFE + 2, 222, 300, 36, "Waiting for data", size=26, bold=True,
           name="home_condition", bind="home_condition", parent=home)
-    label(SAFE + 3, 260, 300, 26, "Feels like 26°C", size=19, color=BLACK,
+    label(SAFE + 3, 260, 300, 26, "", size=19, color=BLACK,
           name="home_feels_shadow", bind="home_feels_shadow", parent=home)
-    label(SAFE + 2, 258, 300, 26, "Feels like 26°C", size=19, color="#DCE4F0",
+    label(SAFE + 2, 258, 300, 26, "", size=19, color="#DCE4F0",
           name="home_feels", bind="home_feels", parent=home)
 
     # Stale indicator (hidden until the controller flags stale data)
@@ -238,23 +236,23 @@ def build_home(flow_idx):
     # Round-8: wind and pressure moved LEFT (user: the pressure text ran
     # outside the box). The cells are evenly spread across the 424 px row:
     # humidity 34..124, wind 162..292, pressure 300..424 — the widest value
-    # ("1014 hPa", ~95 px at 18 px bold) ends at ~397, inside the box.
+    # ("--", ~95 px at 18 px bold) ends at ~397, inside the box.
     metrics = button(SAFE, 356, W - 2 * SAFE, 56, "nav_details",
                      name="metrics_row", parent=home, color="#060A12",
                      radius=10)
     image(8, 16, 24, 24, "../assets/icons/icon_drop.png",
           name="home_icon_humidity", parent=metrics)
-    label(34, 6, 90, 26, "55%", size=18, bold=True,
+    label(34, 6, 90, 26, "--", size=18, bold=True,
           name="home_humidity", bind="home_humidity", parent=metrics)
     label(34, 32, 90, 18, "Humidity", size=12, color=DIM, parent=metrics)
     image(128, 16, 24, 24, "../assets/icons/icon_wind.png",
           name="home_icon_wind", parent=metrics)
-    label(162, 6, 130, 26, "12 km/h", size=18, bold=True,
+    label(162, 6, 130, 26, "--", size=18, bold=True,
           name="home_wind", bind="home_wind", parent=metrics)
     label(162, 32, 130, 18, "Wind", size=12, color=DIM, parent=metrics)
     image(266, 16, 24, 24, "../assets/icons/icon_gauge.png",
           name="home_icon_pressure", parent=metrics)
-    label(300, 6, 124, 26, "1014 hPa", size=18, bold=True,
+    label(300, 6, 124, 26, "--", size=18, bold=True,
           name="home_pressure", bind="home_pressure", parent=metrics)
     label(300, 32, 124, 18, "Pressure", size=12, color=DIM, parent=metrics)
 

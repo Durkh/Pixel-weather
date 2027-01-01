@@ -40,6 +40,23 @@ def test_scene_layout():
     assert by_name['city_save']['y'] + by_name['city_save']['h'] < by_name['kb_layer']['y']
 
 
+def test_home_before_first_snapshot():
+    objects = json.loads((UI / 'ui/main.json').read_text())['objects']
+    by_name = {o['name']: o for o in objects if 'name' in o}
+    assert by_name['skyline']['hidden']
+    assert 'visible' in by_name['skyline']['dynamic']
+    for name in ('temp', 'humidity', 'wind', 'pressure', 'updated', 'date',
+                 'clock', 'feels', 'feels_shadow'):
+        assert by_name['home_' + name]['text'] in ('', '--', '--°', '--:--')
+    for name in ('condition', 'condition_shadow'):
+        assert by_name['home_' + name]['text'] == 'Waiting for data'
+    assert by_name['home_aqi_good']['text'] == 'AQI --'
+    assert not by_name['home_aqi_good'].get('hidden')
+    for name in ('metrics_row', 'aqi_btn'):
+        assert by_name[name]['callback'] == 'nav_details'
+
+
 if __name__ == '__main__':
+    test_home_before_first_snapshot()
     test_view_math()
     test_scene_layout()
